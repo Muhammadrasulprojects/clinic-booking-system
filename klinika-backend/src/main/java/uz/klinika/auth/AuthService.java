@@ -1,0 +1,52 @@
+package uz.klinika.auth;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import uz.klinika.common.ConflictException;
+import uz.klinika.security.JwtService;
+import uz.klinika.user.Role;
+import uz.klinika.user.User;
+import uz.klinika.user.UserRepository;
+import uz.klinika.user.UserResponse;
+
+import java.util.Locale;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
+    /** Ochiq ro'yxatdan o'tish faqat bemorlar uchun. Shifokorlarni admin yaratadi. */
+    @Transactional
+    public AuthResponse register(RegisterRequest req) {
+        String email = normalize(req.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new ConflictException("Bu email bilan foydalanuvchi allaqachon mavjud");
+        }
+        User user = userRepository.save(new User(
+                email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.PATIENT));
+        return new AuthResponse(jwtService.generate(user), UserResponse.from(user));
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest req) {
+        User user = userRepository.findByEmail(normalize(req.email()))
+                .filter(u -> passwordEncoder.matches(req.password(), u.getPasswordHash()))
+                .orElseThrow(() -> new BadCredentialsException("Email yoki parol noto'g'ri"));
+        if (!user.isEnabled()) {
+            throw new DisabledException("Akkaunt bloklangan");
+        }
+        return new AuthResponse(jwtService.generate(user), UserResponse.from(user));
+    }
+
+    public static String normalize(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+}

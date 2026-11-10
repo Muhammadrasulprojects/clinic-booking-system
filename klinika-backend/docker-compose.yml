@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: klinika-db
+    environment:
+      POSTGRES_DB: klinika
+      POSTGRES_USER: klinika
+      POSTGRES_PASSWORD: klinika
+      TZ: Asia/Tashkent
+    ports:
+      - "5432:5432"
+    volumes:
+      - klinika-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klinika -d klinika"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    container_name: klinika-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/klinika
+      DB_USERNAME: klinika
+      DB_PASSWORD: klinika
+      CORS_ORIGINS: http://localhost:5173
+      TZ: Asia/Tashkent
+    ports:
+      - "8080:8080"
+
+volumes:
+  klinika-data:

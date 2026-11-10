@@ -1,0 +1,100 @@
+// Sana va matn bilan ishlash. Backend vaqtni klinika vaqti bo'yicha "2026-11-10T10:00:00" ko'rinishida
+// beradi, shuning uchun uni vaqt zonasiga aylantirmasdan, matn sifatida o'qiymiz.
+
+const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
+const WEEKDAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba']
+const WEEKDAYS_SHORT = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh']
+
+export const DAYS_OF_WEEK = [
+  { key: 'MONDAY', label: 'Dushanba' },
+  { key: 'TUESDAY', label: 'Seshanba' },
+  { key: 'WEDNESDAY', label: 'Chorshanba' },
+  { key: 'THURSDAY', label: 'Payshanba' },
+  { key: 'FRIDAY', label: 'Juma' },
+  { key: 'SATURDAY', label: 'Shanba' },
+  { key: 'SUNDAY', label: 'Yakshanba' },
+]
+
+const JS_DAY_TO_KEY = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
+
+const pad = (n) => String(n).padStart(2, '0')
+
+/** Date -> "2026-11-10" (brauzerning mahalliy sanasi bo'yicha). */
+export function toISODate(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** "2026-11-10" yoki "2026-11-10T10:00:00" -> mahalliy Date. */
+export function parseLocal(value) {
+  const [datePart, timePart = '00:00'] = value.split('T')
+  const [y, m, d] = datePart.split('-').map(Number)
+  const [hh, mm] = timePart.split(':').map(Number)
+  return new Date(y, m - 1, d, hh, mm)
+}
+
+export function addDays(date, days) {
+  const copy = new Date(date)
+  copy.setDate(copy.getDate() + days)
+  return copy
+}
+
+/** Shu haftaning dushanbasi. */
+export function startOfWeek(date) {
+  const day = date.getDay() === 0 ? 7 : date.getDay()
+  return addDays(date, 1 - day)
+}
+
+export function dayKey(date) {
+  return JS_DAY_TO_KEY[date.getDay()]
+}
+
+export function weekdayShort(date) {
+  return WEEKDAYS_SHORT[date.getDay()]
+}
+
+export function weekday(date) {
+  return WEEKDAYS[date.getDay()]
+}
+
+/** "10:00" */
+export function formatTime(value) {
+  return value.split('T')[1]?.slice(0, 5) ?? value.slice(0, 5)
+}
+
+/** "10-noyabr" */
+export function formatDayMonth(value) {
+  const d = typeof value === 'string' ? parseLocal(value) : value
+  return `${d.getDate()}-${MONTHS[d.getMonth()]}`
+}
+
+/** "Seshanba, 10-noyabr" */
+export function formatLongDate(value) {
+  const d = typeof value === 'string' ? parseLocal(value) : value
+  return `${weekday(d)}, ${formatDayMonth(d)}`
+}
+
+/** "10-noyabr, 10:00" */
+export function formatDateTime(value) {
+  return `${formatDayMonth(value)}, ${formatTime(value)}`
+}
+
+export function initials(fullName = '') {
+  return fullName.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
+}
+
+export const STATUS = {
+  PENDING: { label: 'Kutilmoqda', tone: 'pending' },
+  CONFIRMED: { label: 'Tasdiqlangan', tone: 'confirmed' },
+  COMPLETED: { label: "O'tkazildi", tone: 'done' },
+  CANCELLED: { label: 'Bekor qilingan', tone: 'muted' },
+  NO_SHOW: { label: 'Kelmadi', tone: 'danger' },
+}
+
+export const isActiveStatus = (status) => status === 'PENDING' || status === 'CONFIRMED'
+
+/** Har bir rol tizimga kirgandan keyin ochiladigan sahifa. */
+export function homeFor(role) {
+  if (role === 'DOCTOR') return '/doctor'
+  if (role === 'ADMIN') return '/admin/appointments'
+  return '/my/appointments'
+}
