@@ -50,6 +50,9 @@ public class Doctor {
     @Column(name = "slot_minutes", nullable = false)
     private int slotMinutes = 30;
 
+    /** Qabul xonasi, masalan "204". Navbat ekranida ko'rsatiladi. */
+    private String room;
+
     @Column(nullable = false)
     private boolean active = true;
 }

@@ -6,6 +6,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import uz.klinika.catalog.MedicalService;
+import uz.klinika.catalog.MedicalServiceRepository;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.schedule.WorkingHours;
@@ -16,6 +18,7 @@ import uz.klinika.user.Role;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.EnumSet;
@@ -33,20 +36,26 @@ import java.util.Set;
 public class DataInitializer implements CommandLineRunner {
 
     private static final String DEMO_DOCTOR_PASSWORD = "Doctor12345";
+    private static final String DEMO_RECEPTIONIST_EMAIL = "registrator@klinika.uz";
+    private static final String DEMO_RECEPTIONIST_PASSWORD = "Reception12345";
 
     private final AppProperties props;
     private final UserRepository userRepository;
     private final DoctorRepository doctorRepository;
     private final SpecialtyRepository specialtyRepository;
     private final WorkingHoursRepository workingHoursRepository;
+    private final MedicalServiceRepository medicalServiceRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
     public void run(String... args) {
         createAdminIfMissing();
-        if (props.init().demoData() && doctorRepository.count() == 0) {
-            createDemoDoctors();
+        if (props.init().demoData()) {
+            createDemoReceptionistIfMissing();
+            if (doctorRepository.count() == 0) {
+                createDemoDoctors();
+            }
         }
     }
 
@@ -58,21 +67,40 @@ public class DataInitializer implements CommandLineRunner {
         log.info("Admin akkaunti yaratildi: {}", email);
     }
 
+    private void createDemoReceptionistIfMissing() {
+        if (userRepository.existsByEmail(DEMO_RECEPTIONIST_EMAIL)) return;
+        userRepository.save(new User(DEMO_RECEPTIONIST_EMAIL, passwordEncoder.encode(DEMO_RECEPTIONIST_PASSWORD),
+                "Nilufar Tosheva", "+998 71 200 00 00", Role.RECEPTIONIST));
+        log.info("Demo registrator qo'shildi: {} (parol: {})", DEMO_RECEPTIONIST_EMAIL, DEMO_RECEPTIONIST_PASSWORD);
+    }
+
     private void createDemoDoctors() {
         Set<DayOfWeek> weekdays = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY);
         Set<DayOfWeek> withSaturday = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY);
 
-        demoDoctor("aziz.karimov@klinika.uz", "Aziz Karimov", "Kardiolog", 12, 30,
+        Doctor cardiologist = demoDoctor("aziz.karimov@klinika.uz", "Aziz Karimov", "Kardiolog", 12, 30, "204",
                 "Yurak-qon tomir kasalliklari bo'yicha mutaxassis.", weekdays);
-        demoDoctor("malika.yusupova@klinika.uz", "Malika Yusupova", "Stomatolog", 8, 45,
+        demoService(cardiologist, "Konsultatsiya", 30, 200_000);
+        demoService(cardiologist, "EKG", 30, 90_000);
+        demoService(cardiologist, "Yurak UZI (ExoKG)", 60, 280_000);
+
+        Doctor dentist = demoDoctor("malika.yusupova@klinika.uz", "Malika Yusupova", "Stomatolog", 8, 45, "112",
                 "Tish davolash va profilaktika.", withSaturday);
-        demoDoctor("bobur.rahimov@klinika.uz", "Bobur Rahimov", "Terapevt", 5, 20,
+        demoService(dentist, "Konsultatsiya", 45, 100_000);
+        demoService(dentist, "Tishni plombalash", 90, 450_000);
+
+        Doctor therapist = demoDoctor("bobur.rahimov@klinika.uz", "Bobur Rahimov", "Terapevt", 5, 20, "101",
                 "Umumiy amaliyot shifokori.", weekdays);
+        demoService(therapist, "Konsultatsiya", 20, 120_000);
         log.info("Demo shifokorlar qo'shildi (parol: {})", DEMO_DOCTOR_PASSWORD);
     }
 
-    private void demoDoctor(String email, String name, String specialtyName, int experience, int slot,
-                            String bio, Set<DayOfWeek> days) {
+    private void demoService(Doctor doctor, String name, int minutes, long price) {
+        medicalServiceRepository.save(new MedicalService(doctor, name, minutes, BigDecimal.valueOf(price)));
+    }
+
+    private Doctor demoDoctor(String email, String name, String specialtyName, int experience, int slot,
+                              String room, String bio, Set<DayOfWeek> days) {
         Specialty specialty = specialtyRepository.findByNameIgnoreCase(specialtyName)
                 .orElseGet(() -> specialtyRepository.save(new Specialty(specialtyName)));
         User user = userRepository.save(new User(email, passwordEncoder.encode(DEMO_DOCTOR_PASSWORD),
@@ -84,11 +112,13 @@ public class DataInitializer implements CommandLineRunner {
         doctor.setExperienceYears(experience);
         doctor.setSlotMinutes(slot);
         doctor.setBio(bio);
+        doctor.setRoom(room);
         doctorRepository.save(doctor);
 
         for (DayOfWeek day : days) {
             LocalTime end = day == DayOfWeek.SATURDAY ? LocalTime.of(14, 0) : LocalTime.of(18, 0);
             workingHoursRepository.save(new WorkingHours(doctor, day, LocalTime.of(9, 0), end));
         }
+        return doctor;
     }
 }

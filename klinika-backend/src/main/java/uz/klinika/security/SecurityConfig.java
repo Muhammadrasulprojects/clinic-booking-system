@@ -17,6 +17,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import uz.klinika.config.AppProperties;
+import uz.klinika.user.UserRepository;
 
 import java.util.List;
 
@@ -28,6 +29,7 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final RestAuthEntryPoint restAuthEntryPoint;
     private final AppProperties props;
+    private final UserRepository userRepository;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -42,13 +44,14 @@ public class SecurityConfig {
                         // Ochiq manzillar
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/specialties/**", "/api/doctors/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/specialties/**", "/api/doctors/**", "/api/queue/**").permitAll()
                         // Rolga qarab
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/doctor/**").hasRole("DOCTOR")
+                        .requestMatchers("/api/reception/**").hasAnyRole("RECEPTIONIST", "ADMIN")
                         .requestMatchers("/api/appointments/**").hasRole("PATIENT")
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthFilter(jwtService, userRepository), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

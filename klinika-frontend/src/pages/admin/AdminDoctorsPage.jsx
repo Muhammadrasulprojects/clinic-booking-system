@@ -8,6 +8,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
 import Modal from '../../components/Modal.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
+import ServicesDialog from './ServicesDialog.jsx'
 
 export default function AdminDoctorsPage() {
   const [search, setSearch] = useState('')
@@ -15,6 +16,7 @@ export default function AdminDoctorsPage() {
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(null) // null | 'new' | doctor
   const [toDeactivate, setToDeactivate] = useState(null)
+  const [servicesFor, setServicesFor] = useState(null)
   const [notice, setNotice] = useState(null)
   const { data: specialties } = useLoad(() => specialtyApi.list(), [])
   const { data, error, loading, reload } = useLoad(() => adminApi.doctors({ q, page, size: 20 }), [q, page])
@@ -61,7 +63,7 @@ export default function AdminDoctorsPage() {
                 <th>Shifokor</th>
                 <th>Mutaxassislik</th>
                 <th>Tajriba</th>
-                <th>Qabul</th>
+                <th>Xona</th>
                 <th>Holat</th>
                 <th><span className="visually-hidden">Amallar</span></th>
               </tr>
@@ -75,9 +77,12 @@ export default function AdminDoctorsPage() {
                   </td>
                   <td>{d.specialty.name}</td>
                   <td>{d.experienceYears} yil</td>
-                  <td>{d.slotMinutes} daqiqa</td>
+                  <td>{d.room ?? '—'}</td>
                   <td>{d.active ? 'Faol' : 'Faolsizlantirilgan'}</td>
                   <td className="table-actions">
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setServicesFor(d)}>
+                      Xizmatlar
+                    </button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(d)}>
                       Tahrirlash
                     </button>
@@ -94,6 +99,8 @@ export default function AdminDoctorsPage() {
         </div>
       )}
       {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />}
+
+      {servicesFor && <ServicesDialog doctor={servicesFor} onClose={() => setServicesFor(null)} />}
 
       {editing && (
         <DoctorForm
@@ -134,6 +141,8 @@ function DoctorForm({ doctor, specialties, onClose, onSaved }) {
     specialtyId: doctor?.specialty.id ?? specialties[0]?.id ?? '',
     experienceYears: doctor?.experienceYears ?? 0,
     slotMinutes: doctor?.slotMinutes ?? 30,
+    room: doctor?.room ?? '',
+    consultationPrice: 150000,
     photoUrl: doctor?.photoUrl ?? '',
     bio: doctor?.bio ?? '',
   })
@@ -154,12 +163,18 @@ function DoctorForm({ doctor, specialties, onClose, onSaved }) {
       specialtyId: Number(form.specialtyId),
       experienceYears: Number(form.experienceYears),
       slotMinutes: Number(form.slotMinutes),
+      room: form.room || null,
       photoUrl: form.photoUrl || null,
       bio: form.bio || null,
     }
     try {
       const saved = isNew
-        ? await adminApi.createDoctor({ ...payload, email: form.email, password: form.password })
+        ? await adminApi.createDoctor({
+            ...payload,
+            email: form.email,
+            password: form.password,
+            consultationPrice: Number(form.consultationPrice),
+          })
         : await adminApi.updateDoctor(doctor.id, payload)
       onSaved(saved, isNew)
     } catch (err) {
@@ -204,8 +219,16 @@ function DoctorForm({ doctor, specialties, onClose, onSaved }) {
         </Field>
         <Field label="Tajriba (yil)" name="experienceYears" type="number" min={0} max={70} value={form.experienceYears}
           onChange={onChange} error={fieldErrors.experienceYears} />
-        <Field label="Bitta qabul davomiyligi (daqiqa)" name="slotMinutes" type="number" min={10} max={240} step={5}
-          value={form.slotMinutes} onChange={onChange} error={fieldErrors.slotMinutes} />
+        <Field label="Jadval qadami (daqiqa)" name="slotMinutes" type="number" min={10} max={240} step={5}
+          value={form.slotMinutes} onChange={onChange} error={fieldErrors.slotMinutes}
+          hint="Qabullar shu oraliqda boshlanadi: 09:00, 09:30 va hokazo" />
+        <Field label="Xona" name="room" maxLength={20} placeholder="Masalan, 204" value={form.room} onChange={onChange}
+          error={fieldErrors.room} hint="Navbat ekranida ko'rsatiladi" />
+        {isNew && (
+          <Field label="Konsultatsiya narxi (so'm)" name="consultationPrice" type="number" min={0} step={1000}
+            value={form.consultationPrice} onChange={onChange} error={fieldErrors.consultationPrice}
+            hint="Boshqa xizmatlarni keyin &quot;Xizmatlar&quot; tugmasi orqali qo'shasiz" />
+        )}
         <Field label="Rasm havolasi" name="photoUrl" type="url" placeholder="https://" value={form.photoUrl}
           onChange={onChange} error={fieldErrors.photoUrl} />
         <Field label="Shifokor haqida" name="bio" as="textarea" value={form.bio} onChange={onChange}

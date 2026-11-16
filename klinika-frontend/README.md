@@ -1,6 +1,6 @@
 # Klinika — frontend (React + Vite)
 
-Shifo klinikasi uchun veb-interfeys: shifokorni tanlash, bo'sh vaqtga yozilish, shifokor va admin panellari.
+BaxaMed klinikasi uchun veb-interfeys: shifokorni tanlash, bo'sh vaqtga yozilish, shifokor va admin panellari.
 Backend: `klinika-backend` (Spring Boot).
 
 **Stek:** React 18, React Router 6, Vite 5, oddiy CSS (kutubxonasiz dizayn tizimi), Fetch API.

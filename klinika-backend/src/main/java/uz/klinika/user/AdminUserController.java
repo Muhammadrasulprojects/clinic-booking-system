@@ -1,0 +1,48 @@
+package uz.klinika.user;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import uz.klinika.common.PageResponse;
+
+@RestController
+@RequestMapping("/api/admin/users")
+@RequiredArgsConstructor
+public class AdminUserController {
+
+    private final AdminUserService adminUserService;
+
+    /** Masalan: /api/admin/users?role=RECEPTIONIST&q=ali */
+    @GetMapping
+    public PageResponse<AdminUserResponse> list(@RequestParam(required = false) Role role,
+                                                @RequestParam(required = false) String q,
+                                                @RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "20") int size) {
+        return adminUserService.search(role, q, page, size);
+    }
+
+    @PostMapping("/receptionists")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminUserResponse createReceptionist(@Valid @RequestBody CreateStaffRequest req) {
+        return adminUserService.createReceptionist(req);
+    }
+
+    @PatchMapping("/{id}/block")
+    public AdminUserResponse block(@PathVariable Long id) {
+        return adminUserService.block(id);
+    }
+
+    @PatchMapping("/{id}/unblock")
+    public AdminUserResponse unblock(@PathVariable Long id) {
+        return adminUserService.unblock(id);
+    }
+}

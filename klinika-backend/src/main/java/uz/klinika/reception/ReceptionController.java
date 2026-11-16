@@ -1,0 +1,65 @@
+package uz.klinika.reception;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import uz.klinika.appointment.AppointmentResponse;
+import uz.klinika.appointment.AppointmentService;
+import uz.klinika.security.CurrentUser;
+import uz.klinika.user.AdminUserResponse;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/** Registratura: /api/reception/** manzillari faqat RECEPTIONIST va ADMIN uchun (SecurityConfig). */
+@RestController
+@RequestMapping("/api/reception")
+@RequiredArgsConstructor
+public class ReceptionController {
+
+    private final ReceptionService receptionService;
+    private final AppointmentService appointmentService;
+
+    @GetMapping("/patients")
+    public List<AdminUserResponse> searchPatients(@RequestParam(required = false) String q) {
+        return receptionService.searchPatients(q);
+    }
+
+    @PostMapping("/patients")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminUserResponse createPatient(@Valid @RequestBody ReceptionPatientRequest req) {
+        return receptionService.createPatient(req);
+    }
+
+    /** Bir kunlik qabullar. date berilmasa, bugun. */
+    @GetMapping("/appointments")
+    public List<AppointmentResponse> day(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Long doctorId) {
+        return appointmentService.dayList(date, doctorId);
+    }
+
+    @PostMapping("/appointments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AppointmentResponse book(@AuthenticationPrincipal CurrentUser current,
+                                    @Valid @RequestBody ReceptionBookRequest req) {
+        return appointmentService.bookByStaff(current.id(), req.patientId(), req.doctorId(), req.serviceId(),
+                req.startAt());
+    }
+
+    @PatchMapping("/appointments/{id}/cancel")
+    public AppointmentResponse cancel(@PathVariable Long id) {
+        return appointmentService.cancelByStaff(id);
+    }
+}

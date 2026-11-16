@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { doctorApi, specialtyApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
 import Avatar from '../components/Avatar.jsx'
+import { RatingLine } from '../components/Stars.jsx'
 import Pagination from '../components/Pagination.jsx'
 import Loading from '../components/Loading.jsx'
 import Alert from '../components/Alert.jsx'
@@ -81,6 +82,7 @@ export default function DoctorsPage() {
                   <h2 className="doctor-card-name">{d.fullName}</h2>
                   <p className="doctor-card-spec">{d.specialty.name}</p>
                   <p className="muted small">{d.experienceYears} yillik tajriba</p>
+                  <RatingLine average={d.averageRating} count={d.reviewCount} />
                 </div>
               </Link>
             </li>

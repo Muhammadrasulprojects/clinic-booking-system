@@ -1,0 +1,209 @@
+import { useEffect, useState } from 'react'
+import { doctorApi, receptionApi } from '../../api/endpoints.js'
+import { useLoad } from '../../hooks/useLoad.js'
+import Modal from '../../components/Modal.jsx'
+import Alert from '../../components/Alert.jsx'
+import Field from '../../components/Field.jsx'
+import Loading from '../../components/Loading.jsx'
+import SlotPicker from '../../components/SlotPicker.jsx'
+import { formatDateTime, formatMoney } from '../../utils/format.js'
+
+/** Registrator bemor nomidan yozadi: bemor (topish yoki yangi) -> shifokor -> xizmat -> vaqt. */
+export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
+  const [patient, setPatient] = useState(null)
+  const [doctorId, setDoctorId] = useState('')
+  const [serviceId, setServiceId] = useState(null)
+  const [slot, setSlot] = useState(null)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [refresh, setRefresh] = useState(0)
+
+  const { data: doctor, loading: doctorLoading } = useLoad(
+    () => (doctorId ? doctorApi.get(doctorId) : Promise.resolve(null)),
+    [doctorId],
+  )
+  const { data: services } = useLoad(() => (doctorId ? doctorApi.services(doctorId) : Promise.resolve([])), [doctorId])
+
+  useEffect(() => {
+    setServiceId(services?.[0]?.id ?? null)
+  }, [services])
+
+  const submit = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      onDone(await receptionApi.book({ patientId: patient.id, doctorId: Number(doctorId), serviceId, startAt: slot.startAt }))
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+      if (err.status === 409) {
+        setSlot(null)
+        setRefresh((r) => r + 1)
+      }
+    }
+  }
+
+  return (
+    <Modal
+      title="Bemorni qabulga yozish"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
+            Ortga
+          </button>
+          <button type="button" className="btn btn-primary" onClick={submit} disabled={!patient || !slot || busy}>
+            {busy ? 'Yozilmoqda' : slot ? `${formatDateTime(slot.startAt)} ga yozish` : 'Bemor va vaqtni tanlang'}
+          </button>
+        </>
+      }
+    >
+      <div className="stack">
+        <Alert>{error}</Alert>
+
+        <section className="step">
+          <h3 className="step-title">1. Bemor</h3>
+          {patient ? (
+            <div className="picked">
+              <span>
+                <strong>{patient.fullName}</strong>
+                <span className="muted">{patient.phone && `, ${patient.phone}`}</span>
+              </span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPatient(null)}>
+                O'zgartirish
+              </button>
+            </div>
+          ) : (
+            <PatientPicker onPick={setPatient} />
+          )}
+        </section>
+
+        <section className="step">
+          <h3 className="step-title">2. Shifokor va xizmat</h3>
+          <div className="form-grid">
+            <Field label="Shifokor" name="doctor" as="select" value={doctorId}
+              onChange={(e) => { setDoctorId(e.target.value); setSlot(null) }}>
+              <option value="">Tanlang</option>
+              {doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.fullName} ({d.specialty.name})
+                </option>
+              ))}
+            </Field>
+            <Field label="Xizmat" name="service" as="select" value={serviceId ?? ''} disabled={!services?.length}
+              onChange={(e) => setServiceId(Number(e.target.value))}>
+              {(services ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({formatMoney(s.price)})
+                </option>
+              ))}
+            </Field>
+          </div>
+        </section>
+
+        {doctorId && (
+          <section className="step">
+            <h3 className="step-title">3. Vaqt</h3>
+            {doctorLoading || !doctor ? (
+              <Loading />
+            ) : (
+              <SlotPicker doctor={doctor} serviceId={serviceId} selected={slot} onSelect={setSlot} refreshKey={refresh} />
+            )}
+          </section>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+/** Mavjud bemorni qidirish yoki yangi bemor kartasini ochish. */
+function PatientPicker({ onPick }) {
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState(null)
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState({ fullName: '', phone: '', email: '' })
+  const [error, setError] = useState(null)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+
+  // Yozishdan to'xtagach 300 ms o'tib qidiramiz
+  useEffect(() => {
+    if (q.trim().length < 2) {
+      setResults(null)
+      return
+    }
+    let cancelled = false
+    const t = setTimeout(() => {
+      receptionApi.searchPatients(q.trim())
+        .then((list) => !cancelled && setResults(list))
+        .catch(() => !cancelled && setResults([]))
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(t)
+    }
+  }, [q])
+
+  const create = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    setFieldErrors({})
+    try {
+      onPick(await receptionApi.createPatient({ ...form, email: form.email || null }))
+    } catch (err) {
+      setError(err.message)
+      setFieldErrors(err.fieldErrors ?? {})
+      setBusy(false)
+    }
+  }
+
+  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  if (adding) {
+    return (
+      <form className="form-grid" onSubmit={create} noValidate>
+        <Alert>{error}</Alert>
+        <Field label="Ism va familiya" name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} autoFocus />
+        <Field label="Telefon" name="phone" type="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={onChange}
+          error={fieldErrors.phone} />
+        <Field label="Email (ixtiyoriy)" name="email" type="email" value={form.email} onChange={onChange}
+          error={fieldErrors.email} hint="Bo'lsa, tasdiq va eslatma xati yuboriladi" className="span-2" />
+        <div className="span-2 row-actions">
+          <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+            {busy ? 'Saqlanmoqda' : 'Bemorni saqlash'}
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(false)}>
+            Qidiruvga qaytish
+          </button>
+        </div>
+      </form>
+    )
+  }
+
+  return (
+    <div className="stack-sm">
+      <Field label="Ism, telefon yoki email bo'yicha qidirish" name="patient-search" type="search" value={q}
+        onChange={(e) => setQ(e.target.value)} placeholder="Kamida 2 ta belgi" autoFocus />
+      {results && results.length > 0 && (
+        <ul className="pick-list">
+          {results.map((p) => (
+            <li key={p.id}>
+              <button type="button" disabled={!p.enabled} onClick={() => onPick(p)}>
+                <strong>{p.fullName}</strong>
+                <span className="muted small">
+                  {p.phone ?? "Telefon yo'q"}
+                  {!p.enabled && ', bloklangan'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {results && results.length === 0 && <p className="muted small">Bunday bemor topilmadi.</p>}
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setAdding(true); setForm((f) => ({ ...f, fullName: /\d/.test(q) ? '' : q })) }}>
+        Yangi bemor qo'shish
+      </button>
+    </div>
+  )
+}

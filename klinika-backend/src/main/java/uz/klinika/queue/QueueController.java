@@ -1,0 +1,44 @@
+package uz.klinika.queue;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import uz.klinika.appointment.AppointmentResponse;
+import uz.klinika.security.CurrentUser;
+
+@RestController
+@RequiredArgsConstructor
+public class QueueController {
+
+    private final QueueService queueService;
+    private final QueueBroadcaster broadcaster;
+
+    /** Ochiq: navbatning joriy holati. */
+    @GetMapping("/api/queue/board")
+    public QueueBoard board() {
+        return queueService.board();
+    }
+
+    /** Ochiq: jonli oqim. Brauzerda: new EventSource('/api/queue/stream'). */
+    @GetMapping(value = "/api/queue/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream() {
+        return broadcaster.subscribe(queueService.board());
+    }
+
+    /** Registrator: bemor keldi. */
+    @PatchMapping("/api/reception/appointments/{id}/check-in")
+    public AppointmentResponse checkIn(@PathVariable Long id) {
+        return queueService.checkIn(id);
+    }
+
+    /** Shifokor: bemorni chaqirish. */
+    @PatchMapping("/api/doctor/appointments/{id}/call")
+    public AppointmentResponse call(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
+        return queueService.call(current.id(), id);
+    }
+}

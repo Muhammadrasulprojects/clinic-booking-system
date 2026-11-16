@@ -18,6 +18,17 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  mail:
+    # Lokal muhitda Mailpit (docker-compose'da): xatlar haqiqatan yuborilmaydi, http://localhost:8025 da ko'rinadi
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -31,6 +42,10 @@ app:
   booking:
     cancel-min-hours: 2           # Bemor qabulni kamida 2 soat oldin bekor qila oladi
     max-days-ahead: 30            # 30 kundan uzoq kelajakka yozilib bo'lmaydi
+  mail:
+    enabled: ${MAIL_ENABLED:true}
+    from: ${MAIL_FROM:BaxaMed klinikasi <no-reply@baxamed.uz>}
+    site-url: ${SITE_URL:http://localhost:5173}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   init:

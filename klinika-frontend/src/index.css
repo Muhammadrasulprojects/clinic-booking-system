@@ -1,5 +1,5 @@
 /* =========================================================
-   Shifo klinikasi: dizayn tizimi
+   BaxaMed klinikasi: dizayn tizimi
    Rang: chuqur qarag'ay yashili (ishonch, tibbiyot) + za'faron (tanlangan narsa).
    Shrift: Onest (lotin va kirill harflarini yaxshi qo'llab-quvvatlaydi).
    ========================================================= */
@@ -201,7 +201,7 @@ img { max-width: 100%; display: block; }
   cursor: pointer;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1040px) {
   .menu-toggle { display: block; }
   .nav {
     display: none;
@@ -655,7 +655,7 @@ a.appt-title:hover { color: var(--pine); text-decoration: underline; }
 .schedule-row.is-off .schedule-day { color: var(--muted); }
 .schedule-day { min-width: 9rem; }
 .schedule-times { display: flex; align-items: center; gap: 0.5rem; }
-.schedule-times input { width: 7.5rem; font-variant-numeric: tabular-nums; }
+.schedule-times input { width: 8.75rem; font-variant-numeric: tabular-nums; }
 
 /* ---------- Jadvallar (admin) ---------- */
 
@@ -732,3 +732,300 @@ a.appt-title:hover { color: var(--pine); text-decoration: underline; }
 }
 
 .list-note { margin-top: 1rem; }
+
+/* ---------- Izohlar, tarix, ta'til ---------- */
+
+.appt-note {
+  grid-column: 1 / -1;
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+}
+.appt-note-label { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem; }
+.appt-note p, .history-note { margin: 0; white-space: pre-line; }
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.link-btn.appt-title { font-weight: 600; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.link-btn.appt-title:hover { color: var(--pine); text-decoration-color: currentColor; }
+
+.history { list-style: none; margin: 0; padding: 0; }
+.history li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.history li:first-child { padding-top: 0; }
+.history li:last-child { border-bottom: 0; padding-bottom: 0; }
+.history-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-bottom: 0.375rem; }
+
+.timeoff { margin-top: 2rem; }
+.timeoff .h3 { margin-bottom: 0.25rem; }
+.timeoff-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10rem)) minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: end;
+  margin: 1.25rem 0 1rem;
+}
+@media (max-width: 720px) {
+  .timeoff-form { grid-template-columns: 1fr 1fr; }
+  .timeoff-form .field:nth-child(3), .timeoff-form .btn { grid-column: 1 / -1; }
+}
+.timeoff-list { padding: 0; }
+.timeoff-public { padding-left: 1.25rem; margin: 0; }
+.slot-picker > * + * { margin-top: 1rem; }
+
+/* ---------- Baholar ---------- */
+
+.stars { display: inline-flex; gap: 1px; line-height: 1; color: #d4dcd9; }
+.stars-sm { font-size: 0.9375rem; }
+.stars-md { font-size: 1.125rem; }
+.star.is-on { color: var(--saffron); }
+.rating-line { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.875rem; margin-top: 0.25rem; }
+.my-rating { display: inline-flex; align-items: center; }
+
+.star-picker { border: 0; padding: 0; margin: 0; }
+.star-picker legend { font-weight: 600; font-size: 0.9375rem; margin-bottom: 0.375rem; padding: 0; }
+.star-picker-row { display: flex; align-items: center; gap: 0.25rem; }
+.star-picker label { font-size: 2rem; line-height: 1; color: #d4dcd9; cursor: pointer; transition: transform 0.1s; }
+.star-picker label.is-on { color: var(--saffron); }
+.star-picker label:hover { transform: scale(1.1); }
+.star-picker label:has(input:focus-visible) { outline: 3px solid var(--saffron); outline-offset: 2px; border-radius: 4px; }
+.star-picker-label { margin-left: 0.75rem; color: var(--muted); font-weight: 500; }
+
+.reviews { margin-top: 2.5rem; }
+.review-list { list-style: none; margin: 0; padding: 0; }
+.review-list li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.review-list p { margin: 0.375rem 0 0; }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+
+/* ---------- Statistika ---------- */
+
+.tabs-flat { margin-bottom: 0; }
+.stats > * + * { margin-top: 1.5rem; }
+.stats > p.muted { margin-bottom: 0; }
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.125rem 1.25rem;
+}
+.kpi dt { font-size: 0.875rem; color: var(--muted); font-weight: 500; }
+.kpi dd { margin: 0.25rem 0 0; display: flex; flex-direction: column; }
+.kpi-value { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi-hint { font-size: 0.8125rem; color: var(--muted); }
+
+.chart { margin-top: 1rem; }
+.chart-max { text-align: right; margin-bottom: 0.25rem; }
+.chart-bars {
+  height: 200px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) top / 100% 50% repeat-y;
+}
+.chart-col { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 0; }
+.chart-col:hover .chart-bar { background: var(--saffron); }
+.chart-bar { width: 100%; min-height: 2px; background: var(--pine); border-radius: 3px 3px 0 0; transition: background-color 0.1s; }
+.chart-axis { display: flex; gap: 2px; margin-top: 0.375rem; }
+.chart-axis span { flex: 1; min-width: 0; font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: visible; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (max-width: 860px) { .stats-grid { grid-template-columns: 1fr; } }
+.stats-sub { margin-top: 2rem; }
+
+.top-list { list-style: none; margin: 0; padding: 0; counter-reset: top; }
+.top-list li {
+  counter-increment: top;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.top-list li:last-child { border-bottom: 0; }
+.top-list li::before { content: counter(top); font-weight: 800; color: var(--pine); width: 1.25rem; }
+.top-num { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.top-num strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+.hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
+.hbars li { display: grid; grid-template-columns: minmax(6rem, 9rem) 1fr 2.5rem; align-items: center; gap: 0.75rem; }
+.hbar-label { font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { height: 10px; background: var(--paper); border-radius: 999px; overflow: hidden; }
+.hbar-fill { display: block; height: 100%; background: var(--pine); border-radius: 999px; }
+.hbar-pending { background: var(--saffron); }
+.hbar-confirmed { background: #5ea392; }
+.hbar-muted { background: #b7c4c0; }
+.hbar-danger { background: var(--danger); }
+.hbar-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Xizmatlar, registratura, navbat raqami ---------- */
+
+.head-actions, .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.stack-sm > * + * { margin-top: 0.75rem; }
+a.nav-user-name { color: var(--ink); text-decoration: none; }
+a.nav-user-name:hover { color: var(--pine); }
+
+.service-picker { border: 0; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.service-picker legend { font-size: 0.875rem; color: var(--muted); padding: 0; margin-bottom: 0.5rem; }
+.service-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.service-option:hover { border-color: var(--pine); }
+.service-option.is-selected { border-color: var(--pine); background: var(--mint); }
+.service-option input { width: 1.125rem; height: 1.125rem; min-height: 0; margin: 0; accent-color: var(--pine); flex: none; }
+.service-name { flex: 1; display: flex; flex-direction: column; font-weight: 600; line-height: 1.3; min-width: 0; }
+.service-name small { font-weight: 400; color: var(--muted); font-size: 0.8125rem; }
+.service-price { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.appt-badges { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
+.ticket {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.ticket.is-called { background: var(--saffron); border-color: var(--saffron); }
+
+.step-title { font-size: 0.9375rem; font-weight: 700; margin: 0 0 0.625rem; letter-spacing: 0; }
+.step + .step { padding-top: 1rem; border-top: 1px solid var(--line); }
+.picked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--mint);
+  border-radius: var(--radius-sm);
+}
+.pick-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.pick-list li + li { border-top: 1px solid var(--line); }
+.pick-list button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.pick-list button:hover:not(:disabled) { background: var(--mint); }
+.pick-list button:disabled { color: var(--muted); cursor: not-allowed; }
+
+.service-admin-list { padding: 0; }
+.service-admin-list .is-off strong { color: var(--muted); }
+.service-meta { display: block; }
+.service-form { border-top: 1px solid var(--line); padding-top: 1rem; }
+.service-form > * + * { margin-top: 0.75rem; }
+.service-form p { margin-bottom: 0; }
+
+.kpi-wide .kpi-value { font-size: 1.5rem; line-height: 1.5; }
+
+/* ---------- Navbat ekrani (kutish zalidagi televizor) ---------- */
+
+.board {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--pine-deep);
+  color: var(--paper);
+  padding: clamp(1rem, 2.5vw, 2.5rem);
+  gap: clamp(1rem, 2vw, 2rem);
+}
+.board-head, .board-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.board-brand { display: inline-flex; align-items: center; gap: 0.75rem; font-size: clamp(1.125rem, 1.6vw, 1.75rem); font-weight: 700; }
+.board-brand .brand-mark { background-color: var(--pine); }
+.board-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1rem;
+  font-size: clamp(1.5rem, 2.6vw, 3rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.board-date { font-size: clamp(0.9375rem, 1.2vw, 1.25rem); font-weight: 500; color: #9fc5ba; }
+
+.board-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: clamp(1rem, 2vw, 2rem); }
+@media (max-width: 800px) { .board-main { grid-template-columns: 1fr; } }
+.board-serving, .board-waiting { border-radius: var(--radius-lg); padding: clamp(1rem, 2vw, 2rem); }
+.board-serving { background: var(--paper); color: var(--ink); }
+.board-waiting { background: rgb(247 249 248 / 8%); }
+.board h1, .board h2 {
+  font-size: clamp(1rem, 1.4vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-bottom: clamp(0.75rem, 1.5vw, 1.5rem);
+}
+.board-serving h1 { color: var(--muted); }
+.board-waiting h2 { color: #9fc5ba; }
+.board ul { list-style: none; margin: 0; padding: 0; }
+.board-empty { color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.5rem); margin: 0; }
+.board-waiting .board-empty { color: #9fc5ba; }
+
+.board-serving li {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  padding: clamp(0.75rem, 1.4vw, 1.5rem) 0;
+  border-top: 1px solid var(--line);
+}
+.board-serving li:first-child { border-top: 0; padding-top: 0; }
+.board-ticket { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
+.board-serving .board-ticket { font-size: clamp(2.5rem, 6vw, 6rem); min-width: 4.2ch; }
+.board-where { display: flex; flex-direction: column; min-width: 0; }
+.board-where strong { font-size: clamp(1.5rem, 3.4vw, 3.5rem); font-weight: 700; line-height: 1.1; color: var(--pine); }
+.board-where span { font-size: clamp(0.9375rem, 1.5vw, 1.5rem); color: var(--muted); }
+.board-serving li.is-latest .board-ticket {
+  background: var(--saffron);
+  border-radius: var(--radius);
+  padding: 0.1em 0.2em;
+  margin: -0.1em -0.2em;
+  animation: board-flash 1.2s ease-out 3;
+}
+@keyframes board-flash { 50% { background: var(--saffron-soft); } }
+
+.board-waiting li {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding: clamp(0.4rem, 0.8vw, 0.75rem) 0;
+  border-top: 1px solid rgb(247 249 248 / 14%);
+}
+.board-waiting li:first-child { border-top: 0; }
+.board-waiting .board-ticket { font-size: clamp(1.25rem, 2.2vw, 2.25rem); min-width: 4.2ch; }
+.board-doctor { color: #c8ddd6; font-size: clamp(0.9375rem, 1.2vw, 1.25rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.board-foot { color: #9fc5ba; font-size: clamp(0.875rem, 1.1vw, 1.125rem); }
+.board-status { display: inline-flex; align-items: center; gap: 0.5rem; }
+.board-status::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: #7d948e; }
+.board-status.is-on::before { background: #6fdc9c; }
+
+.brand { white-space: nowrap; }
+.head-actions { align-items: center; }
+.head-actions p { margin: 0; }
+input:not([type='checkbox']):not([type='radio']), select { height: 46px; }
+.booking .service-picker { margin-top: 0.75rem; }

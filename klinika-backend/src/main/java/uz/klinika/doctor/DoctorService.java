@@ -8,18 +8,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.appointment.AppointmentRepository;
 import uz.klinika.auth.AuthService;
+import uz.klinika.catalog.MedicalService;
+import uz.klinika.catalog.MedicalServiceRepository;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.common.PageRequests;
 import uz.klinika.common.PageResponse;
+import uz.klinika.review.RatingSummary;
+import uz.klinika.review.ReviewService;
 import uz.klinika.schedule.ScheduleService;
 import uz.klinika.specialty.SpecialtyService;
+import uz.klinika.timeoff.TimeOffService;
 import uz.klinika.user.Role;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +35,9 @@ public class DoctorService {
     private final UserRepository userRepository;
     private final SpecialtyService specialtyService;
     private final ScheduleService scheduleService;
+    private final TimeOffService timeOffService;
+    private final ReviewService reviewService;
+    private final MedicalServiceRepository medicalServiceRepository;
     private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
@@ -41,14 +50,21 @@ public class DoctorService {
                 DoctorSpecs.hasSpecialty(specialtyId),
                 DoctorSpecs.nameContains(q));
         var pageable = PageRequests.of(page, size, Sort.by("user.fullName"));
-        return PageResponse.from(doctorRepository.findAll(spec, pageable).map(DoctorResponse::from));
+        var doctors = doctorRepository.findAll(spec, pageable);
+        // Sahifadagi barcha shifokorlar reytingi bitta so'rovda (N+1 emas)
+        Map<Long, RatingSummary> ratings = reviewService.summaries(
+                doctors.getContent().stream().map(Doctor::getId).toList());
+        return PageResponse.from(doctors.map(d -> DoctorResponse.from(d).withRating(ratings.get(d.getId()))));
     }
 
     /** Shifokor profili: ish kunlari bilan birga. */
     @Transactional(readOnly = true)
     public DoctorResponse getPublicProfile(Long id) {
         Doctor doctor = getActive(id);
-        return DoctorResponse.from(doctor, scheduleService.getForDoctor(doctor.getId()));
+        return DoctorResponse.from(doctor,
+                        scheduleService.getForDoctor(doctor.getId()),
+                        timeOffService.upcomingPublic(doctor.getId()))
+                .withRating(reviewService.summaries(java.util.List.of(doctor.getId())).get(doctor.getId()));
     }
 
     @Transactional
@@ -67,7 +83,11 @@ public class DoctorService {
         doctor.setExperienceYears(req.experienceYears());
         doctor.setPhotoUrl(req.photoUrl());
         doctor.setSlotMinutes(req.slotMinutes());
-        return DoctorResponse.from(doctorRepository.save(doctor));
+        doctor.setRoom(blankToNull(req.room()));
+        doctorRepository.save(doctor);
+        medicalServiceRepository.save(
+                new MedicalService(doctor, "Konsultatsiya", req.slotMinutes(), req.consultationPrice()));
+        return DoctorResponse.from(doctor);
     }
 
     @Transactional
@@ -80,6 +100,7 @@ public class DoctorService {
         doctor.setExperienceYears(req.experienceYears());
         doctor.setPhotoUrl(req.photoUrl());
         doctor.setSlotMinutes(req.slotMinutes());
+        doctor.setRoom(blankToNull(req.room()));
         return DoctorResponse.from(doctor);
     }
 
@@ -93,6 +114,10 @@ public class DoctorService {
         doctor.setActive(false);
         doctor.getUser().setEnabled(false);
         appointmentRepository.cancelFutureForDoctor(doctor.getId(), LocalDateTime.now(clock));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public Doctor getActive(Long id) {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { adminApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
 import StatusBadge from '../../components/StatusBadge.jsx'
@@ -28,7 +29,12 @@ export default function AdminAppointmentsPage() {
     <div className="container page">
       <div className="page-head">
         <h1>Barcha qabullar</h1>
-        {data && <p className="muted">{data.totalElements} ta yozuv</p>}
+        <div className="head-actions">
+          {data && <p className="muted">{data.totalElements} ta yozuv</p>}
+          <Link to="/reception" className="btn btn-ghost">
+            Registratura
+          </Link>
+        </div>
       </div>
 
       <div className="filters">

@@ -11,15 +11,16 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import uz.klinika.user.UserRepository;
 
 import java.io.IOException;
 import java.util.List;
 
 /**
  * Har bir so'rovda "Authorization: Bearer ..." sarlavhasini tekshiradi.
- * Token yaroqli bo'lsa, foydalanuvchini SecurityContext'ga joylaydi.
- * Token yo'q yoki yaroqsiz bo'lsa, shunchaki o'tkazib yuboradi:
- * himoyalangan manzillarda 401 javobni RestAuthEntryPoint qaytaradi.
+ * Token yaroqli VA foydalanuvchi hali faol bo'lsa, uni SecurityContext'ga joylaydi.
+ * Faollik har safar bazadan tekshiriladi: admin foydalanuvchini bloklasa,
+ * token muddati tugashini kutmasdan kirish darhol to'xtaydi.
  */
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -27,6 +28,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private static final String PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -35,9 +37,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith(PREFIX)) {
             try {
                 CurrentUser user = jwtService.parse(header.substring(PREFIX.length()));
-                var auth = new UsernamePasswordAuthenticationToken(
-                        user, null, List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                boolean enabled = userRepository.findEnabledById(user.id()).orElse(false);
+                if (enabled) {
+                    var auth = new UsernamePasswordAuthenticationToken(
+                            user, null, List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             } catch (JwtException | IllegalArgumentException e) {
                 SecurityContextHolder.clearContext();
             }

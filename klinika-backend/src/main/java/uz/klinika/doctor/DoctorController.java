@@ -42,11 +42,12 @@ public class DoctorController {
         return doctorService.getPublicProfile(id);
     }
 
-    /** Masalan: GET /api/doctors/1/slots?date=2026-11-12 */
+    /** Masalan: GET /api/doctors/1/slots?date=2026-11-12&serviceId=3 (xizmat davomiyligiga qarab) */
     @GetMapping("/api/doctors/{id}/slots")
     public List<SlotResponse> slots(@PathVariable Long id,
-                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return slotService.availableSlots(id, date);
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                    @RequestParam(required = false) Long serviceId) {
+        return slotService.availableSlots(id, date, serviceId);
     }
 
     // ---------- Admin ----------

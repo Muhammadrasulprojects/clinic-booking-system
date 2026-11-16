@@ -5,6 +5,9 @@ import StatusBadge from '../../components/StatusBadge.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
+import { useQueueStream } from '../../hooks/useQueueStream.js'
+import NoteDialog from './NoteDialog.jsx'
+import PatientHistoryDialog from './PatientHistoryDialog.jsx'
 import { addDays, formatLongDate, formatTime, isActiveStatus, parseLocal, startOfWeek, toISODate } from '../../utils/format.js'
 
 const RANGES = [
@@ -32,8 +35,13 @@ export default function DoctorAppointmentsPage() {
   const [showCancelled, setShowCancelled] = useState(false)
   const [actionError, setActionError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [noteFor, setNoteFor] = useState(null)
+  const [historyFor, setHistoryFor] = useState(null)
   const { from, to } = rangeFor(range)
   const { data, error, loading, reload } = useLoad(() => doctorPanelApi.appointments(from, to), [from, to])
+
+  // Registrator bemorni "keldi" deb belgilasa, ro'yxat o'zi yangilanadi
+  useQueueStream((_, { initial }) => !initial && reload())
 
   const visible = (data ?? []).filter((a) => showCancelled || a.status !== 'CANCELLED')
   const active = (data ?? []).filter((a) => isActiveStatus(a.status)).length
@@ -106,15 +114,21 @@ export default function DoctorAppointmentsPage() {
             <ul className={`appt-list${loading ? ' is-refreshing' : ''}`}>
               {list.map((a) => {
                 const started = parseLocal(a.startAt) <= new Date()
+                const arrived = !!a.checkedInAt // registrator "keldi" deb belgilagan
                 const busy = busyId === a.id
                 return (
                   <li key={a.id} className={`appt${a.status === 'CANCELLED' ? ' is-cancelled' : ''}`}>
                     <div className="appt-time">
                       <span className="appt-hour">{formatTime(a.startAt)}</span>
-                      <span className="appt-date">{formatTime(a.endAt)} gacha</span>
+                      <span className="appt-date">
+                        {formatTime(a.endAt)} gacha{a.serviceName && `, ${a.serviceName}`}
+                      </span>
                     </div>
                     <div className="appt-main">
-                      <span className="appt-title">{a.patientName}</span>
+                      <button type="button" className="appt-title link-btn" onClick={() => setHistoryFor(a)}
+                        title="Bemorning qabullar tarixi">
+                        {a.patientName}
+                      </button>
                       {a.patientPhone ? (
                         <a href={`tel:${a.patientPhone.replace(/\s/g, '')}`} className="muted">
                           {a.patientPhone}
@@ -123,7 +137,12 @@ export default function DoctorAppointmentsPage() {
                         <span className="muted">Telefon ko'rsatilmagan</span>
                       )}
                     </div>
-                    <StatusBadge status={a.status} />
+                    <span className="appt-badges">
+                      {a.queueTicket && isActiveStatus(a.status) && (
+                        <span className={`ticket${a.calledAt ? ' is-called' : ''}`}>{a.queueTicket}</span>
+                      )}
+                      <StatusBadge status={a.status} />
+                    </span>
                     <div className="appt-actions">
                       {a.status === 'PENDING' && !started && (
                         <button type="button" className="btn btn-primary btn-sm" disabled={busy}
@@ -131,7 +150,13 @@ export default function DoctorAppointmentsPage() {
                           Tasdiqlash
                         </button>
                       )}
-                      {isActiveStatus(a.status) && started && (
+                      {isActiveStatus(a.status) && arrived && (
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
+                          onClick={() => act(doctorPanelApi.call, a.id)}>
+                          {a.calledAt ? 'Qayta chaqirish' : 'Chaqirish'}
+                        </button>
+                      )}
+                      {isActiveStatus(a.status) && (started || arrived) && (
                         <>
                           <button type="button" className="btn btn-primary btn-sm" disabled={busy}
                             onClick={() => act(doctorPanelApi.complete, a.id)}>
@@ -143,13 +168,42 @@ export default function DoctorAppointmentsPage() {
                           </button>
                         </>
                       )}
+                      {a.status === 'COMPLETED' && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNoteFor(a)}>
+                          {a.doctorNote ? 'Izohni tahrirlash' : 'Izoh yozish'}
+                        </button>
+                      )}
                     </div>
+                    {a.doctorNote && (
+                      <div className="appt-note">
+                        <span className="appt-note-label">Izoh</span>
+                        <p>{a.doctorNote}</p>
+                      </div>
+                    )}
                   </li>
                 )
               })}
             </ul>
           </section>
         ))
+      )}
+
+      {noteFor && (
+        <NoteDialog
+          appointment={noteFor}
+          onClose={() => setNoteFor(null)}
+          onSaved={() => {
+            setNoteFor(null)
+            reload()
+          }}
+        />
+      )}
+      {historyFor && (
+        <PatientHistoryDialog
+          patientId={historyFor.patientId}
+          patientName={historyFor.patientName}
+          onClose={() => setHistoryFor(null)}
+        />
       )}
     </div>
   )

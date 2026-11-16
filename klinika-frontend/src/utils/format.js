@@ -95,6 +95,33 @@ export const isActiveStatus = (status) => status === 'PENDING' || status === 'CO
 /** Har bir rol tizimga kirgandan keyin ochiladigan sahifa. */
 export function homeFor(role) {
   if (role === 'DOCTOR') return '/doctor'
-  if (role === 'ADMIN') return '/admin/appointments'
+  if (role === 'ADMIN') return '/admin/stats'
+  if (role === 'RECEPTIONIST') return '/reception'
   return '/my/appointments'
+}
+
+/** "2026-11-10" sanasi dam olish davrlaridan biriga tushadimi. ISO sanalarni matn sifatida solishtirish mumkin. */
+export function isInRanges(isoDate, ranges = []) {
+  return ranges.some((r) => r.startDate <= isoDate && isoDate <= r.endDate)
+}
+
+/** "10-noyabr" yoki "10-noyabr – 14-noyabr" */
+export function formatRange(startDate, endDate) {
+  return startDate === endDate ? formatDayMonth(startDate) : `${formatDayMonth(startDate)} – ${formatDayMonth(endDate)}`
+}
+
+/** 150000 -> "150 000 so'm" */
+export function formatMoney(value) {
+  if (value === null || value === undefined) return ''
+  const n = Math.round(Number(value))
+  if (n === 0) return 'Bepul'
+  return `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} so'm`
+}
+
+/** 90 -> "1 soat 30 daqiqa" */
+export function formatDuration(minutes) {
+  if (minutes < 60) return `${minutes} daqiqa`
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return m ? `${h} soat ${m} daqiqa` : `${h} soat`
 }

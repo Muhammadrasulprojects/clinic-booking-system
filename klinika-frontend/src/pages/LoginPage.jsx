@@ -58,6 +58,8 @@ export default function LoginPage() {
             Admin: admin@klinika.uz, parol Admin12345
             <br />
             Shifokor: aziz.karimov@klinika.uz, parol Doctor12345
+            <br />
+            Registrator: registrator@klinika.uz, parol Reception12345
           </p>
         </details>
       </form>

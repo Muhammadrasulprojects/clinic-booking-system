@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.common.ConflictException;
 import uz.klinika.security.JwtService;
+import uz.klinika.security.LoginRateLimiter;
 import uz.klinika.user.Role;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
@@ -22,6 +23,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginRateLimiter rateLimiter;
 
     /** Ochiq ro'yxatdan o'tish faqat bemorlar uchun. Shifokorlarni admin yaratadi. */
     @Transactional
@@ -36,13 +38,23 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest req) {
-        User user = userRepository.findByEmail(normalize(req.email()))
+    public AuthResponse login(LoginRequest req, String clientIp) {
+        String email = normalize(req.email());
+        String key = email + "|" + clientIp;
+        rateLimiter.checkAllowed(key);
+
+        User user = userRepository.findByEmail(email)
                 .filter(u -> passwordEncoder.matches(req.password(), u.getPasswordHash()))
-                .orElseThrow(() -> new BadCredentialsException("Email yoki parol noto'g'ri"));
-        if (!user.isEnabled()) {
-            throw new DisabledException("Akkaunt bloklangan");
+                .orElse(null);
+        if (user == null) {
+            rateLimiter.recordFailure(key);
+            // Email bormi yoki parol xatomi, oshkor qilmaymiz
+            throw new BadCredentialsException("Email yoki parol noto'g'ri");
         }
+        if (!user.isEnabled()) {
+            throw new DisabledException("Akkaunt bloklangan. Klinika ma'muriyatiga murojaat qiling");
+        }
+        rateLimiter.reset(key);
         return new AuthResponse(jwtService.generate(user), UserResponse.from(user));
     }
 

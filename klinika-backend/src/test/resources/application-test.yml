@@ -1,3 +1,5 @@
 app:
   init:
     demo-data: false
+  mail:
+    enabled: false

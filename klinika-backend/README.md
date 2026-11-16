@@ -36,11 +36,15 @@ mvn spring-boot:run
 
 So'ng oching: **http://localhost:8080/swagger-ui.html**
 
+Ilova yuborgan barcha xatlar (tasdiq, eslatma) lokal test pochtasida ko'rinadi: **http://localhost:8025** (Mailpit).
+Ilovani IDE'dan ishga tushirsangiz, pochtani ham ko'taring: `docker compose up -d db mailpit`.
+
 ### Tayyor akkauntlar (faqat lokal muhit uchun)
 
 | Rol    | Email                       | Parol        |
 |--------|-----------------------------|--------------|
 | Admin  | admin@klinika.uz            | Admin12345   |
+| Registrator | registrator@klinika.uz | Reception12345 |
 | Doctor | aziz.karimov@klinika.uz     | Doctor12345  |
 | Doctor | malika.yusupova@klinika.uz  | Doctor12345  |
 | Doctor | bobur.rahimov@klinika.uz    | Doctor12345  |
@@ -69,6 +73,22 @@ Bemor akkauntini `POST /api/auth/register` orqali yarating. Swagger'da `login` q
 | Admin   | `GET/POST/PUT/DELETE /api/admin/doctors`         | Shifokorlarni boshqarish                   |
 | Admin   | `POST/PUT/DELETE /api/admin/specialties`         | Mutaxassisliklarni boshqarish              |
 | Admin   | `GET /api/admin/appointments?date=&doctorId=&status=` | Barcha qabullar, filtr bilan          |
+| Hamma   | `GET /api/doctors/{id}/services`                 | Shifokor xizmatlari va narxlari            |
+| Hamma   | `GET /api/queue/board`, `GET /api/queue/stream`  | Jonli navbat (SSE oqimi)                   |
+| Registr.| `GET/POST /api/reception/patients`               | Bemorni qidirish, yangi bemor kartasi      |
+| Registr.| `GET/POST /api/reception/appointments`           | Kunlik ro'yxat, bemor nomidan yozish       |
+| Registr.| `PATCH /api/reception/appointments/{id}/check-in`| Bemor keldi: navbat raqami beriladi        |
+| Shifokor| `PATCH /api/doctor/appointments/{id}/call`       | Bemorni xonaga chaqirish                   |
+| Admin   | `GET/POST /api/admin/doctors/{id}/services`, `PUT /api/admin/services/{id}` | Xizmatlar va narxlar |
+| Admin   | `POST /api/admin/users/receptionists`            | Registrator akkaunti                       |
+| Admin   | `GET /api/admin/stats?from=&to=`                 | Statistika dashboard                       |
+| Admin   | `GET /api/admin/users`, `PATCH .../{id}/block`, `.../unblock` | Bemorlarni bloklash            |
+| Bemor   | `PATCH /api/appointments/{id}/reschedule`        | Qabulni boshqa vaqtga ko'chirish           |
+| Bemor   | `POST /api/appointments/{id}/review`             | O'tkazilgan qabulga baho                   |
+| Hamma   | `GET /api/doctors/{id}/reviews`                  | Shifokor haqidagi izohlar                  |
+| Shifokor| `PATCH /api/doctor/appointments/{id}/note`       | Izoh yoki tashxis                          |
+| Shifokor| `GET /api/doctor/patients/{id}/history`          | Bemorning qabullar tarixi                  |
+| Shifokor| `GET/POST/DELETE /api/doctor/time-off`           | Ta'til va dam olish kunlari                |
 
 ## Muhim texnik qarorlar
 
@@ -83,6 +103,23 @@ band qilinganlari va o'tib ketganlari olib tashlanadi.
 
 **Vaqt zonasi.** Barcha vaqtlar klinika zonasida (`Asia/Tashkent`) hisoblanadi. "Hozir" vaqti `Clock` bean
 orqali olinadi, shuning uchun server qaysi zonada turishidan qat'i nazar qoidalar to'g'ri ishlaydi.
+
+**Email xabarnomalar.** Xat tranzaksiya muvaffaqiyatli tugagandan keyin (`@TransactionalEventListener(AFTER_COMMIT)`)
+va alohida oqimda (`@Async`) yuboriladi: band qilish bekor bo'lsa xat ketmaydi, pochta sekin bo'lsa foydalanuvchi kutmaydi.
+Eslatmalarni `ReminderJob` har 10 daqiqada yuboradi, `reminder_sent_at` ustuni takroriy xatning oldini oladi.
+
+**Statistika bazada hisoblanadi.** `GROUP BY`, `COUNT`, `SUM(CASE ...)` so'rovlari: qabullar Java'ga yuklanib sanalmaydi.
+
+**Xizmatlar va davomiylik.** Qabullar shifokorning jadval qadami bo'yicha boshlanadi, qancha davom etishi esa
+tanlangan xizmatga bog'liq. Narx va xizmat nomi qabulga nusxalanadi: keyin narx o'zgarsa, eski qabullar o'zgarmaydi.
+
+**Jonli navbat (SSE).** Registrator bemorni "keldi" deb belgilaydi, shifokor chaqiradi, kutish zalidagi ekran
+Server-Sent Events orqali darhol yangilanadi. Ekranga xabar faqat tranzaksiya tugagach (`AFTER_COMMIT`) yuboriladi.
+Navbat raqami bitta atomik so'rov bilan olinadi (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`), shuning uchun
+ikki registrator bir vaqtda ishlasa ham raqamlar takrorlanmaydi. Ekran ochiq, lekin unda bemor ismi yo'q.
+
+**Bitta yozilish yo'li.** Bemor o'zi yozilsa ham, registrator yozsa ham bitta metod ishlaydi, shuning uchun
+barcha qoidalar ikkala holatda bir xil.
 
 **Qabul holatlari:** `PENDING → CONFIRMED → COMPLETED / NO_SHOW`, istalgan faol holatdan `CANCELLED`.
 

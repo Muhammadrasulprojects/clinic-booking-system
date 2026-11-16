@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { appointmentApi, doctorApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
@@ -6,11 +6,12 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import Avatar from '../components/Avatar.jsx'
 import Alert from '../components/Alert.jsx'
 import Loading from '../components/Loading.jsx'
+import SlotPicker from '../components/SlotPicker.jsx'
+import Stars, { RatingLine } from '../components/Stars.jsx'
+import Pagination from '../components/Pagination.jsx'
 import {
-  DAYS_OF_WEEK, addDays, dayKey, formatDateTime, formatLongDate, formatTime, toISODate, weekdayShort,
+  DAYS_OF_WEEK, formatDateTime, formatDayMonth, formatDuration, formatMoney, formatRange,
 } from '../utils/format.js'
-
-const DAYS_SHOWN = 14
 
 export default function DoctorProfilePage() {
   const { id } = useParams()
@@ -42,8 +43,9 @@ export default function DoctorProfilePage() {
               <h1>{doctor.fullName}</h1>
               <p className="profile-spec">{doctor.specialty.name}</p>
               <p className="muted">
-                {doctor.experienceYears} yillik tajriba, bitta qabul {doctor.slotMinutes} daqiqa
+                {doctor.experienceYears} yillik tajriba{doctor.room && `, ${doctor.room}-xona`}
               </p>
+              <RatingLine average={doctor.averageRating} count={doctor.reviewCount} />
             </div>
           </div>
 
@@ -63,41 +65,42 @@ export default function DoctorProfilePage() {
               })}
             </tbody>
           </table>
+
+          {doctor.timeOff?.length > 0 && (
+            <>
+              <h2 className="h3">Ishlamaydigan kunlari</h2>
+              <ul className="timeoff-public">
+                {doctor.timeOff.map((t) => (
+                  <li key={t.startDate}>{formatRange(t.startDate, t.endDate)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <Reviews doctorId={doctor.id} count={doctor.reviewCount} />
         </section>
 
-        <BookingPanel doctor={doctor} workingDays={new Set(Object.keys(hoursByDay))} />
+        <BookingPanel doctor={doctor} />
       </div>
     </div>
   )
 }
 
-function BookingPanel({ doctor, workingDays }) {
+function BookingPanel({ doctor }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-
-  const days = useMemo(() => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    return Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(today, i))
-  }, [])
-
-  const firstWorking = days.find((d) => workingDays.has(dayKey(d)))
-  const [date, setDate] = useState(firstWorking ? toISODate(firstWorking) : null)
   const [chosen, setChosen] = useState(null)
   const [refresh, setRefresh] = useState(0)
   const [result, setResult] = useState(null) // { tone, text, appointment }
   const [busy, setBusy] = useState(false)
+  const { data: services } = useLoad(() => doctorApi.services(doctor.id), [doctor.id])
+  const [serviceId, setServiceId] = useState(null)
+  const service = services?.find((s) => s.id === serviceId)
 
-  const { data: slots, loading } = useLoad(
-    () => (date ? doctorApi.slots(doctor.id, date) : Promise.resolve([])),
-    [doctor.id, date, refresh],
-  )
-
-  useEffect(() => setChosen(null), [date])
-
-  const morning = (slots ?? []).filter((s) => Number(formatTime(s.startAt).slice(0, 2)) < 12)
-  const afternoon = (slots ?? []).filter((s) => Number(formatTime(s.startAt).slice(0, 2)) >= 12)
+  useEffect(() => {
+    if (services?.length && serviceId === null) setServiceId(services[0].id)
+  }, [services, serviceId])
 
   const book = async () => {
     if (!user) {
@@ -107,7 +110,7 @@ function BookingPanel({ doctor, workingDays }) {
     setBusy(true)
     setResult(null)
     try {
-      const appointment = await appointmentApi.book(doctor.id, chosen.startAt)
+      const appointment = await appointmentApi.book(doctor.id, serviceId, chosen.startAt)
       setResult({ tone: 'success', appointment })
       setChosen(null)
     } catch (err) {
@@ -127,66 +130,37 @@ function BookingPanel({ doctor, workingDays }) {
         Qabulga yozilish
       </h2>
 
-      <div className="date-strip" role="listbox" aria-label="Kunni tanlang">
-        {days.map((d) => {
-          const iso = toISODate(d)
-          const works = workingDays.has(dayKey(d))
-          return (
-            <button
-              key={iso}
-              type="button"
-              role="option"
-              aria-selected={date === iso}
-              className={`date-chip${date === iso ? ' is-selected' : ''}`}
-              disabled={!works}
-              onClick={() => setDate(iso)}
-            >
-              <span className="date-chip-wd">{weekdayShort(d)}</span>
-              <span className="date-chip-day">{d.getDate()}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {date && <p className="booking-date">{formatLongDate(date)}</p>}
-
-      {!date ? (
-        <p className="muted">Yaqin ikki haftada shifokorning ish kunlari yo'q.</p>
-      ) : loading && !slots ? (
-        <Loading text="Bo'sh vaqtlar yuklanmoqda" />
-      ) : slots.length === 0 ? (
-        <p className="muted">Bu kunda bo'sh vaqt qolmagan. Boshqa kunni tanlang.</p>
-      ) : (
-        <div className={loading ? 'is-refreshing' : ''}>
-          {[['Ertalab', morning], ['Tushdan keyin', afternoon]].map(([label, list]) =>
-            list.length === 0 ? null : (
-              <div key={label} className="slot-group">
-                <p className="slot-group-title">{label}</p>
-                <div className="slots">
-                  {list.map((s) => (
-                    <button
-                      key={s.startAt}
-                      type="button"
-                      className={`slot${chosen?.startAt === s.startAt ? ' is-selected' : ''}`}
-                      aria-pressed={chosen?.startAt === s.startAt}
-                      onClick={() => {
-                        setChosen(s)
-                        setResult(null)
-                      }}
-                    >
-                      {formatTime(s.startAt)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ),
-          )}
-        </div>
+      {services?.length > 0 && (
+        <fieldset className="service-picker">
+          <legend>Xizmat</legend>
+          {services.map((s) => (
+            <label key={s.id} className={`service-option${s.id === serviceId ? ' is-selected' : ''}`}>
+              <input type="radio" name="service" checked={s.id === serviceId} onChange={() => setServiceId(s.id)} />
+              <span className="service-name">
+                {s.name}
+                <small>{formatDuration(s.durationMinutes)}</small>
+              </span>
+              <span className="service-price">{formatMoney(s.price)}</span>
+            </label>
+          ))}
+        </fieldset>
       )}
+
+      <SlotPicker
+        doctor={doctor}
+        serviceId={serviceId}
+        selected={chosen}
+        refreshKey={refresh}
+        onSelect={(s) => {
+          setChosen(s)
+          if (s) setResult(null)
+        }}
+      />
 
       {result?.tone === 'success' && (
         <Alert tone="success">
-          Siz {formatDateTime(result.appointment.startAt)} ga yozildingiz.{' '}
+          Siz {formatDateTime(result.appointment.startAt)} ga yozildingiz
+          {result.appointment.serviceName && ` (${result.appointment.serviceName})`}.{' '}
           <Link to="/my/appointments">Mening qabullarim</Link>
         </Alert>
       )}
@@ -199,12 +173,39 @@ function BookingPanel({ doctor, workingDays }) {
             : !chosen
               ? 'Vaqtni tanlang'
               : user
-                ? `${formatDateTime(chosen.startAt)} ga yozilish`
+                ? `${formatDateTime(chosen.startAt)} ga yozilish${service ? `, ${formatMoney(service.price)}` : ''}`
                 : 'Yozilish uchun tizimga kiring'}
         </button>
       ) : (
         <p className="muted small">Qabulga faqat bemor akkaunti orqali yozilish mumkin.</p>
       )}
     </aside>
+  )
+}
+
+function Reviews({ doctorId, count }) {
+  const [page, setPage] = useState(0)
+  const { data } = useLoad(() => doctorApi.reviews(doctorId, page), [doctorId, page])
+  if (!count) return null
+
+  return (
+    <section className="reviews" aria-labelledby="reviews-title">
+      <h2 id="reviews-title" className="h3">
+        Bemorlar fikri
+      </h2>
+      <ul className="review-list">
+        {data?.content.map((r) => (
+          <li key={r.id}>
+            <div className="review-head">
+              <Stars value={r.rating} size="sm" />
+              <strong>{r.authorName}</strong>
+              <span className="muted small">{formatDayMonth(r.createdAt)}</span>
+            </div>
+            {r.comment && <p>{r.comment}</p>}
+          </li>
+        ))}
+      </ul>
+      {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />}
+    </section>
   )
 }

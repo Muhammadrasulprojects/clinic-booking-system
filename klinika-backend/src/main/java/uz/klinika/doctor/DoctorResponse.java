@@ -1,8 +1,10 @@
 package uz.klinika.doctor;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import uz.klinika.review.RatingSummary;
 import uz.klinika.schedule.WorkingHoursDto;
 import uz.klinika.specialty.SpecialtyResponse;
+import uz.klinika.timeoff.DateRange;
 
 import java.util.List;
 
@@ -15,15 +17,25 @@ public record DoctorResponse(
         String bio,
         int experienceYears,
         String photoUrl,
-        int slotMinutes,
+        int slotMinutes,                      // jadval qadami: qabullar shu oraliqda boshlanadi
+        String room,
         boolean active,
-        List<WorkingHoursDto> workingHours   // faqat profil sahifasida to'ldiriladi
+        Double averageRating,                 // baho bo'lmasa null
+        Long reviewCount,
+        List<WorkingHoursDto> workingHours,   // faqat profil sahifasida to'ldiriladi
+        List<DateRange> timeOff               // faqat profil sahifasida: kelgusi dam olish davrlari
 ) {
-    public static DoctorResponse from(Doctor d) {
-        return from(d, null);
+    public DoctorResponse withRating(RatingSummary r) {
+        if (r == null) return this;
+        return new DoctorResponse(id, fullName, phone, specialty, bio, experienceYears, photoUrl, slotMinutes, room,
+                active, r.average(), r.count(), workingHours, timeOff);
     }
 
-    public static DoctorResponse from(Doctor d, List<WorkingHoursDto> workingHours) {
+    public static DoctorResponse from(Doctor d) {
+        return from(d, null, null);
+    }
+
+    public static DoctorResponse from(Doctor d, List<WorkingHoursDto> workingHours, List<DateRange> timeOff) {
         return new DoctorResponse(
                 d.getId(),
                 d.getUser().getFullName(),
@@ -33,7 +45,11 @@ public record DoctorResponse(
                 d.getExperienceYears(),
                 d.getPhotoUrl(),
                 d.getSlotMinutes(),
+                d.getRoom(),
                 d.isActive(),
-                workingHours);
+                null,
+                null,
+                workingHours,
+                timeOff);
     }
 }

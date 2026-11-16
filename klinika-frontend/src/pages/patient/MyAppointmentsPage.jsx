@@ -8,7 +8,12 @@ import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
-import { formatDateTime, formatLongDate, formatTime, isActiveStatus, parseLocal } from '../../utils/format.js'
+import RescheduleDialog from './RescheduleDialog.jsx'
+import ReviewDialog from './ReviewDialog.jsx'
+import Stars from '../../components/Stars.jsx'
+import {
+  formatDateTime, formatLongDate, formatMoney, formatTime, isActiveStatus, parseLocal,
+} from '../../utils/format.js'
 
 const CANCEL_MIN_HOURS = 2 // backenddagi app.booking.cancel-min-hours bilan bir xil
 
@@ -21,6 +26,8 @@ export default function MyAppointmentsPage() {
   const [scope, setScope] = useState('upcoming')
   const [page, setPage] = useState(0)
   const [toCancel, setToCancel] = useState(null)
+  const [toMove, setToMove] = useState(null)
+  const [toReview, setToReview] = useState(null)
   const [notice, setNotice] = useState(null)
   const { data, error, loading, reload } = useLoad(() => appointmentApi.my(scope, page), [scope, page])
 
@@ -78,16 +85,42 @@ export default function MyAppointmentsPage() {
                 <Link to={`/doctors/${a.doctorId}`} className="appt-title">
                   {a.doctorName}
                 </Link>
-                <span className="muted">{a.specialtyName}</span>
+                <span className="muted">
+                  {a.serviceName ?? a.specialtyName}
+                  {a.price != null && `, ${formatMoney(a.price)}`}
+                </span>
               </div>
-              <StatusBadge status={a.status} />
+              <span className="appt-badges">
+                {a.queueTicket && isActiveStatus(a.status) && (
+                  <span className="ticket" title="Navbat raqamingiz">{a.queueTicket}</span>
+                )}
+                <StatusBadge status={a.status} />
+              </span>
               <div className="appt-actions">
                 {canCancel(a) && (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToCancel(a)}>
-                    Bekor qilish
-                  </button>
+                  <>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToMove(a)}>
+                      Ko'chirish
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToCancel(a)}>
+                      Bekor qilish
+                    </button>
+                  </>
                 )}
+                {a.status === 'COMPLETED' && (a.rating ? (
+                  <span className="my-rating" title="Sizning bahoyingiz"><Stars value={a.rating} size="sm" /></span>
+                ) : (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setToReview(a)}>
+                    Baho qoldirish
+                  </button>
+                ))}
               </div>
+              {a.doctorNote && (
+                <div className="appt-note">
+                  <span className="appt-note-label">Shifokor izohi</span>
+                  <p>{a.doctorNote}</p>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -96,7 +129,31 @@ export default function MyAppointmentsPage() {
       {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />}
 
       {scope === 'upcoming' && data?.content.length > 0 && (
-        <p className="muted small list-note">Qabulni boshlanishidan kamida {CANCEL_MIN_HOURS} soat oldin bekor qilish mumkin.</p>
+        <p className="muted small list-note">Qabulni boshlanishidan kamida {CANCEL_MIN_HOURS} soat oldin ko'chirish yoki bekor qilish mumkin.</p>
+      )}
+
+      {toReview && (
+        <ReviewDialog
+          appointment={toReview}
+          onClose={() => setToReview(null)}
+          onDone={() => {
+            setToReview(null)
+            setNotice('Rahmat! Bahoingiz qabul qilindi')
+            reload()
+          }}
+        />
+      )}
+
+      {toMove && (
+        <RescheduleDialog
+          appointment={toMove}
+          onClose={() => setToMove(null)}
+          onDone={(updated) => {
+            setToMove(null)
+            setNotice(`Qabul ${formatDateTime(updated.startAt)} ga ko'chirildi`)
+            reload()
+          }}
+        />
       )}
 
       {toCancel && (

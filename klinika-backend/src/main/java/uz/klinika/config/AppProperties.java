@@ -11,8 +11,12 @@ public record AppProperties(
         Jwt jwt,
         Booking booking,
         Cors cors,
-        Init init
+        Init init,
+        Mail mail
 ) {
+    public record Mail(boolean enabled, String from, String siteUrl) {
+    }
+
     public record Jwt(String secret, long expirationMinutes) {
     }
 

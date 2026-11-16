@@ -1,0 +1,40 @@
+# Har bir push va pull request'da: backend testlari (haqiqiy PostgreSQL bilan) va frontend build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (testlar)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: klinika-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Testcontainers PostgreSQL'ni Docker'da ko'taradi: GitHub runner'larida Docker tayyor turadi
+      - run: mvn -B verify
+
+  frontend:
+    name: Frontend (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: klinika-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: klinika-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build

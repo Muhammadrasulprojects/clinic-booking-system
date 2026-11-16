@@ -20,7 +20,7 @@ export default function HomePage() {
           <div className="hero-copy">
             <h1>Shifokor qabuliga navbatsiz yoziling</h1>
             <p className="lead">
-              Shifo klinikasida shifokorni tanlang, uning bo'sh vaqtlarini ko'ring va qabulni bir daqiqada band qiling.
+              BaxaMed klinikasida shifokorni tanlang, uning bo'sh vaqtlarini ko'ring va qabulni bir daqiqada band qiling.
               Qo'ng'iroq qilish va kutish shart emas.
             </p>
             <div className="actions">
@@ -67,7 +67,7 @@ export default function HomePage() {
           <div>
             <h2>Klinika haqida</h2>
             <p className="measure">
-              Shifo klinikasi 2014-yildan beri kattalar va bolalarni qabul qiladi. Bir binoda terapevt, kardiolog,
+              BaxaMed klinikasi 2014-yildan beri kattalar va bolalarni qabul qiladi. Bir binoda terapevt, kardiolog,
               stomatolog va boshqa mutaxassislar ishlaydi, tahlillar shu yerning o'zida topshiriladi.
             </p>
           </div>

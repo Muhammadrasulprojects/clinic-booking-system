@@ -14,10 +14,17 @@ import SchedulePage from './pages/doctor/SchedulePage.jsx'
 import AdminAppointmentsPage from './pages/admin/AdminAppointmentsPage.jsx'
 import AdminDoctorsPage from './pages/admin/AdminDoctorsPage.jsx'
 import AdminSpecialtiesPage from './pages/admin/AdminSpecialtiesPage.jsx'
+import AdminUsersPage from './pages/admin/AdminUsersPage.jsx'
+import AdminStatsPage from './pages/admin/AdminStatsPage.jsx'
+import ReceptionPage from './pages/reception/ReceptionPage.jsx'
+import QueueBoardPage from './pages/QueueBoardPage.jsx'
 
 export default function App() {
   return (
     <Routes>
+      {/* Kutish zalidagi ekran: menyusiz, to'liq ekranda, kirishsiz */}
+      <Route path="queue" element={<QueueBoardPage />} />
+
       <Route element={<Layout />}>
         {/* Hamma uchun ochiq */}
         <Route index element={<HomePage />} />
@@ -36,10 +43,15 @@ export default function App() {
         <Route path="doctor" element={<RequireRole roles={['DOCTOR']}><DoctorAppointmentsPage /></RequireRole>} />
         <Route path="doctor/schedule" element={<RequireRole roles={['DOCTOR']}><SchedulePage /></RequireRole>} />
 
+        {/* Registrator (admin ham kira oladi) */}
+        <Route path="reception" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']}><ReceptionPage /></RequireRole>} />
+
         {/* Admin */}
-        <Route path="admin" element={<Navigate to="/admin/appointments" replace />} />
+        <Route path="admin" element={<Navigate to="/admin/stats" replace />} />
+        <Route path="admin/stats" element={<RequireRole roles={['ADMIN']}><AdminStatsPage /></RequireRole>} />
         <Route path="admin/appointments" element={<RequireRole roles={['ADMIN']}><AdminAppointmentsPage /></RequireRole>} />
         <Route path="admin/doctors" element={<RequireRole roles={['ADMIN']}><AdminDoctorsPage /></RequireRole>} />
+        <Route path="admin/users" element={<RequireRole roles={['ADMIN']}><AdminUsersPage /></RequireRole>} />
         <Route path="admin/specialties" element={<RequireRole roles={['ADMIN']}><AdminSpecialtiesPage /></RequireRole>} />
 
         <Route path="*" element={<NotFoundPage />} />

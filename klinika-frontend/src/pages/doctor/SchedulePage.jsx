@@ -4,6 +4,7 @@ import { useLoad } from '../../hooks/useLoad.js'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import { DAYS_OF_WEEK } from '../../utils/format.js'
+import TimeOffSection from './TimeOffSection.jsx'
 
 const emptyWeek = () =>
   Object.fromEntries(DAYS_OF_WEEK.map((d) => [d.key, { enabled: false, startTime: '09:00', endTime: '18:00' }]))
@@ -86,6 +87,8 @@ export default function SchedulePage() {
           {busy ? 'Saqlanmoqda' : 'Jadvalni saqlash'}
         </button>
       </form>
+
+      <TimeOffSection />
     </div>
   )
 }

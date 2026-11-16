@@ -15,14 +15,20 @@ const NAV = {
     { to: '/profile', label: 'Profil' },
   ],
   ADMIN: [
+    { to: '/admin/stats', label: 'Statistika' },
     { to: '/admin/appointments', label: 'Qabullar' },
     { to: '/admin/doctors', label: 'Shifokorlar' },
     { to: '/admin/specialties', label: 'Mutaxassisliklar' },
+    { to: '/admin/users', label: 'Akkauntlar' },
+  ],
+  RECEPTIONIST: [
+    { to: '/reception', label: 'Registratura' },
+    { to: '/doctors', label: 'Shifokorlar' },
     { to: '/profile', label: 'Profil' },
   ],
 }
 
-const ROLE_NAME = { PATIENT: 'Bemor', DOCTOR: 'Shifokor', ADMIN: 'Administrator' }
+const ROLE_NAME = { PATIENT: 'Bemor', DOCTOR: 'Shifokor', ADMIN: 'Administrator', RECEPTIONIST: 'Registrator' }
 
 export default function Layout() {
   const { user, logout } = useAuth()
@@ -47,7 +53,7 @@ export default function Layout() {
         <div className="container header-inner">
           <Link to="/" className="brand">
             <span className="brand-mark" aria-hidden="true" />
-            Shifo klinikasi
+            BaxaMed klinikasi
           </Link>
 
           <button
@@ -68,10 +74,10 @@ export default function Layout() {
             ))}
             {user ? (
               <div className="nav-user">
-                <span className="nav-user-name">
+                <Link to="/profile" className="nav-user-name" title="Profil">
                   {user.fullName}
                   <small>{ROLE_NAME[user.role]}</small>
-                </span>
+                </Link>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
                   Chiqish
                 </button>
@@ -96,7 +102,7 @@ export default function Layout() {
 
       <footer className="footer">
         <div className="container footer-inner">
-          <span>Shifo klinikasi, Toshkent</span>
+          <span>BaxaMed klinikasi, Toshkent</span>
           <span>+998 71 200 00 00</span>
         </div>
       </footer>

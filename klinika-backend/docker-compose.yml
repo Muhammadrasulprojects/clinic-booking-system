@@ -17,17 +17,30 @@ services:
       timeout: 3s
       retries: 10
 
+  # Test pochta serveri: ilova yuborgan barcha xatlar http://localhost:8025 da ko'rinadi
+  mailpit:
+    image: axllent/mailpit
+    container_name: klinika-mail
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
   api:
     build: .
     container_name: klinika-api
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       DB_URL: jdbc:postgresql://db:5432/klinika
       DB_USERNAME: klinika
       DB_PASSWORD: klinika
       CORS_ORIGINS: http://localhost:5173
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      SITE_URL: http://localhost:5173
       TZ: Asia/Tashkent
     ports:
       - "8080:8080"
