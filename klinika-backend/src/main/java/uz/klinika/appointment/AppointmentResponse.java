@@ -8,25 +8,27 @@ public record AppointmentResponse(
         Long doctorId,
         String doctorName,
         String specialtyName,
-        Long patientId,
-        String patientName,
+        Long patientId,              // akkaunt egasi
+        String patientName,          // qabulga keladigan kishi (oila a'zosi bo'lsa, uning ismi)
         String patientPhone,
+        Long familyMemberId,         // null: egasining o'zi
+        String accountName,          // oila a'zosi uchun: akkaunt egasining ismi
         Long serviceId,
         String serviceName,
         BigDecimal price,
         LocalDateTime startAt,
         LocalDateTime endAt,
         AppointmentStatus status,
-        String doctorNote,
+        boolean hasRecord,           // tibbiy yozuv (xulosa, retsept) bormi
         Integer rating,              // bemor qo'ygan baho (bo'lmasa null)
         LocalDateTime checkedInAt,   // bemor klinikaga kelgan vaqt
         String queueTicket,          // navbat raqami, masalan "A-012"
         LocalDateTime calledAt,      // shifokor chaqirgan vaqt
         LocalDateTime createdAt
 ) {
-    public AppointmentResponse withRating(Integer value) {
+    public AppointmentResponse with(Integer ratingValue, boolean recordExists) {
         return new AppointmentResponse(id, doctorId, doctorName, specialtyName, patientId, patientName, patientPhone,
-                serviceId, serviceName, price, startAt, endAt, status, doctorNote, value,
+                familyMemberId, accountName,                serviceId, serviceName, price, startAt, endAt, status, recordExists, ratingValue,
                 checkedInAt, queueTicket, calledAt, createdAt);
     }
 
@@ -37,15 +39,17 @@ public record AppointmentResponse(
                 a.getDoctor().getUser().getFullName(),
                 a.getDoctor().getSpecialty().getName(),
                 a.getPatient().getId(),
-                a.getPatient().getFullName(),
+                a.getPersonName(),
                 a.getPatient().getPhone(),
+                a.getFamilyMemberId(),
+                a.getFamilyMember() == null ? null : a.getPatient().getFullName(),
                 a.getService() == null ? null : a.getService().getId(),
                 a.getServiceName(),
                 a.getPrice(),
                 a.getStartAt(),
                 a.getEndAt(),
                 a.getStatus(),
-                a.getDoctorNote(),
+                false,
                 null,
                 a.getCheckedInAt(),
                 ticket(a.getQueueNumber()),

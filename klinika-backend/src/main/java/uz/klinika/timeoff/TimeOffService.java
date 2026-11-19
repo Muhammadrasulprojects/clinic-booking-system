@@ -34,9 +34,13 @@ public class TimeOffService {
 
     @Transactional(readOnly = true)
     public List<TimeOffResponse> upcomingForDoctorUser(Long userId) {
-        Doctor doctor = doctorByUser(userId);
+        return upcomingForDoctor(doctorByUser(userId).getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimeOffResponse> upcomingForDoctor(Long doctorId) {
         return timeOffRepository
-                .findByDoctorIdAndEndDateGreaterThanEqualOrderByStartDateAsc(doctor.getId(), LocalDate.now(clock))
+                .findByDoctorIdAndEndDateGreaterThanEqualOrderByStartDateAsc(doctorId, LocalDate.now(clock))
                 .stream().map(TimeOffResponse::from).toList();
     }
 
@@ -49,7 +53,16 @@ public class TimeOffService {
 
     @Transactional
     public TimeOffResponse create(Long userId, TimeOffRequest req) {
-        Doctor doctor = doctorByUser(userId);
+        return createFor(doctorByUser(userId), req);
+    }
+
+    /** Admin shifokor nomidan ta'til belgilaydi (masalan, shifokor kasal bo'lib qolganda). */
+    @Transactional
+    public TimeOffResponse createForDoctor(Long doctorId, TimeOffRequest req) {
+        return createFor(doctorById(doctorId), req);
+    }
+
+    private TimeOffResponse createFor(Doctor doctor, TimeOffRequest req) {
         LocalDate today = LocalDate.now(clock);
 
         if (req.endDate().isBefore(req.startDate())) {
@@ -87,11 +100,24 @@ public class TimeOffService {
 
     @Transactional
     public void delete(Long userId, Long timeOffId) {
-        Doctor doctor = doctorByUser(userId);
+        deleteFor(doctorByUser(userId), timeOffId);
+    }
+
+    @Transactional
+    public void deleteForDoctor(Long doctorId, Long timeOffId) {
+        deleteFor(doctorById(doctorId), timeOffId);
+    }
+
+    private void deleteFor(Doctor doctor, Long timeOffId) {
         TimeOff timeOff = timeOffRepository.findById(timeOffId)
                 .filter(t -> t.getDoctor().getId().equals(doctor.getId()))
                 .orElseThrow(() -> new NotFoundException("Dam olish davri topilmadi"));
         timeOffRepository.delete(timeOff);
+    }
+
+    private Doctor doctorById(Long doctorId) {
+        return doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new NotFoundException("Shifokor topilmadi"));
     }
 
     private Doctor doctorByUser(Long userId) {

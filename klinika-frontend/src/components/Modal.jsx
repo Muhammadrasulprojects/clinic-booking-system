@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js'
 import { useEffect, useRef } from 'react'
 
 export default function Modal({ title, onClose, children, footer }) {
@@ -20,7 +21,7 @@ export default function Modal({ title, onClose, children, footer }) {
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabIndex={-1} ref={dialogRef}>
         <div className="modal-head">
           <h2 id="modal-title">{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Yopish">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Yopish')}>
             ×
           </button>
         </div>

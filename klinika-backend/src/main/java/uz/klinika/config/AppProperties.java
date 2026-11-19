@@ -12,8 +12,29 @@ public record AppProperties(
         Booking booking,
         Cors cors,
         Init init,
-        Mail mail
+        Mail mail,
+        Record record,
+        Redis redis,
+        Storage storage,
+        Telegram telegram
 ) {
+    public record Record(int freeEditHours) {
+    }
+
+    public record Redis(boolean enabled, long doctorsTtlSeconds) {
+    }
+
+    public record Storage(String type, String localDir, Minio minio) {
+        public record Minio(String endpoint, String accessKey, String secretKey, String bucket) {
+        }
+    }
+
+    public record Telegram(String botToken) {
+        public boolean configured() {
+            return botToken != null && !botToken.isBlank();
+        }
+    }
+
     public record Mail(boolean enabled, String from, String siteUrl) {
     }
 

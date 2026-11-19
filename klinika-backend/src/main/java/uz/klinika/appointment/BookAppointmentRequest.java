@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 public record BookAppointmentRequest(
         @NotNull Long doctorId,
         Long serviceId,
+        Long familyMemberId,      // berilmasa, bemor o'zi keladi
         @NotNull LocalDateTime startAt
 ) {
 }

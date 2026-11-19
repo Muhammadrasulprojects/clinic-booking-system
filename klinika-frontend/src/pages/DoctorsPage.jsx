@@ -1,3 +1,5 @@
+import { plural, t } from '../i18n/index.js'
+import { experience } from '../utils/format.js'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { doctorApi, specialtyApi } from '../api/endpoints.js'
@@ -33,8 +35,8 @@ export default function DoctorsPage() {
   // Har bir harfda so'rov yubormaslik uchun 300 ms kutamiz
   useEffect(() => {
     if (search === q) return
-    const t = setTimeout(() => update({ q: search.trim() }), 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => update({ q: search.trim() }), 300)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search])
 
@@ -43,19 +45,19 @@ export default function DoctorsPage() {
   return (
     <div className="container page">
       <div className="page-head">
-        <h1>{activeSpecialty ? activeSpecialty.name : 'Shifokorlar'}</h1>
-        {data && <p className="muted">{data.totalElements} ta shifokor</p>}
+        <h1>{activeSpecialty ? activeSpecialty.name : t('Shifokorlar')}</h1>
+        {data && <p className="muted">{plural(data.totalElements, 'ta shifokor', ['врач', 'врача', 'врачей'])}</p>}
       </div>
 
       <div className="filters">
         <div className="field">
-          <label htmlFor="search">Ism bo'yicha qidirish</label>
-          <input id="search" type="search" placeholder="Masalan, Karimov" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <label htmlFor="search">{t("Ism bo'yicha qidirish")}</label>
+          <input id="search" type="search" placeholder={t('Masalan, Karimov')} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="specialty">Mutaxassislik</label>
+          <label htmlFor="specialty">{t('Mutaxassislik')}</label>
           <select id="specialty" value={specialtyId} onChange={(e) => update({ specialtyId: e.target.value })}>
-            <option value="">Barchasi</option>
+            <option value="">{t('Barchasi')}</option>
             {(specialties ?? []).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -69,8 +71,8 @@ export default function DoctorsPage() {
       {loading && !data ? (
         <Loading />
       ) : data?.content.length === 0 ? (
-        <EmptyState title="Bu shartlarga mos shifokor topilmadi">
-          Boshqa mutaxassislikni tanlang yoki qidiruvdagi ismni tekshiring.
+        <EmptyState title={t('Bu shartlarga mos shifokor topilmadi')}>
+          {t('Boshqa mutaxassislikni tanlang yoki qidiruvdagi ismni tekshiring.')}
         </EmptyState>
       ) : (
         <ul className={`doctor-grid${loading ? ' is-refreshing' : ''}`}>
@@ -81,7 +83,7 @@ export default function DoctorsPage() {
                 <div>
                   <h2 className="doctor-card-name">{d.fullName}</h2>
                   <p className="doctor-card-spec">{d.specialty.name}</p>
-                  <p className="muted small">{d.experienceYears} yillik tajriba</p>
+                  <p className="muted small">{experience(d.experienceYears)}</p>
                   <RatingLine average={d.averageRating} count={d.reviewCount} />
                 </div>
               </Link>

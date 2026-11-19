@@ -7,6 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.appointment.Appointment;
 import uz.klinika.appointment.AppointmentRepository;
 import uz.klinika.appointment.AppointmentStatus;
+import uz.klinika.audit.AuditAction;
+import uz.klinika.audit.AuditService;
+import uz.klinika.cache.DoctorListCache;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
@@ -23,6 +26,8 @@ public class ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final AppointmentRepository appointmentRepository;
+    private final DoctorListCache doctorListCache;
+    private final AuditService auditService;
 
     /** Baho faqat o'z, o'tkazilgan qabuliga va faqat bir marta qo'yiladi. */
     @Transactional
@@ -37,7 +42,19 @@ public class ReviewService {
             throw new ConflictException("Bu qabulga allaqachon baho qo'ygansiz");
         }
         String comment = req.comment() == null || req.comment().isBlank() ? null : req.comment().trim();
+        doctorListCache.evict(); // ro'yxatdagi o'rtacha baho o'zgaradi
         return ReviewResponse.from(reviewRepository.save(new Review(a, req.rating(), comment)));
+    }
+
+    /** Admin: nojo'ya yoki haqoratli izohni olib tashlash. Shifokor reytingi qayta hisoblanadi. */
+    @Transactional
+    public void delete(Long reviewId) {
+        if (!reviewRepository.existsById(reviewId)) {
+            throw new NotFoundException("Izoh topilmadi");
+        }
+        reviewRepository.deleteById(reviewId);
+        doctorListCache.evict();
+        auditService.log(AuditAction.REVIEW_DELETED, "review", reviewId, null);
     }
 
     @Transactional(readOnly = true)

@@ -47,6 +47,12 @@ src/
   index.css     dizayn tizimi (ranglar, shrift, komponent uslublari)
 ```
 
+## Ikki til (o'zbek, rus)
+
+`src/i18n/`: `t("O'zbekcha matn")` funksiyasi. Kalit sifatida o'zbekcha matnning o'zi ishlatiladi, ruscha tarjimasi
+`ru.js` lug'atida. Tarjimasi yo'q matn o'zbekcha ko'rsatiladi, shuning uchun ekranda hech qachon "kalit" chiqmaydi.
+Hozir bemor ko'radigan sahifalar tarjima qilingan; shifokor, registrator va admin panellari o'zbek tilida.
+
 ## Texnik qarorlar
 
 - **Token** `localStorage` da saqlanadi. Sahifa yangilanganda `/api/me` orqali foydalanuvchi qayta olinadi.

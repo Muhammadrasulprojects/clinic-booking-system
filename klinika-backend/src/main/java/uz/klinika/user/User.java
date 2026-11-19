@@ -44,6 +44,21 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    /** Xabarnomalar tili: "uz" yoki "ru". */
+    @Column(nullable = false)
+    private String lang = "uz";
+
+    /** Telegram bot bilan bog'langan chat (null = bog'lanmagan). */
+    @Column(name = "telegram_chat_id")
+    private Long telegramChatId;
+
+    /** Bir martalik bog'lash kodi: foydalanuvchi botga /start <kod> yuboradi. */
+    @Column(name = "telegram_link_code")
+    private String telegramLinkCode;
+
+    @Column(name = "telegram_link_expires_at")
+    private LocalDateTime telegramLinkExpiresAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

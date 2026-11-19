@@ -7,6 +7,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uz.klinika.audit.AuditAction;
+import uz.klinika.audit.AuditService;
 import uz.klinika.catalog.MedicalService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
@@ -16,12 +18,17 @@ import uz.klinika.common.PageResponse;
 import uz.klinika.config.AppProperties;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
+import uz.klinika.family.FamilyMember;
+import uz.klinika.family.FamilyService;
 import uz.klinika.notification.AppointmentMailEvent;
 import uz.klinika.notification.MailType;
 import uz.klinika.queue.QueueChangedEvent;
+import uz.klinika.record.MedicalRecordRepository;
 import uz.klinika.review.ReviewService;
 import uz.klinika.schedule.SlotService;
 import uz.klinika.user.Role;
+import uz.klinika.waitlist.SlotFreedEvent;
+import uz.klinika.waitlist.WaitlistService;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
 
@@ -29,8 +36,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +55,10 @@ public class AppointmentService {
     private final UserRepository userRepository;
     private final SlotService slotService;
     private final ReviewService reviewService;
+    private final FamilyService familyService;
+    private final WaitlistService waitlistService;
+    private final AuditService auditService;
+    private final MedicalRecordRepository recordRepository;
     private final ApplicationEventPublisher events;
     private final AppProperties props;
     private final Clock clock;
@@ -54,8 +67,12 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse book(Long patientId, BookAppointmentRequest req) {
-        User patient = userRepository.getReferenceById(patientId);
-        return AppointmentResponse.from(create(patient, req.doctorId(), req.serviceId(), req.startAt(), null));
+        User patient = userRepository.findById(patientId)
+                .orElseThrow(() -> new NotFoundException("Foydalanuvchi topilmadi"));
+        // Oila a'zosi faqat o'z ro'yxatidan: boshqa birovning a'zosi id'si yuborilsa "topilmadi"
+        FamilyMember member = req.familyMemberId() == null ? null
+                : familyService.getOwned(patientId, req.familyMemberId());
+        return AppointmentResponse.from(create(patient, member, req.doctorId(), req.serviceId(), req.startAt(), null));
     }
 
     /**
@@ -63,7 +80,8 @@ public class AppointmentService {
      * shuning uchun barcha qoidalar (ish vaqti, ta'til, kesishmaslik) ikkala holatda bir xil ishlaydi.
      * staffId != null bo'lsa, qabulni klinika xodimi yozgan: u darhol tasdiqlangan hisoblanadi.
      */
-    private Appointment create(User patient, Long doctorId, Long serviceId, LocalDateTime startAt, Long staffId) {
+    private Appointment create(User patient, FamilyMember member, Long doctorId, Long serviceId,
+                               LocalDateTime startAt, Long staffId) {
         Doctor doctor = doctorRepository.findWithDetailsById(doctorId)
                 .filter(Doctor::isActive)
                 .orElseThrow(() -> new NotFoundException("Shifokor topilmadi"));
@@ -73,8 +91,10 @@ public class AppointmentService {
         }
         int duration = service != null ? service.getDurationMinutes() : doctor.getSlotMinutes();
 
-        LocalDateTime end = validateSlot(doctor, startAt, duration, patient.getId(), NEW_APPOINTMENT);
+        long memberId = member == null ? 0L : member.getId();
+        LocalDateTime end = validateSlot(doctor, startAt, duration, patient.getId(), memberId, NEW_APPOINTMENT);
         Appointment appointment = new Appointment(patient, doctor, startAt, end);
+        appointment.setFamilyMember(member);
         if (service != null) {
             appointment.setService(service);
             appointment.setServiceName(service.getName());
@@ -86,6 +106,7 @@ public class AppointmentService {
         }
         markReminderIfSoon(appointment);
         saveGuarded(appointment);
+        waitlistService.fulfil(patient.getId(), doctor.getId(), startAt.toLocalDate());
         // Xodim yozgan qabul allaqachon tasdiqlangan: bemorga "tasdiqlandi" xati ketadi
         MailType mail = staffId != null ? MailType.CONFIRMED : MailType.BOOKED;
         events.publishEvent(AppointmentMailEvent.of(mail, appointment));
@@ -110,7 +131,9 @@ public class AppointmentService {
 
         // Xizmat o'zgarmaydi, shuning uchun davomiylik ham avvalgidek qoladi
         int duration = (int) ChronoUnit.MINUTES.between(a.getStartAt(), a.getEndAt());
-        LocalDateTime end = validateSlot(doctor, req.startAt(), duration, patientId, a.getId());
+        long memberId = a.getFamilyMemberId() == null ? 0L : a.getFamilyMemberId();
+        LocalDateTime end = validateSlot(doctor, req.startAt(), duration, patientId, memberId, a.getId());
+        LocalDate oldDate = a.getStartAt().toLocalDate();
         a.setStartAt(req.startAt());
         a.setEndAt(end);
         a.setStatus(AppointmentStatus.PENDING); // yangi vaqtni shifokor qayta tasdiqlaydi
@@ -118,6 +141,7 @@ public class AppointmentService {
         markReminderIfSoon(a);
         saveGuarded(a);
         events.publishEvent(AppointmentMailEvent.of(MailType.RESCHEDULED, a));
+        events.publishEvent(new SlotFreedEvent(doctor.getId(), oldDate)); // eski vaqt bo'shadi
         return AppointmentResponse.from(a);
     }
 
@@ -132,10 +156,12 @@ public class AppointmentService {
                     patientId, now, PageRequests.of(page, size, Sort.by("startAt").descending()));
             default -> throw new BadRequestException("scope faqat 'upcoming' yoki 'past' bo'lishi mumkin");
         };
-        // Bemor qaysi qabullarga baho qo'yganini bitta so'rovda olamiz
-        Map<Long, Integer> ratings = reviewService.ratingsForAppointments(
-                result.getContent().stream().map(Appointment::getId).toList());
-        return PageResponse.from(result.map(a -> AppointmentResponse.from(a).withRating(ratings.get(a.getId()))));
+        // Baholar va tibbiy yozuvlar bor-yo'qligi butun sahifa uchun ikkita so'rovda olinadi (har qabulga alohida emas)
+        List<Long> ids = result.getContent().stream().map(Appointment::getId).toList();
+        Map<Long, Integer> ratings = reviewService.ratingsForAppointments(ids);
+        Set<Long> withRecord = idsWithRecord(ids);
+        return PageResponse.from(result.map(a ->
+                AppointmentResponse.from(a).with(ratings.get(a.getId()), withRecord.contains(a.getId()))));
     }
 
     @Transactional
@@ -145,6 +171,7 @@ public class AppointmentService {
         a.setStatus(AppointmentStatus.CANCELLED);
         events.publishEvent(AppointmentMailEvent.of(MailType.CANCELLED, a));
         events.publishEvent(new QueueChangedEvent());
+        events.publishEvent(new SlotFreedEvent(a.getDoctor().getId(), a.getStartAt().toLocalDate()));
         return AppointmentResponse.from(a);
     }
 
@@ -163,10 +190,13 @@ public class AppointmentService {
         if (ChronoUnit.DAYS.between(f, t) > MAX_DOCTOR_RANGE_DAYS) {
             throw new BadRequestException("Oraliq " + MAX_DOCTOR_RANGE_DAYS + " kundan oshmasin");
         }
-        return appointmentRepository
+        List<Appointment> list = appointmentRepository
                 .findByDoctorIdAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(
-                        doctor.getId(), f.atStartOfDay(), t.plusDays(1).atStartOfDay())
-                .stream().map(AppointmentResponse::from).toList();
+                        doctor.getId(), f.atStartOfDay(), t.plusDays(1).atStartOfDay());
+        Set<Long> withRecord = idsWithRecord(list.stream().map(Appointment::getId).toList());
+        return list.stream()
+                .map(a -> AppointmentResponse.from(a).with(null, withRecord.contains(a.getId())))
+                .toList();
     }
 
     @Transactional
@@ -191,32 +221,6 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponse markNoShow(Long doctorUserId, Long appointmentId) {
         return finish(doctorUserId, appointmentId, AppointmentStatus.NO_SHOW);
-    }
-
-    /** Qabul bo'yicha izoh yoki tashxis. Faqat o'tkazilgan qabulga yoziladi va bemor tarixida ko'rinadi. */
-    @Transactional
-    public AppointmentResponse saveNote(Long doctorUserId, Long appointmentId, DoctorNoteRequest req) {
-        Appointment a = loadForDoctor(doctorUserId, appointmentId);
-        if (a.getStatus() != AppointmentStatus.COMPLETED) {
-            throw new BadRequestException("Izohni faqat o'tkazilgan qabulga yozish mumkin");
-        }
-        String note = req.note() == null || req.note().isBlank() ? null : req.note().trim();
-        a.setDoctorNote(note);
-        return AppointmentResponse.from(a);
-    }
-
-    /**
-     * Bemorning klinikadagi tarixi (barcha shifokorlardagi o'tkazilgan qabullar).
-     * Faqat shu bemor bilan qabuli bo'lgan shifokor ko'ra oladi.
-     */
-    @Transactional(readOnly = true)
-    public List<AppointmentResponse> patientHistory(Long doctorUserId, Long patientId) {
-        Doctor doctor = doctorByUser(doctorUserId);
-        if (!appointmentRepository.existsByDoctorIdAndPatientId(doctor.getId(), patientId)) {
-            throw new NotFoundException("Bemor topilmadi");
-        }
-        return appointmentRepository.findByPatientIdAndStatusOrderByStartAtDesc(patientId, AppointmentStatus.COMPLETED)
-                .stream().map(AppointmentResponse::from).toList();
     }
 
     private AppointmentResponse finish(Long doctorUserId, Long appointmentId, AppointmentStatus target) {
@@ -245,7 +249,10 @@ public class AppointmentService {
         if (!patient.isEnabled()) {
             throw new BadRequestException("Bu bemor akkaunti bloklangan");
         }
-        return AppointmentResponse.from(create(patient, doctorId, serviceId, startAt, staffId));
+        Appointment created = create(patient, null, doctorId, serviceId, startAt, staffId);
+        auditService.log(AuditAction.APPOINTMENT_BOOKED_BY_STAFF, "appointment", created.getId(),
+                "bemor #" + patientId + ", shifokor #" + doctorId + ", " + startAt);
+        return AppointmentResponse.from(created);
     }
 
     /** Registrator "2 soat oldin" qoidasisiz bekor qila oladi (masalan, bemor qo'ng'iroq qilib aytdi). */
@@ -258,6 +265,9 @@ public class AppointmentService {
         a.setStatus(AppointmentStatus.CANCELLED);
         events.publishEvent(AppointmentMailEvent.of(MailType.CANCELLED, a));
         events.publishEvent(new QueueChangedEvent());
+        events.publishEvent(new SlotFreedEvent(a.getDoctor().getId(), a.getStartAt().toLocalDate()));
+        auditService.log(AuditAction.APPOINTMENT_CANCELLED_BY_STAFF, "appointment", a.getId(),
+                "bemor #" + a.getPatient().getId() + ", " + a.getStartAt());
         return AppointmentResponse.from(a);
     }
 
@@ -291,7 +301,7 @@ public class AppointmentService {
      * excludeId: ko'chirilayotgan qabulning o'zi (yangi qabulda 0).
      */
     private LocalDateTime validateSlot(Doctor doctor, LocalDateTime start, int durationMinutes, Long patientId,
-                                       long excludeId) {
+                                       long memberId, long excludeId) {
         LocalDateTime now = LocalDateTime.now(clock);
 
         // 1. Vaqt qoidalari
@@ -306,8 +316,9 @@ public class AppointmentService {
         LocalDateTime end = start.plusMinutes(durationMinutes);
 
         // 2. Tez tekshiruvlar: foydalanuvchiga tushunarli xabar berish uchun
-        if (appointmentRepository.patientHasOverlap(patientId, start, end, excludeId)) {
-            throw new ConflictException("Sizda bu vaqtda boshqa qabul bor");
+        if (appointmentRepository.patientHasOverlap(patientId, memberId, start, end, excludeId)) {
+            throw new ConflictException(memberId == 0L ? "Sizda bu vaqtda boshqa qabul bor"
+                    : "Bu oila a'zosining shu vaqtda boshqa qabuli bor");
         }
         if (!appointmentRepository.findActiveOverlapping(doctor.getId(), start, end, excludeId).isEmpty()) {
             throw new ConflictException("Bu vaqt allaqachon band");
@@ -350,6 +361,11 @@ public class AppointmentService {
         if (LocalDateTime.now(clock).plusHours(minHours).isAfter(a.getStartAt())) {
             throw new BadRequestException("Qabulni kamida " + minHours + " soat oldin " + action + " mumkin");
         }
+    }
+
+    private Set<Long> idsWithRecord(List<Long> appointmentIds) {
+        return appointmentIds.isEmpty() ? Set.of()
+                : new HashSet<>(recordRepository.appointmentIdsWithRecord(appointmentIds));
     }
 
     private Appointment load(Long id) {

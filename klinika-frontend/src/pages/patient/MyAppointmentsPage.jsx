@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { appointmentApi } from '../../api/endpoints.js'
+import { appointmentApi, queueApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
 import StatusBadge from '../../components/StatusBadge.jsx'
 import Pagination from '../../components/Pagination.jsx'
@@ -11,10 +11,15 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import RescheduleDialog from './RescheduleDialog.jsx'
 import ReviewDialog from './ReviewDialog.jsx'
 import Stars from '../../components/Stars.jsx'
+import ChatDialog from '../../components/ChatDialog.jsx'
+import SurveyBlock from '../../components/SurveyBlock.jsx'
+import { FollowUpsBlock } from '../../components/PatientBlocks.jsx'
 import {
   formatDateTime, formatLongDate, formatMoney, formatTime, isActiveStatus, parseLocal,
 } from '../../utils/format.js'
+import { t } from '../../i18n/index.js'
 
+const CHAT_DAYS = 7 // backenddagi ChatService.WINDOW_DAYS bilan bir xil
 const CANCEL_MIN_HOURS = 2 // backenddagi app.booking.cancel-min-hours bilan bir xil
 
 const TABS = [
@@ -28,8 +33,17 @@ export default function MyAppointmentsPage() {
   const [toCancel, setToCancel] = useState(null)
   const [toMove, setToMove] = useState(null)
   const [toReview, setToReview] = useState(null)
+  const [chatFor, setChatFor] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [actionError, setActionError] = useState(null)
   const { data, error, loading, reload } = useLoad(() => appointmentApi.my(scope, page), [scope, page])
+  const { data: waitlist, reload: reloadWaitlist } = useLoad(() => appointmentApi.waitlist(), [])
+  const { data: board } = useLoad(() => queueApi.board().catch(() => null), [])
+  const waitOf = (a) => board?.waiting?.find((e) => e.ticket === a.queueTicket)?.waitMinutes
+  const { data: unreadList, reload: reloadUnread } = useLoad(() => appointmentApi.chatUnread(), [])
+  const unread = Object.fromEntries((unreadList ?? []).map((u) => [u.appointmentId, u.count]))
+  const canChat = (a) =>
+    a.status !== 'CANCELLED' && a.status !== 'NO_SHOW' && parseLocal(a.startAt).getTime() + CHAT_DAYS * 86400000 > Date.now()
 
   const switchTab = (key) => {
     setScope(key)
@@ -40,38 +54,72 @@ export default function MyAppointmentsPage() {
   const canCancel = (a) =>
     isActiveStatus(a.status) && parseLocal(a.startAt) - Date.now() >= CANCEL_MIN_HOURS * 3600 * 1000
 
+  const leaveWaitlist = async (entry) => {
+    try {
+      await appointmentApi.leaveWaitlist(entry.id)
+      reloadWaitlist()
+    } catch (err) {
+      setActionError(err.message)
+    }
+  }
+
   return (
     <div className="container page">
       <div className="page-head">
-        <h1>Mening qabullarim</h1>
+        <h1>{t('Mening qabullarim')}</h1>
         <Link to="/doctors" className="btn btn-primary">
-          Yangi qabulga yozilish
+          {t('Yangi qabulga yozilish')}
         </Link>
       </div>
 
       <div className="tabs" role="tablist">
-        {TABS.map((t) => (
+        {TABS.map((tab) => (
           <button
-            key={t.key}
+            key={tab.key}
             type="button"
             role="tab"
-            aria-selected={scope === t.key}
-            className={`tab${scope === t.key ? ' is-active' : ''}`}
-            onClick={() => switchTab(t.key)}
+            aria-selected={scope === tab.key}
+            className={`tab${scope === tab.key ? ' is-active' : ''}`}
+            onClick={() => switchTab(tab.key)}
           >
-            {t.label}
+            {t(tab.label)}
           </button>
         ))}
       </div>
 
       <Alert tone="success" onClose={() => setNotice(null)}>{notice}</Alert>
       <Alert>{error?.message}</Alert>
+      <Alert onClose={() => setActionError(null)}>{actionError}</Alert>
+
+      {scope === 'past' && <SurveyBlock />}
+      {scope === 'upcoming' && <FollowUpsBlock />}
+
+      {scope === 'upcoming' && waitlist?.length > 0 && (
+        <section className="waitlist" aria-labelledby="waitlist-title">
+          <h2 id="waitlist-title" className="h3">{t("Kutish ro'yxati")}</h2>
+          <p className="muted small">{t("Bu kunlarda vaqt bo'shasa, sizga email va Telegram orqali xabar beramiz.")}</p>
+          <ul className="waitlist-list">
+            {waitlist.map((w) => (
+              <li key={w.id}>
+                <div>
+                  <Link to={`/doctors/${w.doctorId}`} className="appt-title">{w.doctorName}</Link>
+                  <span className="muted"> · {w.specialtyName} · {formatLongDate(w.date)}</span>
+                  {w.notifiedAt && <span className="badge badge-confirmed waitlist-flag">{t("Vaqt bo'shagan edi")}</span>}
+                </div>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => leaveWaitlist(w)}>
+                  {t('Kutishdan chiqish')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {loading && !data ? (
         <Loading />
       ) : data?.content.length === 0 ? (
-        <EmptyState title={scope === 'upcoming' ? "Kelgusi qabullar yo'q" : "O'tgan qabullar yo'q"}>
-          {scope === 'upcoming' && <Link to="/doctors">Shifokorni tanlab, qabulga yoziling</Link>}
+        <EmptyState title={scope === 'upcoming' ? t("Kelgusi qabullar yo'q") : t("O'tgan qabullar yo'q")}>
+          {scope === 'upcoming' && <Link to="/doctors">{t('Shifokorni tanlab, qabulga yoziling')}</Link>}
         </EmptyState>
       ) : (
         <ul className={`appt-list${loading ? ' is-refreshing' : ''}`}>
@@ -89,10 +137,14 @@ export default function MyAppointmentsPage() {
                   {a.serviceName ?? a.specialtyName}
                   {a.price != null && `, ${formatMoney(a.price)}`}
                 </span>
+                {a.familyMemberId && <span className="person-chip">{t('Bemor')}: {a.patientName}</span>}
+                {a.queueTicket && isActiveStatus(a.status) && waitOf(a) != null && (
+                  <span className="muted small">{t('Taxminiy kutish vaqti')}: ≈ {waitOf(a)} {t('daqiqa')}</span>
+                )}
               </div>
               <span className="appt-badges">
                 {a.queueTicket && isActiveStatus(a.status) && (
-                  <span className="ticket" title="Navbat raqamingiz">{a.queueTicket}</span>
+                  <span className="ticket" title={t('Navbat raqamingiz')}>{a.queueTicket}</span>
                 )}
                 <StatusBadge status={a.status} />
               </span>
@@ -100,27 +152,32 @@ export default function MyAppointmentsPage() {
                 {canCancel(a) && (
                   <>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToMove(a)}>
-                      Ko'chirish
+                      {t("Ko'chirish")}
                     </button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToCancel(a)}>
-                      Bekor qilish
+                      {t('Bekor qilish')}
                     </button>
                   </>
                 )}
+                {(canChat(a) || unread[a.id] > 0) && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChatFor(a)}>
+                    {t('Shifokorga yozish')}
+                    {unread[a.id] > 0 && <span className="unread-dot" aria-label={t('yangi xabarlar')}>{unread[a.id]}</span>}
+                  </button>
+                )}
+                {a.hasRecord && (
+                  <Link to={`/my/records#visit-${a.id}`} className="btn btn-ghost btn-sm">
+                    {t('Tibbiy xulosa')}
+                  </Link>
+                )}
                 {a.status === 'COMPLETED' && (a.rating ? (
-                  <span className="my-rating" title="Sizning bahoyingiz"><Stars value={a.rating} size="sm" /></span>
+                  <span className="my-rating" title={t('Sizning bahoyingiz')}><Stars value={a.rating} size="sm" /></span>
                 ) : (
                   <button type="button" className="btn btn-primary btn-sm" onClick={() => setToReview(a)}>
-                    Baho qoldirish
+                    {t('Baho qoldirish')}
                   </button>
                 ))}
               </div>
-              {a.doctorNote && (
-                <div className="appt-note">
-                  <span className="appt-note-label">Shifokor izohi</span>
-                  <p>{a.doctorNote}</p>
-                </div>
-              )}
             </li>
           ))}
         </ul>
@@ -129,7 +186,14 @@ export default function MyAppointmentsPage() {
       {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />}
 
       {scope === 'upcoming' && data?.content.length > 0 && (
-        <p className="muted small list-note">Qabulni boshlanishidan kamida {CANCEL_MIN_HOURS} soat oldin ko'chirish yoki bekor qilish mumkin.</p>
+        <p className="muted small list-note">
+          {t("Qabulni boshlanishidan kamida {hours} soat oldin ko'chirish yoki bekor qilish mumkin.", { hours: CANCEL_MIN_HOURS })}
+        </p>
+      )}
+
+      {chatFor && (
+        <ChatDialog appointment={chatFor} api={{ chat: appointmentApi.chat, sendChat: appointmentApi.sendChat }}
+          onClose={() => { setChatFor(null); reloadUnread() }} onRead={reloadUnread} />
       )}
 
       {toReview && (
@@ -138,7 +202,7 @@ export default function MyAppointmentsPage() {
           onClose={() => setToReview(null)}
           onDone={() => {
             setToReview(null)
-            setNotice('Rahmat! Bahoingiz qabul qilindi')
+            setNotice(t('Rahmat! Bahoingiz qabul qilindi'))
             reload()
           }}
         />
@@ -150,7 +214,7 @@ export default function MyAppointmentsPage() {
           onClose={() => setToMove(null)}
           onDone={(updated) => {
             setToMove(null)
-            setNotice(`Qabul ${formatDateTime(updated.startAt)} ga ko'chirildi`)
+            setNotice(t("Qabul {when} ga ko'chirildi", { when: formatDateTime(updated.startAt) }))
             reload()
           }}
         />
@@ -158,18 +222,18 @@ export default function MyAppointmentsPage() {
 
       {toCancel && (
         <ConfirmDialog
-          title="Qabulni bekor qilish"
-          confirmText="Qabulni bekor qilish"
+          title={t('Qabulni bekor qilish')}
+          confirmText={t('Qabulni bekor qilish')}
           danger
           onClose={() => setToCancel(null)}
           onConfirm={async () => {
             await appointmentApi.cancel(toCancel.id)
-            setNotice(`${formatDateTime(toCancel.startAt)} dagi qabul bekor qilindi`)
+            setNotice(t('{when} dagi qabul bekor qilindi', { when: formatDateTime(toCancel.startAt) }))
             reload()
           }}
         >
-          {toCancel.doctorName} bilan {formatDateTime(toCancel.startAt)} dagi qabul bekor qilinadi. Bu vaqtni boshqa bemor
-          band qilishi mumkin.
+          {t('{doctor} bilan {when} dagi qabul bekor qilinadi. Bu vaqtni boshqa bemor band qilishi mumkin.',
+            { doctor: toCancel.doctorName, when: formatDateTime(toCancel.startAt) })}
         </ConfirmDialog>
       )}
     </div>

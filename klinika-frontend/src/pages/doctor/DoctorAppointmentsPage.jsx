@@ -6,8 +6,10 @@ import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import { useQueueStream } from '../../hooks/useQueueStream.js'
-import NoteDialog from './NoteDialog.jsx'
+import RecordDialog from './RecordDialog.jsx'
 import PatientHistoryDialog from './PatientHistoryDialog.jsx'
+import OrdersDialog from './OrdersDialog.jsx'
+import ChatDialog from '../../components/ChatDialog.jsx'
 import { addDays, formatLongDate, formatTime, isActiveStatus, parseLocal, startOfWeek, toISODate } from '../../utils/format.js'
 
 const RANGES = [
@@ -35,10 +37,15 @@ export default function DoctorAppointmentsPage() {
   const [showCancelled, setShowCancelled] = useState(false)
   const [actionError, setActionError] = useState(null)
   const [busyId, setBusyId] = useState(null)
-  const [noteFor, setNoteFor] = useState(null)
+  const [recordFor, setRecordFor] = useState(null)
   const [historyFor, setHistoryFor] = useState(null)
+  const [ordersFor, setOrdersFor] = useState(null)
+  const [chatFor, setChatFor] = useState(null)
   const { from, to } = rangeFor(range)
   const { data, error, loading, reload } = useLoad(() => doctorPanelApi.appointments(from, to), [from, to])
+
+  const { data: unreadList, reload: reloadUnread } = useLoad(() => doctorPanelApi.chatUnread(), [])
+  const unread = Object.fromEntries((unreadList ?? []).map((u) => [u.appointmentId, u.count]))
 
   // Registrator bemorni "keldi" deb belgilasa, ro'yxat o'zi yangilanadi
   useQueueStream((_, { initial }) => !initial && reload())
@@ -129,6 +136,7 @@ export default function DoctorAppointmentsPage() {
                         title="Bemorning qabullar tarixi">
                         {a.patientName}
                       </button>
+                      {a.accountName && <span className="muted small">Akkaunt egasi: {a.accountName}</span>}
                       {a.patientPhone ? (
                         <a href={`tel:${a.patientPhone.replace(/\s/g, '')}`} className="muted">
                           {a.patientPhone}
@@ -168,18 +176,23 @@ export default function DoctorAppointmentsPage() {
                           </button>
                         </>
                       )}
-                      {a.status === 'COMPLETED' && (
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNoteFor(a)}>
-                          {a.doctorNote ? 'Izohni tahrirlash' : 'Izoh yozish'}
+                      {(a.status === 'COMPLETED' || (isActiveStatus(a.status) && (started || arrived))) && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRecordFor(a)}>
+                          {a.hasRecord ? 'Tibbiy karta' : "Kartani to'ldirish"}
+                        </button>
+                      )}
+                      {(a.status === 'COMPLETED' || (isActiveStatus(a.status) && (started || arrived))) && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOrdersFor(a)}>
+                          Buyurtma / qayta qabul
+                        </button>
+                      )}
+                      {a.status !== 'CANCELLED' && a.status !== 'NO_SHOW' && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChatFor(a)}>
+                          Yozishma
+                          {unread[a.id] > 0 && <span className="unread-dot" aria-label="yangi xabarlar">{unread[a.id]}</span>}
                         </button>
                       )}
                     </div>
-                    {a.doctorNote && (
-                      <div className="appt-note">
-                        <span className="appt-note-label">Izoh</span>
-                        <p>{a.doctorNote}</p>
-                      </div>
-                    )}
                   </li>
                 )
               })}
@@ -188,20 +201,18 @@ export default function DoctorAppointmentsPage() {
         ))
       )}
 
-      {noteFor && (
-        <NoteDialog
-          appointment={noteFor}
-          onClose={() => setNoteFor(null)}
-          onSaved={() => {
-            setNoteFor(null)
-            reload()
-          }}
-        />
+      {recordFor && (
+        <RecordDialog appointment={recordFor} onClose={() => setRecordFor(null)} onSaved={reload} />
       )}
+      {chatFor && (
+        <ChatDialog appointment={chatFor} translate={false}
+          api={{ chat: doctorPanelApi.chat, sendChat: doctorPanelApi.sendChat }}
+          onClose={() => { setChatFor(null); reloadUnread() }} onRead={reloadUnread} />
+      )}
+      {ordersFor && <OrdersDialog appointment={ordersFor} onClose={() => setOrdersFor(null)} />}
       {historyFor && (
         <PatientHistoryDialog
-          patientId={historyFor.patientId}
-          patientName={historyFor.patientName}
+          appointment={historyFor}
           onClose={() => setHistoryFor(null)}
         />
       )}

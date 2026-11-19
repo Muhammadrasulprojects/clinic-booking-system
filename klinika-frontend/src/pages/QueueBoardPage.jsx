@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { queueApi } from '../api/endpoints.js'
 import { useQueueStream } from '../hooks/useQueueStream.js'
 import { formatLongDate } from '../utils/format.js'
+import { t } from '../i18n/index.js'
 
 /**
  * Kutish zalidagi televizor uchun ekran: /queue. Kirish talab qilinmaydi va bemor ismlari ko'rsatilmaydi,
@@ -28,7 +29,7 @@ export default function QueueBoardPage() {
       <header className="board-head">
         <span className="board-brand">
           <span className="brand-mark" aria-hidden="true" />
-          BaxaMed klinikasi
+          {t('BaxaMed klinikasi')}
         </span>
         <span className="board-clock">
           <span className="board-date">{formatLongDate(now)}</span>
@@ -38,9 +39,9 @@ export default function QueueBoardPage() {
 
       <main className="board-main">
         <section className="board-serving" aria-live="polite">
-          <h1>Hozir qabulda</h1>
+          <h1>{t('Hozir qabulda')}</h1>
           {serving.length === 0 ? (
-            <p className="board-empty">Chaqirilgan bemorlar yo'q</p>
+            <p className="board-empty">{t("Chaqirilgan bemorlar yo'q")}</p>
           ) : (
             <ul>
               {serving.map((e, i) => (
@@ -48,7 +49,7 @@ export default function QueueBoardPage() {
                 <li key={`${e.ticket}-${e.calledAt}`} className={i === 0 ? 'is-latest' : ''}>
                   <span className="board-ticket">{e.ticket}</span>
                   <span className="board-where">
-                    <strong>{e.room ? `${e.room}-xona` : e.specialty}</strong>
+                    <strong>{e.room ? t('{room}-xona', { room: e.room }) : e.specialty}</strong>
                     <span>{e.doctorName}</span>
                   </span>
                 </li>
@@ -58,15 +59,16 @@ export default function QueueBoardPage() {
         </section>
 
         <section className="board-waiting">
-          <h2>Navbatda: {waiting.length}</h2>
+          <h2>{t('Navbatda')}: {waiting.length}</h2>
           {waiting.length === 0 ? (
-            <p className="board-empty">Kutayotganlar yo'q</p>
+            <p className="board-empty">{t("Kutayotganlar yo'q")}</p>
           ) : (
             <ul>
               {waiting.map((e) => (
                 <li key={e.ticket}>
                   <span className="board-ticket">{e.ticket}</span>
                   <span className="board-doctor">{e.doctorName}</span>
+                  {e.waitMinutes != null && <span className="board-wait">≈ {e.waitMinutes} {t('daqiqa')}</span>}
                 </li>
               ))}
             </ul>
@@ -75,8 +77,8 @@ export default function QueueBoardPage() {
       </main>
 
       <footer className="board-foot">
-        <span>Raqamingiz chiqqanda ko'rsatilgan xonaga kiring</span>
-        <span className={`board-status${connected ? ' is-on' : ''}`}>{connected ? 'Jonli' : 'Ulanmoqda'}</span>
+        <span>{t("Raqamingiz chiqqanda ko'rsatilgan xonaga kiring")}</span>
+        <span className={`board-status${connected ? ' is-on' : ''}`}>{connected ? t('Jonli') : t('Ulanmoqda')}</span>
       </footer>
     </div>
   )

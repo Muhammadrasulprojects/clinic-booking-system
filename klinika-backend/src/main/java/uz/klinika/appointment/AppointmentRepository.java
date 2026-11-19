@@ -17,24 +17,27 @@ import java.util.Optional;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long>, JpaSpecificationExecutor<Appointment> {
 
     // Javobda bemor, shifokor va mutaxassislik nomi kerak: barchasini bitta so'rovda yuklaymiz
-    @EntityGraph(attributePaths = {"patient", "doctor", "doctor.user", "doctor.specialty"})
+    @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
     Optional<Appointment> findWithDetailsById(Long id);
 
-    @EntityGraph(attributePaths = {"patient", "doctor", "doctor.user", "doctor.specialty"})
+    @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
     Page<Appointment> findByPatientIdAndStartAtGreaterThanEqual(Long patientId, LocalDateTime from, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"patient", "doctor", "doctor.user", "doctor.specialty"})
+    @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
     Page<Appointment> findByPatientIdAndStartAtLessThan(Long patientId, LocalDateTime before, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"patient", "doctor", "doctor.user", "doctor.specialty"})
+    @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
     List<Appointment> findByDoctorIdAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(
             Long doctorId, LocalDateTime from, LocalDateTime to);
 
     /** Bemor tarixi: o'tkazilgan qabullar, eng yangisi birinchi. */
-    @EntityGraph(attributePaths = {"patient", "doctor", "doctor.user", "doctor.specialty"})
+    @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
     List<Appointment> findByPatientIdAndStatusOrderByStartAtDesc(Long patientId, AppointmentStatus status);
 
     boolean existsByDoctorIdAndPatientId(Long doctorId, Long patientId);
+
+    @Query("select count(a) > 0 from Appointment a where a.familyMember.id = :familyMemberId")
+    boolean existsByFamilyMemberId(@Param("familyMemberId") Long familyMemberId);
 
     /** Bugun kelib navbatga qo'shilgan va hali qabuli tugamagan bemorlar, navbat raqami bo'yicha. */
     @Query("""
@@ -43,6 +46,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
             join fetch a.doctor d
             join fetch d.user
             join fetch d.specialty
+            left join fetch d.room
             where a.checkedInAt is not null
               and a.startAt >= :from and a.startAt < :to
               and a.status in (uz.klinika.appointment.AppointmentStatus.PENDING,
@@ -55,6 +59,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
     @Query("""
             select a from Appointment a
             join fetch a.patient
+            left join fetch a.familyMember
             join fetch a.doctor d
             join fetch d.user
             join fetch d.specialty
@@ -66,7 +71,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
     List<Appointment> findDueReminders(@Param("now") LocalDateTime now, @Param("until") LocalDateTime until);
 
     @Override
-    @EntityGraph(attributePaths = {"patient", "doctor", "doctor.user", "doctor.specialty"})
+    @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
     Page<Appointment> findAll(Specification<Appointment> spec, Pageable pageable);
 
     /**
@@ -85,19 +90,40 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
                                             @Param("to") LocalDateTime to,
                                             @Param("excludeId") Long excludeId);
 
-    /** Bemorning shu vaqtda boshqa (istalgan shifokorda) faol qabuli bormi. */
+    /**
+     * Shu kishining (akkaunt egasi yoki oila a'zosi) shu vaqtda boshqa faol qabuli bormi.
+     * memberId = 0: egasining o'zi. Ona va bola bir vaqtda turli shifokorlarga yozilishi mumkin.
+     */
     @Query("""
             select count(a) > 0 from Appointment a
             where a.patient.id = :patientId
+              and coalesce(a.familyMember.id, 0L) = :memberId
               and a.id <> :excludeId
               and a.status in (uz.klinika.appointment.AppointmentStatus.PENDING,
                                uz.klinika.appointment.AppointmentStatus.CONFIRMED)
               and a.startAt < :to and a.endAt > :from
             """)
     boolean patientHasOverlap(@Param("patientId") Long patientId,
+                              @Param("memberId") Long memberId,
                               @Param("from") LocalDateTime from,
                               @Param("to") LocalDateTime to,
                               @Param("excludeId") Long excludeId);
+
+    /** Shu shifokorga shu kishi uchun `after` dan keyin faol yoki o'tgan qabul yozilganmi (qayta qabul bajarildimi). */
+    @Query("""
+            select count(a) > 0 from Appointment a
+            where a.doctor.id = :doctorId
+              and a.patient.id = :patientId
+              and coalesce(a.familyMember.id, 0L) = :memberId
+              and a.startAt > :after
+              and a.status in (uz.klinika.appointment.AppointmentStatus.PENDING,
+                               uz.klinika.appointment.AppointmentStatus.CONFIRMED,
+                               uz.klinika.appointment.AppointmentStatus.COMPLETED)
+            """)
+    boolean hasLaterBooking(@Param("doctorId") Long doctorId,
+                            @Param("patientId") Long patientId,
+                            @Param("memberId") Long memberId,
+                            @Param("after") LocalDateTime after);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
@@ -120,4 +146,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
                                uz.klinika.appointment.AppointmentStatus.CONFIRMED)
             """)
     int cancelFutureForPatient(@Param("patientId") Long patientId, @Param("now") LocalDateTime now);
+
+    /** Bemorning yaqinda tugagan qabullari (baholash uchun). */
+    @Query("""
+            select a from Appointment a
+              join fetch a.doctor d join fetch d.user join fetch d.specialty
+              left join fetch a.familyMember
+             where a.patient.id = :patientId and a.status = uz.klinika.appointment.AppointmentStatus.COMPLETED
+               and a.startAt >= :since
+             order by a.startAt desc
+            """)
+    List<Appointment> findCompletedForPatientSince(@Param("patientId") Long patientId, @Param("since") LocalDateTime since);
 }

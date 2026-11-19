@@ -17,6 +17,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import uz.klinika.catalog.MedicalService;
 import uz.klinika.doctor.Doctor;
+import uz.klinika.family.FamilyMember;
 import uz.klinika.user.User;
 
 import java.math.BigDecimal;
@@ -37,6 +38,11 @@ public class Appointment {
     @JoinColumn(name = "patient_id", nullable = false)
     private User patient;
 
+    /** Qabulga akkaunt egasi emas, uning oila a'zosi keladi (null = egasining o'zi). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "family_member_id")
+    private FamilyMember familyMember;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "doctor_id", nullable = false)
     private Doctor doctor;
@@ -51,7 +57,7 @@ public class Appointment {
     @Column(nullable = false)
     private AppointmentStatus status;
 
-    /** Shifokorning izohi yoki tashxisi (qabul o'tkazilgandan keyin yoziladi). */
+    /** Eski oddiy izoh. V6 dan boshlab tibbiy yozuvlar medical_records jadvalida, bu ustun endi ishlatilmaydi. */
     @Column(name = "doctor_note")
     private String doctorNote;
 
@@ -88,6 +94,15 @@ public class Appointment {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    /** Shifokor ko'radigan kishi: oila a'zosi yoki akkaunt egasi. */
+    public String getPersonName() {
+        return familyMember != null ? familyMember.getFullName() : patient.getFullName();
+    }
+
+    public Long getFamilyMemberId() {
+        return familyMember != null ? familyMember.getId() : null;
+    }
 
     public Appointment(User patient, Doctor doctor, LocalDateTime startAt, LocalDateTime endAt) {
         this.patient = patient;

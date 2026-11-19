@@ -24,6 +24,12 @@ public class QueueController {
         return queueService.board();
     }
 
+    /** Ochiq: shifokorlar bo'yicha bugungi navbat va taxminiy kutish vaqti. */
+    @GetMapping("/api/queue/waits")
+    public java.util.List<DoctorWait> waits() {
+        return queueService.waits();
+    }
+
     /** Ochiq: jonli oqim. Brauzerda: new EventSource('/api/queue/stream'). */
     @GetMapping(value = "/api/queue/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream() {

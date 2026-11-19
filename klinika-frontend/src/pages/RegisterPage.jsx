@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -33,13 +34,13 @@ export default function RegisterPage() {
   return (
     <div className="container page auth-page">
       <form className="auth-card" onSubmit={onSubmit} noValidate>
-        <h1>Ro'yxatdan o'tish</h1>
-        <p className="muted">Qabulga yozilish uchun akkaunt kerak. Bu bir daqiqa oladi.</p>
+        <h1>{t("Ro'yxatdan o'tish")}</h1>
+        <p className="muted">{t('Qabulga yozilish uchun akkaunt kerak. Bu bir daqiqa oladi.')}</p>
         <Alert>{error}</Alert>
-        <Field label="Ism va familiya" name="fullName" autoComplete="name" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
+        <Field label={t('Ism va familiya')} name="fullName" autoComplete="name" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
         <Field label="Email" name="email" type="email" autoComplete="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
         <Field
-          label="Telefon"
+          label={t('Telefon')}
           name="phone"
           type="tel"
           autoComplete="tel"
@@ -49,20 +50,20 @@ export default function RegisterPage() {
           error={fieldErrors.phone}
         />
         <Field
-          label="Parol"
+          label={t('Parol')}
           name="password"
           type="password"
           autoComplete="new-password"
-          hint="Kamida 8 ta belgi"
+          hint={t('Kamida 8 ta belgi')}
           value={form.password}
           onChange={onChange}
           error={fieldErrors.password}
         />
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-          {busy ? 'Yaratilmoqda' : 'Akkaunt yaratish'}
+          {busy ? t('Yaratilmoqda') : t('Akkaunt yaratish')}
         </button>
         <p className="muted small">
-          Akkauntingiz bormi? <Link to="/login" state={location.state}>Kiring</Link>
+          {t('Akkauntingiz bormi?')} <Link to="/login" state={location.state}>{t('Kiring')}</Link>
         </p>
       </form>
     </div>

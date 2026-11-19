@@ -14,6 +14,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    Optional<User> findByTelegramLinkCode(String code);
+
+    Optional<User> findByTelegramChatId(Long chatId);
+
     /** Har bir so'rovda chaqiriladi: faqat bitta ustun o'qiladi, primary key bo'yicha. */
     @Query("select u.enabled from User u where u.id = :id")
     Optional<Boolean> findEnabledById(@Param("id") Long id);

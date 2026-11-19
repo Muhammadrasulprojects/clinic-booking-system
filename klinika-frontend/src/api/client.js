@@ -1,5 +1,7 @@
 // Backend bilan ishlash uchun yagona joy: token qo'shish, xatolarni bir xil ko'rinishga keltirish.
 
+import { t } from '../i18n/index.js'
+
 const TOKEN_KEY = 'klinika.token'
 
 let token = localStorage.getItem(TOKEN_KEY)
@@ -29,7 +31,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, params } = {}) {
+/** form: FormData (fayl yuklash). Bunda Content-Type sarlavhasini brauzer o'zi qo'yadi. */
+export async function api(path, { method = 'GET', body, params, form } = {}) {
   const url = new URL(path, window.location.origin)
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -46,10 +49,10 @@ export async function api(path, { method = 'GET', body, params } = {}) {
     response = await fetch(url, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
     })
   } catch {
-    throw new ApiError(0, "Server bilan bog'lanib bo'lmadi. Backend ishlab turganini tekshiring.")
+    throw new ApiError(0, t("Server bilan bog'lanib bo'lmadi. Backend ishlab turganini tekshiring."))
   }
 
   if (response.status === 204) return null
@@ -57,11 +60,39 @@ export async function api(path, { method = 'GET', body, params } = {}) {
 
   if (!response.ok) {
     if (response.status === 401 && token && unauthorizedHandler) unauthorizedHandler()
+    // Backend xabarlari o'zbek tilida. Lug'atda bori tarjima qilinadi, qolgani o'zbekcha ko'rsatiladi.
+    const fieldErrors = data?.fieldErrors
+      ? Object.fromEntries(Object.entries(data.fieldErrors).map(([k, v]) => [k, t(v)]))
+      : null
     throw new ApiError(
       response.status,
-      data?.message || `Xato yuz berdi (${response.status})`,
-      data?.fieldErrors || null,
+      data?.message ? t(data.message) : `${t('Xato yuz berdi')} (${response.status})`,
+      fieldErrors,
     )
   }
   return data
+}
+
+/** Faylni (masalan, PDF) token bilan yuklab oladi va brauzerga "saqlash" uchun beradi. */
+export async function downloadFile(path, filename) {
+  const headers = token ? { Authorization: `Bearer ${token}` } : {}
+  let response
+  try {
+    response = await fetch(path, { headers })
+  } catch {
+    throw new ApiError(0, t("Server bilan bog'lanib bo'lmadi. Backend ishlab turganini tekshiring."))
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    if (response.status === 401 && token && unauthorizedHandler) unauthorizedHandler()
+    throw new ApiError(response.status, data?.message ? t(data.message) : `${t("Faylni yuklab bo'lmadi")} (${response.status})`)
+  }
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

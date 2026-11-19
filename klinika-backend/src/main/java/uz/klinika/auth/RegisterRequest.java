@@ -19,6 +19,10 @@ public record RegisterRequest(
         String fullName,
 
         @Pattern(regexp = "^\\+?[0-9 ()-]{7,20}$", message = "Telefon raqam noto'g'ri")
-        String phone
+        String phone,
+
+        // Ixtiyoriy: ro'yxatdan o'tgan paytdagi sayt tili
+        @Pattern(regexp = "uz|ru", message = "Til faqat uz yoki ru bo'lishi mumkin")
+        String lang
 ) {
 }

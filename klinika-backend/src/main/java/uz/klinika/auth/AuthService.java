@@ -32,8 +32,12 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("Bu email bilan foydalanuvchi allaqachon mavjud");
         }
-        User user = userRepository.save(new User(
-                email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.PATIENT));
+        User user = new User(
+                email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.PATIENT);
+        if (req.lang() != null) {
+            user.setLang(req.lang());
+        }
+        userRepository.save(user);
         return new AuthResponse(jwtService.generate(user), UserResponse.from(user));
     }
 

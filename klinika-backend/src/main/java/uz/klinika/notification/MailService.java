@@ -7,17 +7,10 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import uz.klinika.config.AppProperties;
 
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class MailService {
-
-    private static final String[] MONTHS = {"yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul",
-            "avgust", "sentabr", "oktabr", "noyabr", "dekabr"};
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
 
     /** Emaili yo'q bemorlar uchun ichki, mavjud bo'lmagan manzil qo'shimchasi. */
     public static final String LOCAL_EMAIL_SUFFIX = "@baxamed.local";
@@ -26,67 +19,55 @@ public class MailService {
     private final AppProperties props;
 
     public void send(AppointmentMailEvent e) {
-        if (e.to().endsWith(LOCAL_EMAIL_SUFFIX)) {
+        boolean ru = NotificationTexts.ru(e.lang());
+        String body = NotificationTexts.greeting(e.patientName(), e.lang()) + "\n\n"
+                + NotificationTexts.main(e) + "\n\n"
+                + NotificationTexts.details(e) + "\n\n"
+                + (ru ? "Ваши записи: " : "Qabullaringiz: ") + props.mail().siteUrl() + "/my/appointments\n\n"
+                + NotificationTexts.signature(e.lang()) + "\n";
+        deliver(e.to(), NotificationTexts.subject(e), body, e.type().name());
+    }
+
+    public void send(WaitlistNoticeEvent e) {
+        boolean ru = NotificationTexts.ru(e.lang());
+        String body = NotificationTexts.greeting(e.patientName(), e.lang()) + "\n\n"
+                + NotificationTexts.waitlistMain(e) + "\n\n"
+                + (ru ? "Записаться: " : "Yozilish: ") + props.mail().siteUrl() + "/doctors/" + e.doctorId() + "\n\n"
+                + NotificationTexts.signature(e.lang()) + "\n";
+        deliver(e.to(), NotificationTexts.waitlistSubject(e), body, "WAITLIST");
+    }
+
+    public void send(PatientNoticeEvent e) {
+        if (e.to() == null) {
+            return; // faqat Telegram orqali ketadigan xabar (masalan, dori eslatmasi)
+        }
+        boolean ru = NotificationTexts.ru(e.lang());
+        String body = NotificationTexts.greeting(e.patientName(), e.lang()) + "\n\n"
+                + e.text() + "\n\n"
+                + (ru ? "Открыть: " : "Ochish: ") + props.mail().siteUrl() + e.path() + "\n\n"
+                + NotificationTexts.signature(e.lang()) + "\n";
+        deliver(e.to(), e.subject(), body, "NOTICE");
+    }
+
+    private void deliver(String to, String subject, String body, String kind) {
+        if (to.endsWith(LOCAL_EMAIL_SUFFIX)) {
             return; // registratura emailsiz yaratgan bemor: xat yuboriladigan manzil yo'q
         }
         if (!props.mail().enabled()) {
-            log.info("Xat yuborish o'chirilgan: {} -> {}", e.type(), e.to());
+            log.info("Xat yuborish o'chirilgan: {} -> {}", kind, to);
             return;
         }
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(props.mail().from());
-        message.setTo(e.to());
-        message.setSubject(subject(e));
-        message.setText(body(e));
+        message.setTo(to);
+        message.setSubject(subject);
+        message.setText(body);
         try {
             mailSender.send(message);
-            log.info("Xat yuborildi: {} -> {}", e.type(), e.to());
+            log.info("Xat yuborildi: {} -> {}", kind, to);
         } catch (Exception ex) {
             // Xat yuborilmasa ham qabul bekor bo'lmasligi kerak: faqat log qilamiz
-            log.warn("Xat yuborilmadi ({} -> {}): {}", e.type(), e.to(), ex.getMessage());
+            log.warn("Xat yuborilmadi ({} -> {}): {}", kind, to, ex.getMessage());
         }
-    }
-
-    private String subject(AppointmentMailEvent e) {
-        return switch (e.type()) {
-            case BOOKED -> "Qabulga yozildingiz";
-            case CONFIRMED -> "Qabulingiz tasdiqlandi";
-            case RESCHEDULED -> "Qabul vaqti o'zgardi";
-            case CANCELLED -> "Qabul bekor qilindi";
-            case CANCELLED_BY_CLINIC -> "Qabulingiz bekor qilindi: shifokor ishlamaydi";
-            case REMINDER -> "Eslatma: ertaga qabulingiz bor";
-        } + ", " + when(e);
-    }
-
-    private String body(AppointmentMailEvent e) {
-        String main = switch (e.type()) {
-            case BOOKED -> "Siz qabulga yozildingiz. Shifokor qabulni tez orada tasdiqlaydi.";
-            case CONFIRMED -> "Shifokor qabulingizni tasdiqladi. Sizni kutamiz.";
-            case RESCHEDULED -> "Qabulingiz yangi vaqtga ko'chirildi. Shifokor uni qayta tasdiqlaydi.";
-            case CANCELLED -> "Qabulingiz bekor qilindi.";
-            case CANCELLED_BY_CLINIC -> "Afsuski, shifokor bu kuni ishlamaydi va qabulingiz bekor qilindi. "
-                    + "Iltimos, boshqa vaqtga yoziling.";
-            case REMINDER -> "Ertaga qabulingiz borligini eslatamiz. Rejangiz o'zgargan bo'lsa, qabulni ko'chiring "
-                    + "yoki bekor qiling.";
-        };
-        return """
-                Assalomu alaykum, %s!
-
-                %s
-
-                Shifokor: %s (%s)
-                Vaqt: %s
-
-                Qabullaringiz: %s/my/appointments
-
-                Hurmat bilan,
-                BaxaMed klinikasi
-                """.formatted(e.patientName(), main, e.doctorName(), e.specialtyName(), when(e),
-                props.mail().siteUrl());
-    }
-
-    private static String when(AppointmentMailEvent e) {
-        var t = e.startAt();
-        return t.getDayOfMonth() + "-" + MONTHS[t.getMonthValue() - 1] + ", " + TIME.format(t);
     }
 }

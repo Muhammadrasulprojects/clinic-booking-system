@@ -44,6 +44,10 @@ public class MedicalService {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Shu xizmatdan shifokor ulushi (%). Bo'sh bo'lsa, shifokorning umumiy foizi qo'llanadi. Faqat admin belgilaydi. */
+    @Column(name = "commission_percent", precision = 5, scale = 2)
+    private BigDecimal commissionPercent;
+
     public MedicalService(Doctor doctor, String name, int durationMinutes, BigDecimal price) {
         this.doctor = doctor;
         this.name = name;

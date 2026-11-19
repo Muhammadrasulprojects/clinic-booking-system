@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { getToken, setToken, setUnauthorizedHandler } from '../api/client.js'
 import { authApi, profileApi } from '../api/endpoints.js'
+import { getLang } from '../i18n/index.js'
 
 const AuthContext = createContext(null)
 
@@ -34,7 +35,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const register = useCallback(async (data) => {
-    const res = await authApi.register(data)
+    const res = await authApi.register({ ...data, lang: getLang() })
     setToken(res.token)
     setUser(res.user)
     return res.user

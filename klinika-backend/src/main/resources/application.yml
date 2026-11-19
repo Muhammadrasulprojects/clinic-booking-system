@@ -29,11 +29,25 @@ spring:
       mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 1s
+      connect-timeout: 1s
+      repositories:
+        enabled: false            # Redis'ni faqat kalit-qiymat sifatida ishlatamiz, repository kerak emas
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   jackson:
     serialization:
       write-dates-as-timestamps: false
 
 app:
+  stock:
+    auto-dispense: true           # Retsept saqlanganda ombordagi dorilar avtomatik beriladi
   zone: Asia/Tashkent             # Barcha vaqtlar klinika vaqt zonasida hisoblanadi
   jwt:
     # Faqat lokal ishlab chiqish uchun. Productionda JWT_SECRET muhit o'zgaruvchisini bering.
@@ -46,6 +60,22 @@ app:
     enabled: ${MAIL_ENABLED:true}
     from: ${MAIL_FROM:BaxaMed klinikasi <no-reply@baxamed.uz>}
     site-url: ${SITE_URL:http://localhost:5173}
+  record:
+    free-edit-hours: 24           # Tibbiy karta shuncha vaqt erkin tahrirlanadi, keyin faqat sababi bilan tuzatiladi
+  redis:
+    enabled: ${REDIS_ENABLED:true}   # false: kesh o'chadi, login hisobi xotirada yuritiladi
+    doctors-ttl-seconds: 300
+  storage:
+    type: ${STORAGE_TYPE:local}      # local (papka) yoki minio
+    local-dir: ${STORAGE_DIR:./data/files}
+    minio:
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${MINIO_ACCESS_KEY:baxamed}
+      secret-key: ${MINIO_SECRET_KEY:baxamed-secret}
+      bucket: ${MINIO_BUCKET:lab-results}
+  telegram:
+    # @BotFather bergan token. Bo'sh bo'lsa, bot o'chiq turadi va ilova odatdagidek ishlaydi.
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   init:

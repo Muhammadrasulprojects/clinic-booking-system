@@ -19,7 +19,10 @@ import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 
 @Service
@@ -84,10 +87,10 @@ public class QueueService {
         List<QueueBoard.Entry> nowServing = queue.stream()
                 .filter(a -> a.getCalledAt() != null)
                 .sorted(Comparator.comparing(Appointment::getCalledAt).reversed())
-                .map(QueueService::entry).toList();
+                .map(a -> entry(a, null)).toList();
         List<QueueBoard.Entry> waiting = queue.stream()
                 .filter(a -> a.getCalledAt() == null)
-                .map(QueueService::entry).toList();
+                .map(a -> entry(a, minutesAhead(queue, a))).toList();
         return new QueueBoard(LocalDateTime.now(clock), nowServing, waiting);
     }
 
@@ -103,12 +106,58 @@ public class QueueService {
         return number == null ? 1 : number;
     }
 
-    private static QueueBoard.Entry entry(Appointment a) {
+    /** Har bir shifokor uchun bugungi navbat holati va yangi kelgan bemorning taxminiy kutish vaqti. */
+    @Transactional(readOnly = true)
+    public List<DoctorWait> waits() {
+        LocalDate today = LocalDate.now(clock);
+        List<Appointment> queue = appointmentRepository.findQueue(today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        Map<Long, List<Appointment>> byDoctor = new LinkedHashMap<>();
+        for (Appointment a : queue) {
+            byDoctor.computeIfAbsent(a.getDoctor().getId(), k -> new ArrayList<>()).add(a);
+        }
+        List<DoctorWait> result = new ArrayList<>();
+        byDoctor.forEach((doctorId, list) -> {
+            List<Appointment> waiting = list.stream().filter(a -> a.getCalledAt() == null).toList();
+            boolean inService = list.stream().anyMatch(a -> a.getCalledAt() != null);
+            int minutes = waiting.stream().mapToInt(QueueService::slotMinutes).sum()
+                    + (inService ? serviceRemainder(list) : 0);
+            result.add(new DoctorWait(doctorId, list.get(0).getDoctor().getUser().getFullName(), waiting.size(),
+                    inService, roundUp(minutes)));
+        });
+        return result;
+    }
+
+    /** Shu bemordan oldingi (shu shifokorning) kutayotganlari + xonadagi bemorning yarmi, 5 daqiqaga yaxlitlangan. */
+    private static int minutesAhead(List<Appointment> queue, Appointment me) {
+        List<Appointment> sameDoctor = queue.stream()
+                .filter(b -> b.getDoctor().getId().equals(me.getDoctor().getId())).toList();
+        int ahead = sameDoctor.stream()
+                .filter(b -> b.getCalledAt() == null && b.getQueueNumber() < me.getQueueNumber())
+                .mapToInt(QueueService::slotMinutes).sum();
+        boolean inService = sameDoctor.stream().anyMatch(b -> b.getCalledAt() != null);
+        return roundUp(ahead + (inService ? serviceRemainder(sameDoctor) : 0));
+    }
+
+    /** Xonadagi bemor: qabul vaqtining yarmi qoldi deb olinadi. */
+    private static int serviceRemainder(List<Appointment> sameDoctor) {
+        return sameDoctor.stream().filter(b -> b.getCalledAt() != null)
+                .mapToInt(b -> slotMinutes(b) / 2).max().orElse(0);
+    }
+
+    private static int slotMinutes(Appointment a) {
+        return (int) java.time.Duration.between(a.getStartAt(), a.getEndAt()).toMinutes();
+    }
+
+    private static int roundUp(int minutes) {
+        return (minutes + 4) / 5 * 5;
+    }
+
+    private static QueueBoard.Entry entry(Appointment a, Integer waitMinutes) {
         return new QueueBoard.Entry(
                 AppointmentResponse.ticket(a.getQueueNumber()),
                 a.getDoctor().getUser().getFullName(),
                 a.getDoctor().getSpecialty().getName(),
-                a.getDoctor().getRoom(),
-                a.getCalledAt());
+                a.getDoctor().getRoom() == null ? null : a.getDoctor().getRoom().getName(),
+                a.getCalledAt(), waitMinutes);
     }
 }

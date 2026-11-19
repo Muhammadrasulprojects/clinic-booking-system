@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -33,11 +34,11 @@ export default function LoginPage() {
   return (
     <div className="container page auth-page">
       <form className="auth-card" onSubmit={onSubmit} noValidate>
-        <h1>Kirish</h1>
+        <h1>{t('Kirish')}</h1>
         <Alert>{error}</Alert>
         <Field label="Email" name="email" type="email" autoComplete="email" value={form.email} onChange={onChange} required />
         <Field
-          label="Parol"
+          label={t('Parol')}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -46,20 +47,20 @@ export default function LoginPage() {
           required
         />
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-          {busy ? 'Kirilmoqda' : 'Kirish'}
+          {busy ? t('Kirilmoqda') : t('Kirish')}
         </button>
         <p className="muted small">
-          Akkauntingiz yo'qmi? <Link to="/register" state={location.state}>Ro'yxatdan o'ting</Link>
+          {t("Akkauntingiz yo'qmi?")} <Link to="/register" state={location.state}>{t("Ro'yxatdan o'ting")}</Link>
         </p>
 
         <details className="demo-accounts">
-          <summary>Sinov uchun akkauntlar</summary>
+          <summary>{t('Sinov uchun akkauntlar')}</summary>
           <p>
-            Admin: admin@klinika.uz, parol Admin12345
+            Admin: admin@klinika.uz, {t('parol')} Admin12345
             <br />
-            Shifokor: aziz.karimov@klinika.uz, parol Doctor12345
+            {t('Shifokor')}: aziz.karimov@klinika.uz, {t('parol')} Doctor12345
             <br />
-            Registrator: registrator@klinika.uz, parol Reception12345
+            {t('Registrator')}: registrator@klinika.uz, {t('parol')} Reception12345
           </p>
         </details>
       </form>

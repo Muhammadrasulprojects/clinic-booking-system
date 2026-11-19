@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.js'
 import { useState } from 'react'
 import { appointmentApi, doctorApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
@@ -33,23 +34,23 @@ export default function RescheduleDialog({ appointment, onClose, onDone }) {
 
   return (
     <Modal
-      title="Qabulni ko'chirish"
+      title={t("Qabulni ko'chirish")}
       onClose={onClose}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
-            Ortga
+            {t('Ortga')}
           </button>
           <button type="button" className="btn btn-primary" onClick={submit} disabled={!chosen || busy}>
-            {busy ? 'Ko\'chirilmoqda' : chosen ? `${formatDateTime(chosen.startAt)} ga ko'chirish` : 'Yangi vaqtni tanlang'}
+            {busy ? t("Ko'chirilmoqda") : chosen ? t("{when} ga ko'chirish", { when: formatDateTime(chosen.startAt) }) : t('Yangi vaqtni tanlang')}
           </button>
         </>
       }
     >
       <div className="stack">
         <p className="muted">
-          {appointment.doctorName} bilan hozirgi vaqt: <strong>{formatDateTime(appointment.startAt)}</strong>.
-          Yangi vaqtni shifokor qayta tasdiqlaydi.
+          {t('{doctor} bilan hozirgi vaqt:', { doctor: appointment.doctorName })}{' '}
+          <strong>{formatDateTime(appointment.startAt)}</strong>. {t('Yangi vaqtni shifokor qayta tasdiqlaydi.')}
         </p>
         <Alert>{loadError?.message || error}</Alert>
         {loading ? <Loading /> : doctor && (

@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import uz.klinika.room.Room;
 import uz.klinika.specialty.Specialty;
 import uz.klinika.user.User;
 
@@ -50,9 +51,15 @@ public class Doctor {
     @Column(name = "slot_minutes", nullable = false)
     private int slotMinutes = 30;
 
-    /** Qabul xonasi, masalan "204". Navbat ekranida ko'rsatiladi. */
-    private String room;
+    /** Qabul xonasi. Navbat ekranida ko'rsatiladi. Bir xonada bir nechta shifokor navbat bilan ishlashi mumkin. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "room_id")
+    private Room room;
 
     @Column(nullable = false)
     private boolean active = true;
+
+    /** Ish haqi: shifokor qabul qilingan to'lovlardan oladigan foiz (0-100). */
+    @Column(name = "commission_percent", nullable = false, precision = 5, scale = 2)
+    private java.math.BigDecimal commissionPercent = java.math.BigDecimal.ZERO;
 }

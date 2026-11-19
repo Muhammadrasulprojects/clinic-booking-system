@@ -13,6 +13,7 @@ import { formatDayMonth } from '../../utils/format.js'
 const TABS = [
   { role: 'PATIENT', label: 'Bemorlar', one: 'Bemor' },
   { role: 'RECEPTIONIST', label: 'Registratorlar', one: 'Registrator' },
+  { role: 'LABORANT', label: 'Laborantlar', one: 'Laborant' },
 ]
 
 /** Emaili yo'q bemorlarga registratura ichki manzil beradi: uni ko'rsatmaymiz. */
@@ -62,7 +63,7 @@ export default function AdminUsersPage() {
         <h1>Foydalanuvchilar</h1>
         {!isPatients && (
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            Registrator qo'shish
+            {tab.one} qo'shish
           </button>
         )}
       </div>
@@ -131,11 +132,13 @@ export default function AdminUsersPage() {
       {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />}
 
       {creating && (
-        <ReceptionistForm
+        <StaffForm
+          role={role}
+          one={tab.one}
           onClose={() => setCreating(false)}
           onSaved={(u) => {
             setCreating(false)
-            setNotice(`${u.fullName} registrator sifatida qo'shildi`)
+            setNotice(`${u.fullName} ${tab.one.toLowerCase()} sifatida qo'shildi`)
             reload()
           }}
         />
@@ -161,7 +164,7 @@ export default function AdminUsersPage() {
   )
 }
 
-function ReceptionistForm({ onClose, onSaved }) {
+function StaffForm({ role, one, onClose, onSaved }) {
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' })
   const [error, setError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -174,7 +177,8 @@ function ReceptionistForm({ onClose, onSaved }) {
     setError(null)
     setFieldErrors({})
     try {
-      onSaved(await adminApi.createReceptionist({ ...form, phone: form.phone || null }))
+      const create = role === 'LABORANT' ? adminApi.createLaborant : adminApi.createReceptionist
+      onSaved(await create({ ...form, phone: form.phone || null }))
     } catch (err) {
       setError(err.message)
       setFieldErrors(err.fieldErrors ?? {})
@@ -184,20 +188,20 @@ function ReceptionistForm({ onClose, onSaved }) {
 
   return (
     <Modal
-      title="Yangi registrator"
+      title={`Yangi ${one.toLowerCase()}`}
       onClose={onClose}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Ortga
           </button>
-          <button type="submit" form="receptionist-form" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Saqlanmoqda' : "Registratorni qo'shish"}
+          <button type="submit" form="staff-form" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Saqlanmoqda' : `${one}ni qo'shish`}
           </button>
         </>
       }
     >
-      <form id="receptionist-form" className="form-grid" onSubmit={submit} noValidate>
+      <form id="staff-form" className="form-grid" onSubmit={submit} noValidate>
         <Alert>{error}</Alert>
         <Field label="Ism va familiya" name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
         <Field label="Telefon" name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />

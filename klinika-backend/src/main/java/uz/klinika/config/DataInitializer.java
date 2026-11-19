@@ -10,6 +10,8 @@ import uz.klinika.catalog.MedicalService;
 import uz.klinika.catalog.MedicalServiceRepository;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
+import uz.klinika.room.Room;
+import uz.klinika.room.RoomRepository;
 import uz.klinika.schedule.WorkingHours;
 import uz.klinika.schedule.WorkingHoursRepository;
 import uz.klinika.specialty.Specialty;
@@ -38,6 +40,8 @@ public class DataInitializer implements CommandLineRunner {
     private static final String DEMO_DOCTOR_PASSWORD = "Doctor12345";
     private static final String DEMO_RECEPTIONIST_EMAIL = "registrator@klinika.uz";
     private static final String DEMO_RECEPTIONIST_PASSWORD = "Reception12345";
+    private static final String DEMO_LABORANT_EMAIL = "laborant@klinika.uz";
+    private static final String DEMO_LABORANT_PASSWORD = "Laborant12345";
 
     private final AppProperties props;
     private final UserRepository userRepository;
@@ -45,6 +49,7 @@ public class DataInitializer implements CommandLineRunner {
     private final SpecialtyRepository specialtyRepository;
     private final WorkingHoursRepository workingHoursRepository;
     private final MedicalServiceRepository medicalServiceRepository;
+    private final RoomRepository roomRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -53,6 +58,7 @@ public class DataInitializer implements CommandLineRunner {
         createAdminIfMissing();
         if (props.init().demoData()) {
             createDemoReceptionistIfMissing();
+            createDemoLaborantIfMissing();
             if (doctorRepository.count() == 0) {
                 createDemoDoctors();
             }
@@ -72,6 +78,13 @@ public class DataInitializer implements CommandLineRunner {
         userRepository.save(new User(DEMO_RECEPTIONIST_EMAIL, passwordEncoder.encode(DEMO_RECEPTIONIST_PASSWORD),
                 "Nilufar Tosheva", "+998 71 200 00 00", Role.RECEPTIONIST));
         log.info("Demo registrator qo'shildi: {} (parol: {})", DEMO_RECEPTIONIST_EMAIL, DEMO_RECEPTIONIST_PASSWORD);
+    }
+
+    private void createDemoLaborantIfMissing() {
+        if (userRepository.existsByEmail(DEMO_LABORANT_EMAIL)) return;
+        userRepository.save(new User(DEMO_LABORANT_EMAIL, passwordEncoder.encode(DEMO_LABORANT_PASSWORD),
+                "Dilshod Karimov", "+998 71 200 00 01", Role.LABORANT));
+        log.info("Demo laborant qo'shildi: {} (parol: {})", DEMO_LABORANT_EMAIL, DEMO_LABORANT_PASSWORD);
     }
 
     private void createDemoDoctors() {
@@ -112,7 +125,8 @@ public class DataInitializer implements CommandLineRunner {
         doctor.setExperienceYears(experience);
         doctor.setSlotMinutes(slot);
         doctor.setBio(bio);
-        doctor.setRoom(room);
+        doctor.setRoom(roomRepository.findByNameIgnoreCase(room)
+                .orElseGet(() -> roomRepository.save(new Room(room, null))));
         doctorRepository.save(doctor);
 
         for (DayOfWeek day : days) {

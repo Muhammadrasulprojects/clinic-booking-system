@@ -9,6 +9,8 @@ import java.util.List;
  */
 public record QueueBoard(LocalDateTime updatedAt, List<Entry> nowServing, List<Entry> waiting) {
 
-    public record Entry(String ticket, String doctorName, String specialty, String room, LocalDateTime calledAt) {
+    /** waitMinutes: taxminiy kutish vaqti (faqat kutayotganlar uchun; chaqirilganlarda null). */
+    public record Entry(String ticket, String doctorName, String specialty, String room, LocalDateTime calledAt,
+                        Integer waitMinutes) {
     }
 }

@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import uz.klinika.cache.DoctorListCache;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.security.CurrentUser;
 
@@ -19,6 +20,7 @@ import uz.klinika.security.CurrentUser;
 public class ProfileController {
 
     private final UserRepository userRepository;
+    private final DoctorListCache doctorListCache;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -33,6 +35,16 @@ public class ProfileController {
         User user = load(current.id());
         user.setFullName(req.fullName().trim());
         user.setPhone(req.phone());
+        doctorListCache.evict(); // shifokor o'z ismini o'zgartirsa, ochiq ro'yxat ham yangilansin
+        return UserResponse.from(user);
+    }
+
+    /** Sayt tili almashtirilganda chaqiriladi: email va Telegram xabarlari shu tilda keladi. */
+    @PutMapping("/lang")
+    @Transactional
+    public UserResponse setLang(@AuthenticationPrincipal CurrentUser current, @Valid @RequestBody LangRequest req) {
+        User user = load(current.id());
+        user.setLang(req.lang());
         return UserResponse.from(user);
     }
 

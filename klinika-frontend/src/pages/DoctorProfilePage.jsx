@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { appointmentApi, doctorApi } from '../api/endpoints.js'
+import { adminApi, appointmentApi, doctorApi, familyApi } from '../api/endpoints.js'
+import { t } from '../i18n/index.js'
 import { useLoad } from '../hooks/useLoad.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Avatar from '../components/Avatar.jsx'
 import Alert from '../components/Alert.jsx'
 import Loading from '../components/Loading.jsx'
 import SlotPicker from '../components/SlotPicker.jsx'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import Stars, { RatingLine } from '../components/Stars.jsx'
 import Pagination from '../components/Pagination.jsx'
 import {
-  DAYS_OF_WEEK, formatDateTime, formatDayMonth, formatDuration, formatMoney, formatRange,
+  DAYS_OF_WEEK, experience, formatDateTime, formatDayMonth, formatDuration, formatMoney, formatRange,
 } from '../utils/format.js'
 
 export default function DoctorProfilePage() {
@@ -22,7 +24,7 @@ export default function DoctorProfilePage() {
     return (
       <div className="container page narrow">
         <Alert>{error.message}</Alert>
-        <Link to="/doctors">Shifokorlar ro'yxatiga qaytish</Link>
+        <Link to="/doctors">{t("Shifokorlar ro'yxatiga qaytish")}</Link>
       </div>
     )
   }
@@ -32,7 +34,7 @@ export default function DoctorProfilePage() {
   return (
     <div className="container page">
       <Link to="/doctors" className="back-link">
-        Barcha shifokorlar
+        {t('Barcha shifokorlar')}
       </Link>
 
       <div className="profile-grid">
@@ -43,7 +45,7 @@ export default function DoctorProfilePage() {
               <h1>{doctor.fullName}</h1>
               <p className="profile-spec">{doctor.specialty.name}</p>
               <p className="muted">
-                {doctor.experienceYears} yillik tajriba{doctor.room && `, ${doctor.room}-xona`}
+                {experience(doctor.experienceYears)}{doctor.room && `, ${t('{room}-xona', { room: doctor.room })}`}
               </p>
               <RatingLine average={doctor.averageRating} count={doctor.reviewCount} />
             </div>
@@ -51,15 +53,15 @@ export default function DoctorProfilePage() {
 
           {doctor.bio && <p className="measure">{doctor.bio}</p>}
 
-          <h2 className="h3">Ish kunlari</h2>
+          <h2 className="h3">{t('Ish kunlari')}</h2>
           <table className="hours-table">
             <tbody>
               {DAYS_OF_WEEK.map((d) => {
                 const h = hoursByDay[d.key]
                 return (
                   <tr key={d.key} className={h ? '' : 'is-off'}>
-                    <th scope="row">{d.label}</th>
-                    <td>{h ? `${h.startTime} – ${h.endTime}` : 'Dam olish kuni'}</td>
+                    <th scope="row">{t(d.label)}</th>
+                    <td>{h ? `${h.startTime} – ${h.endTime}` : t('Dam olish kuni')}</td>
                   </tr>
                 )
               })}
@@ -68,7 +70,7 @@ export default function DoctorProfilePage() {
 
           {doctor.timeOff?.length > 0 && (
             <>
-              <h2 className="h3">Ishlamaydigan kunlari</h2>
+              <h2 className="h3">{t('Ishlamaydigan kunlari')}</h2>
               <ul className="timeoff-public">
                 {doctor.timeOff.map((t) => (
                   <li key={t.startDate}>{formatRange(t.startDate, t.endDate)}</li>
@@ -102,6 +104,11 @@ function BookingPanel({ doctor }) {
     if (services?.length && serviceId === null) setServiceId(services[0].id)
   }, [services, serviceId])
 
+  // Kim uchun yozilmoqda: bemorning o'zi ('') yoki oila a'zosi
+  const isPatient = user?.role === 'PATIENT'
+  const { data: family } = useLoad(() => (isPatient ? familyApi.list() : Promise.resolve([])), [isPatient])
+  const [memberId, setMemberId] = useState('')
+
   const book = async () => {
     if (!user) {
       navigate('/login', { state: { from: location } })
@@ -110,7 +117,7 @@ function BookingPanel({ doctor }) {
     setBusy(true)
     setResult(null)
     try {
-      const appointment = await appointmentApi.book(doctor.id, serviceId, chosen.startAt)
+      const appointment = await appointmentApi.book(doctor.id, serviceId, chosen.startAt, memberId ? Number(memberId) : null)
       setResult({ tone: 'success', appointment })
       setChosen(null)
     } catch (err) {
@@ -127,12 +134,12 @@ function BookingPanel({ doctor }) {
   return (
     <aside className="booking" aria-labelledby="booking-title">
       <h2 id="booking-title" className="h3">
-        Qabulga yozilish
+        {t('Qabulga yozilish')}
       </h2>
 
       {services?.length > 0 && (
         <fieldset className="service-picker">
-          <legend>Xizmat</legend>
+          <legend>{t('Xizmat')}</legend>
           {services.map((s) => (
             <label key={s.id} className={`service-option${s.id === serviceId ? ' is-selected' : ''}`}>
               <input type="radio" name="service" checked={s.id === serviceId} onChange={() => setServiceId(s.id)} />
@@ -146,9 +153,28 @@ function BookingPanel({ doctor }) {
         </fieldset>
       )}
 
+      {isPatient && (
+        <div className="field">
+          <label htmlFor="book-for">{t('Kim uchun')}</label>
+          {family?.length > 0 ? (
+            <select id="book-for" value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+              <option value="">{t("O'zim uchun")} ({user.fullName})</option>
+              {family.map((m) => (
+                <option key={m.id} value={m.id}>{m.fullName}</option>
+              ))}
+            </select>
+          ) : (
+            <p className="muted small book-for-hint">
+              {t("O'zingiz uchun.")} <Link to="/profile#family">{t("Farzand yoki yaqiningizni qo'shish")}</Link>
+            </p>
+          )}
+        </div>
+      )}
+
       <SlotPicker
         doctor={doctor}
         serviceId={serviceId}
+        waitlist={isPatient}
         selected={chosen}
         refreshKey={refresh}
         onSelect={(s) => {
@@ -159,9 +185,11 @@ function BookingPanel({ doctor }) {
 
       {result?.tone === 'success' && (
         <Alert tone="success">
-          Siz {formatDateTime(result.appointment.startAt)} ga yozildingiz
+          {result.appointment.familyMemberId
+            ? t('{name} {when} ga yozildi', { name: result.appointment.patientName, when: formatDateTime(result.appointment.startAt) })
+            : t('Siz {when} ga yozildingiz', { when: formatDateTime(result.appointment.startAt) })}
           {result.appointment.serviceName && ` (${result.appointment.serviceName})`}.{' '}
-          <Link to="/my/appointments">Mening qabullarim</Link>
+          <Link to="/my/appointments">{t('Mening qabullarim')}</Link>
         </Alert>
       )}
       {result?.tone === 'error' && <Alert>{result.text}</Alert>}
@@ -169,29 +197,33 @@ function BookingPanel({ doctor }) {
       {canBook ? (
         <button type="button" className="btn btn-primary btn-block" disabled={!chosen || busy} onClick={book}>
           {busy
-            ? 'Band qilinmoqda'
+            ? t('Band qilinmoqda')
             : !chosen
-              ? 'Vaqtni tanlang'
+              ? t('Vaqtni tanlang')
               : user
-                ? `${formatDateTime(chosen.startAt)} ga yozilish${service ? `, ${formatMoney(service.price)}` : ''}`
-                : 'Yozilish uchun tizimga kiring'}
+                ? `${t('{when} ga yozilish', { when: formatDateTime(chosen.startAt) })}${service ? `, ${formatMoney(service.price)}` : ''}`
+                : t('Yozilish uchun tizimga kiring')}
         </button>
       ) : (
-        <p className="muted small">Qabulga faqat bemor akkaunti orqali yozilish mumkin.</p>
+        <p className="muted small">{t('Qabulga faqat bemor akkaunti orqali yozilish mumkin.')}</p>
       )}
     </aside>
   )
 }
 
 function Reviews({ doctorId, count }) {
+  const { user } = useAuth()
   const [page, setPage] = useState(0)
-  const { data } = useLoad(() => doctorApi.reviews(doctorId, page), [doctorId, page])
+  const { data, reload } = useLoad(() => doctorApi.reviews(doctorId, page), [doctorId, page])
+
+  const [toRemove, setToRemove] = useState(null)
+
   if (!count) return null
 
   return (
     <section className="reviews" aria-labelledby="reviews-title">
       <h2 id="reviews-title" className="h3">
-        Bemorlar fikri
+        {t('Bemorlar fikri')}
       </h2>
       <ul className="review-list">
         {data?.content.map((r) => (
@@ -200,12 +232,32 @@ function Reviews({ doctorId, count }) {
               <Stars value={r.rating} size="sm" />
               <strong>{r.authorName}</strong>
               <span className="muted small">{formatDayMonth(r.createdAt)}</span>
+              {user?.role === 'ADMIN' && (
+                <button type="button" className="btn btn-ghost btn-sm text-danger review-remove" onClick={() => setToRemove(r)}>
+                  {t("O'chirish")}
+                </button>
+              )}
             </div>
             {r.comment && <p>{r.comment}</p>}
           </li>
         ))}
       </ul>
       {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />}
+
+      {toRemove && (
+        <ConfirmDialog
+          title="Izohni o'chirish"
+          confirmText="O'chirish"
+          danger
+          onClose={() => setToRemove(null)}
+          onConfirm={async () => {
+            await adminApi.deleteReview(toRemove.id)
+            reload()
+          }}
+        >
+          {toRemove.authorName} qoldirgan izoh va baho o'chiriladi, shifokor reytingi qayta hisoblanadi.
+        </ConfirmDialog>
+      )}
     </section>
   )
 }

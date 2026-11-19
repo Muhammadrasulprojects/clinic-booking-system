@@ -36,6 +36,12 @@ public class AdminUserController {
         return adminUserService.createReceptionist(req);
     }
 
+    @PostMapping("/laborants")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminUserResponse createLaborant(@Valid @RequestBody CreateStaffRequest req) {
+        return adminUserService.createLaborant(req);
+    }
+
     @PatchMapping("/{id}/block")
     public AdminUserResponse block(@PathVariable Long id) {
         return adminUserService.block(id);

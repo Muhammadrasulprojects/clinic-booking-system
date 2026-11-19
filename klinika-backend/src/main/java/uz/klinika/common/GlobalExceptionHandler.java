@@ -17,7 +17,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import uz.klinika.storage.StorageException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -87,6 +91,23 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> integrity(DataIntegrityViolationException ex, HttpServletRequest req) {
         log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
         return build(HttpStatus.CONFLICT, "Ma'lumot bazadagi cheklovga zid keladi", req);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> tooLarge(MaxUploadSizeExceededException ex, HttpServletRequest req) {
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, "Fayl hajmi 10 MB dan oshmasin", req);
+    }
+
+    @ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
+    public ResponseEntity<ApiError> badUpload(Exception ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "Fayl yuborilmagan yoki so'rov noto'g'ri", req);
+    }
+
+    /** Fayl ombori (MinIO) ishlamayapti: bu foydalanuvchi xatosi emas, shuning uchun 503. */
+    @ExceptionHandler(StorageException.class)
+    public ResponseEntity<ApiError> storage(StorageException ex, HttpServletRequest req) {
+        log.error("Fayl ombori xatosi: {}", ex.getMessage(), ex.getCause());
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Fayl ombori vaqtincha ishlamayapti. Birozdan keyin urinib ko'ring", req);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

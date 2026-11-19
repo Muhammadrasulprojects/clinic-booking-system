@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,12 @@ public class ReviewController {
     public ReviewResponse create(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
                                  @Valid @RequestBody ReviewRequest req) {
         return reviewService.create(current.id(), id, req);
+    }
+
+    @DeleteMapping("/api/admin/reviews/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        reviewService.delete(id);
     }
 
     /** Ochiq: shifokor profilidagi izohlar. */

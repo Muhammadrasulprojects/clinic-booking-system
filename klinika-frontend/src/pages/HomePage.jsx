@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js'
 import { Link } from 'react-router-dom'
 import { specialtyApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
@@ -18,25 +19,24 @@ export default function HomePage() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <h1>Shifokor qabuliga navbatsiz yoziling</h1>
+            <h1>{t('Shifokor qabuliga navbatsiz yoziling')}</h1>
             <p className="lead">
-              BaxaMed klinikasida shifokorni tanlang, uning bo'sh vaqtlarini ko'ring va qabulni bir daqiqada band qiling.
-              Qo'ng'iroq qilish va kutish shart emas.
+              {t("BaxaMed klinikasida shifokorni tanlang, uning bo'sh vaqtlarini ko'ring va qabulni bir daqiqada band qiling. Qo'ng'iroq qilish va kutish shart emas.")}
             </p>
             <div className="actions">
               <Link to="/doctors" className="btn btn-primary btn-lg">
-                Shifokorni tanlash
+                {t('Shifokorni tanlash')}
               </Link>
               {!user && (
                 <Link to="/register" className="btn btn-ghost btn-lg">
-                  Ro'yxatdan o'tish
+                  {t("Ro'yxatdan o'tish")}
                 </Link>
               )}
             </div>
           </div>
 
-          <nav className="specialty-index" aria-label="Mutaxassisliklar">
-            <p className="specialty-index-title">Qaysi shifokor kerak?</p>
+          <nav className="specialty-index" aria-label={t('Mutaxassisliklar')}>
+            <p className="specialty-index-title">{t('Qaysi shifokor kerak?')}</p>
             <ul>
               {(specialties ?? []).map((s) => (
                 <li key={s.id}>
@@ -50,12 +50,12 @@ export default function HomePage() {
 
       <section className="section">
         <div className="container">
-          <h2>Qanday ishlaydi</h2>
+          <h2>{t('Qanday ishlaydi')}</h2>
           <ol className="steps">
             {STEPS.map((s) => (
               <li key={s.title}>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
+                <h3>{t(s.title)}</h3>
+                <p>{t(s.text)}</p>
               </li>
             ))}
           </ol>
@@ -65,26 +65,25 @@ export default function HomePage() {
       <section className="section section-tint">
         <div className="container contact-grid">
           <div>
-            <h2>Klinika haqida</h2>
+            <h2>{t('Klinika haqida')}</h2>
             <p className="measure">
-              BaxaMed klinikasi 2014-yildan beri kattalar va bolalarni qabul qiladi. Bir binoda terapevt, kardiolog,
-              stomatolog va boshqa mutaxassislar ishlaydi, tahlillar shu yerning o'zida topshiriladi.
+              {t("BaxaMed klinikasi 2014-yildan beri kattalar va bolalarni qabul qiladi. Bir binoda terapevt, kardiolog, stomatolog va boshqa mutaxassislar ishlaydi, tahlillar shu yerning o'zida topshiriladi.")}
             </p>
           </div>
           <dl className="contact-list">
             <div>
-              <dt>Manzil</dt>
-              <dd>Toshkent, Chilonzor tumani, Bunyodkor shoh ko'chasi, 12</dd>
+              <dt>{t('Manzil')}</dt>
+              <dd>{t("Toshkent, Chilonzor tumani, Bunyodkor shoh ko'chasi, 12")}</dd>
             </div>
             <div>
-              <dt>Telefon</dt>
+              <dt>{t('Telefon')}</dt>
               <dd>
                 <a href="tel:+998712000000">+998 71 200 00 00</a>
               </dd>
             </div>
             <div>
-              <dt>Ish vaqti</dt>
-              <dd>Dushanbadan shanbagacha, 08:00 dan 20:00 gacha</dd>
+              <dt>{t('Ish vaqti')}</dt>
+              <dd>{t('Dushanbadan shanbagacha, 08:00 dan 20:00 gacha')}</dd>
             </div>
           </dl>
         </div>

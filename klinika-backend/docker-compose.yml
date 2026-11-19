@@ -25,6 +25,17 @@ services:
       - "8025:8025"
       - "1025:1025"
 
+  redis:
+    image: redis:7-alpine
+    container_name: klinika-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build: .
     container_name: klinika-api
@@ -33,6 +44,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      redis:
+        condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://db:5432/klinika
       DB_USERNAME: klinika
@@ -41,9 +54,19 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
       SITE_URL: http://localhost:5173
+      REDIS_HOST: redis
+      # Fayllar (tahlil natijalari) konteynerdagi doimiy hajmda saqlanadi.
+      # MinIO'ga o'tish: STORAGE_TYPE=minio va MINIO_* o'zgaruvchilari (README).
+      STORAGE_TYPE: local
+      STORAGE_DIR: /app/files
+      # Telegram bot tokeni shu papkadagi .env faylidan olinadi (README'ga qarang)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TZ: Asia/Tashkent
     ports:
       - "8080:8080"
+    volumes:
+      - klinika-files:/app/files
 
 volumes:
   klinika-data:
+  klinika-files:

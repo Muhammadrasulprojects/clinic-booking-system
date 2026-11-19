@@ -9,7 +9,7 @@ RUN mvn -q package -DskipTests
 # 2-bosqich: faqat tayyor jar bilan yengil image
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-RUN addgroup -S app && adduser -S app -G app
+RUN addgroup -S app && adduser -S app -G app && mkdir -p /app/files && chown app:app /app/files
 USER app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080

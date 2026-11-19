@@ -83,19 +83,6 @@ public class AppointmentController {
         return appointmentService.markNoShow(current.id(), id);
     }
 
-    @PatchMapping("/api/doctor/appointments/{id}/note")
-    public AppointmentResponse note(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
-                                    @Valid @RequestBody DoctorNoteRequest req) {
-        return appointmentService.saveNote(current.id(), id, req);
-    }
-
-    /** Bemorning klinikadagi o'tkazilgan qabullari va shifokor izohlari. */
-    @GetMapping("/api/doctor/patients/{patientId}/history")
-    public List<AppointmentResponse> patientHistory(@AuthenticationPrincipal CurrentUser current,
-                                                    @PathVariable Long patientId) {
-        return appointmentService.patientHistory(current.id(), patientId);
-    }
-
     // ---------- Admin ----------
 
     /** Masalan: /api/admin/appointments?date=2026-11-12&doctorId=1&status=PENDING&page=0 */

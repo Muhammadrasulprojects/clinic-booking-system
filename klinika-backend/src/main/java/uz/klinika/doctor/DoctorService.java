@@ -7,7 +7,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.appointment.AppointmentRepository;
+import uz.klinika.audit.AuditAction;
+import uz.klinika.audit.AuditService;
 import uz.klinika.auth.AuthService;
+import uz.klinika.cache.DoctorListCache;
 import uz.klinika.catalog.MedicalService;
 import uz.klinika.catalog.MedicalServiceRepository;
 import uz.klinika.common.ConflictException;
@@ -16,6 +19,7 @@ import uz.klinika.common.PageRequests;
 import uz.klinika.common.PageResponse;
 import uz.klinika.review.RatingSummary;
 import uz.klinika.review.ReviewService;
+import uz.klinika.room.RoomService;
 import uz.klinika.schedule.ScheduleService;
 import uz.klinika.specialty.SpecialtyService;
 import uz.klinika.timeoff.TimeOffService;
@@ -37,14 +41,26 @@ public class DoctorService {
     private final ScheduleService scheduleService;
     private final TimeOffService timeOffService;
     private final ReviewService reviewService;
+    private final RoomService roomService;
     private final MedicalServiceRepository medicalServiceRepository;
     private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final DoctorListCache doctorListCache;
+    private final AuditService auditService;
     private final Clock clock;
 
     /** Ochiq ro'yxat: faqat faol shifokorlar. Admin uchun onlyActive=false. */
     @Transactional(readOnly = true)
     public PageResponse<DoctorResponse> search(Long specialtyId, String q, boolean onlyActive, int page, int size) {
+        // Faqat ochiq ro'yxat keshlanadi va faqat qidiruv matnisiz: har bir qidiruv so'zini keshlash
+        // xotirani to'ldiradi, foydasi esa kam. Admin doim yangi ma'lumotni ko'rishi kerak.
+        if (onlyActive && (q == null || q.isBlank())) {
+            return doctorListCache.get(specialtyId, page, size, () -> load(specialtyId, null, true, page, size));
+        }
+        return load(specialtyId, q, onlyActive, page, size);
+    }
+
+    private PageResponse<DoctorResponse> load(Long specialtyId, String q, boolean onlyActive, int page, int size) {
         Specification<Doctor> spec = Specification.allOf(
                 DoctorSpecs.activeOnly(onlyActive),
                 DoctorSpecs.hasSpecialty(specialtyId),
@@ -83,10 +99,12 @@ public class DoctorService {
         doctor.setExperienceYears(req.experienceYears());
         doctor.setPhotoUrl(req.photoUrl());
         doctor.setSlotMinutes(req.slotMinutes());
-        doctor.setRoom(blankToNull(req.room()));
+        doctor.setRoom(req.roomId() == null ? null : roomService.get(req.roomId()));
         doctorRepository.save(doctor);
         medicalServiceRepository.save(
                 new MedicalService(doctor, "Konsultatsiya", req.slotMinutes(), req.consultationPrice()));
+        doctorListCache.evict();
+        auditService.log(AuditAction.DOCTOR_CREATED, "doctor", doctor.getId(), user.getFullName());
         return DoctorResponse.from(doctor);
     }
 
@@ -100,7 +118,9 @@ public class DoctorService {
         doctor.setExperienceYears(req.experienceYears());
         doctor.setPhotoUrl(req.photoUrl());
         doctor.setSlotMinutes(req.slotMinutes());
-        doctor.setRoom(blankToNull(req.room()));
+        doctor.setRoom(req.roomId() == null ? null : roomService.get(req.roomId()));
+        doctorListCache.evict();
+        auditService.log(AuditAction.DOCTOR_UPDATED, "doctor", doctor.getId(), doctor.getUser().getFullName());
         return DoctorResponse.from(doctor);
     }
 
@@ -113,11 +133,12 @@ public class DoctorService {
         Doctor doctor = getAny(id);
         doctor.setActive(false);
         doctor.getUser().setEnabled(false);
-        appointmentRepository.cancelFutureForDoctor(doctor.getId(), LocalDateTime.now(clock));
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        String name = doctor.getUser().getFullName();
+        Long doctorId = doctor.getId();
+        // Quyidagi so'rov persistence context'ni tozalaydi, shuning uchun kerakli qiymatlar oldin olinadi
+        appointmentRepository.cancelFutureForDoctor(doctorId, LocalDateTime.now(clock));
+        doctorListCache.evict();
+        auditService.log(AuditAction.DOCTOR_DEACTIVATED, "doctor", doctorId, name);
     }
 
     public Doctor getActive(Long id) {

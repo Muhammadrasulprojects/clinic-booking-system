@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js'
 import { useState } from 'react'
 import Modal from './Modal.jsx'
 import Alert from './Alert.jsx'
@@ -26,10 +27,10 @@ export default function ConfirmDialog({ title, children, confirmText, danger, on
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
-            Ortga
+            {t('Ortga')}
           </button>
           <button type="button" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={handle} disabled={busy}>
-            {busy ? 'Bajarilmoqda' : confirmText}
+            {busy ? t('Bajarilmoqda') : confirmText}
           </button>
         </>
       }

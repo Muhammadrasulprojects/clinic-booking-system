@@ -9,8 +9,8 @@ import { formatRange, toISODate } from '../../utils/format.js'
 const emptyForm = () => ({ startDate: '', endDate: '', reason: '' })
 
 /** Ta'til, kasallik yoki boshqa sabab bilan ishlamaydigan kunlarni bloklash. */
-export default function TimeOffSection() {
-  const { data, error, reload } = useLoad(() => doctorPanelApi.timeOff(), [])
+export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false }) {
+  const { data, error, reload } = useLoad(() => api.timeOff(), [])
   const [form, setForm] = useState(emptyForm)
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -26,7 +26,7 @@ export default function TimeOffSection() {
   }
 
   const send = async (cancelExisting) => {
-    await doctorPanelApi.addTimeOff({ ...form, reason: form.reason || null, cancelExisting })
+    await api.addTimeOff({ ...form, reason: form.reason || null, cancelExisting })
     setForm(emptyForm())
     setMessage({ tone: 'success', text: `${formatRange(form.startDate, form.endDate)} bloklandi` })
     reload()
@@ -50,7 +50,7 @@ export default function TimeOffSection() {
   const remove = async (id) => {
     setMessage(null)
     try {
-      await doctorPanelApi.removeTimeOff(id)
+      await api.removeTimeOff(id)
       reload()
     } catch (err) {
       setMessage({ tone: 'error', text: err.message })
@@ -61,7 +61,7 @@ export default function TimeOffSection() {
     <section className="panel timeoff">
       <h2 className="h3">Ta'til va dam olish kunlari</h2>
       <p className="muted small">
-        Bu kunlarda bemorlar sizga yozila olmaydi. Haftalik jadval o'zgarmaydi.
+        Bu kunlarda bemorlar {forAdmin ? 'shifokorga' : 'sizga'} yozila olmaydi. Haftalik jadval o'zgarmaydi.
       </p>
 
       <form className="timeoff-form" onSubmit={submit}>

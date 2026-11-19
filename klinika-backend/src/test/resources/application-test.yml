@@ -3,3 +3,8 @@ app:
     demo-data: false
   mail:
     enabled: false
+  redis:
+    enabled: false
+  storage:
+    type: local
+    local-dir: ${java.io.tmpdir}/baxamed-test-files

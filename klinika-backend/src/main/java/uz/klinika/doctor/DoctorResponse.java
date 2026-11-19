@@ -18,7 +18,8 @@ public record DoctorResponse(
         int experienceYears,
         String photoUrl,
         int slotMinutes,                      // jadval qadami: qabullar shu oraliqda boshlanadi
-        String room,
+        Long roomId,
+        String room,                          // xona nomi, masalan "204"
         boolean active,
         Double averageRating,                 // baho bo'lmasa null
         Long reviewCount,
@@ -27,8 +28,8 @@ public record DoctorResponse(
 ) {
     public DoctorResponse withRating(RatingSummary r) {
         if (r == null) return this;
-        return new DoctorResponse(id, fullName, phone, specialty, bio, experienceYears, photoUrl, slotMinutes, room,
-                active, r.average(), r.count(), workingHours, timeOff);
+        return new DoctorResponse(id, fullName, phone, specialty, bio, experienceYears, photoUrl, slotMinutes, roomId,
+                room, active, r.average(), r.count(), workingHours, timeOff);
     }
 
     public static DoctorResponse from(Doctor d) {
@@ -45,7 +46,8 @@ public record DoctorResponse(
                 d.getExperienceYears(),
                 d.getPhotoUrl(),
                 d.getSlotMinutes(),
-                d.getRoom(),
+                d.getRoom() == null ? null : d.getRoom().getId(),
+                d.getRoom() == null ? null : d.getRoom().getName(),
                 d.isActive(),
                 null,
                 null,

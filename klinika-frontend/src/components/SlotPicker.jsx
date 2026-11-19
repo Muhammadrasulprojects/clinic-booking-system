@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { doctorApi } from '../api/endpoints.js'
+import { appointmentApi, doctorApi } from '../api/endpoints.js'
+import { t } from '../i18n/index.js'
+import Alert from './Alert.jsx'
 import { useLoad } from '../hooks/useLoad.js'
 import Loading from './Loading.jsx'
 import { addDays, dayKey, formatLongDate, formatTime, isInRanges, toISODate, weekdayShort } from '../utils/format.js'
@@ -10,8 +12,9 @@ const DAYS_SHOWN = 14
  * Kun va bo'sh vaqtni tanlash. Qabulga yozilishda ham, qabulni ko'chirishda ham ishlatiladi.
  * doctor: profil javobi (workingHours va timeOff bilan). serviceId: bo'sh vaqtlar shu xizmat davomiyligiga qarab
  * hisoblanadi. refreshKey o'zgarsa, slotlar qayta yuklanadi.
+ * waitlist: band kunda "vaqt bo'shasa xabar bering" tugmasini ko'rsatish (faqat kirgan bemor uchun).
  */
-export default function SlotPicker({ doctor, serviceId, selected, onSelect, refreshKey = 0 }) {
+export default function SlotPicker({ doctor, serviceId, selected, onSelect, refreshKey = 0, waitlist = false }) {
   const workingDays = useMemo(() => new Set(doctor.workingHours.map((w) => w.dayOfWeek)), [doctor])
 
   const days = useMemo(() => {
@@ -33,15 +36,31 @@ export default function SlotPicker({ doctor, serviceId, selected, onSelect, refr
   // Xizmat almashsa ham: boshqa davomiylikda o'sha vaqt sig'masligi mumkin
   useEffect(() => onSelect(null), [date, serviceId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Kutish ro'yxati: { [sana]: 'joined' | xato matni }
+  const [waiting, setWaiting] = useState({})
+  const [joining, setJoining] = useState(false)
+  const joinWaitlist = async () => {
+    setJoining(true)
+    try {
+      await appointmentApi.joinWaitlist(doctor.id, date)
+      setWaiting((w) => ({ ...w, [date]: 'joined' }))
+    } catch (err) {
+      // 409: bu kunga allaqachon yozilgan, bu ham "yozilgan" holat
+      setWaiting((w) => ({ ...w, [date]: err.status === 409 ? 'joined' : err.message }))
+    } finally {
+      setJoining(false)
+    }
+  }
+
   const hour = (s) => Number(formatTime(s.startAt).slice(0, 2))
   const groups = [
-    ['Ertalab', (slots ?? []).filter((s) => hour(s) < 12)],
-    ['Tushdan keyin', (slots ?? []).filter((s) => hour(s) >= 12)],
+    [t('Ertalab'), (slots ?? []).filter((s) => hour(s) < 12)],
+    [t('Tushdan keyin'), (slots ?? []).filter((s) => hour(s) >= 12)],
   ]
 
   return (
     <div className="slot-picker">
-      <div className="date-strip" role="listbox" aria-label="Kunni tanlang">
+      <div className="date-strip" role="listbox" aria-label={t('Kunni tanlang')}>
         {days.map((d) => {
           const iso = toISODate(d)
           return (
@@ -52,7 +71,7 @@ export default function SlotPicker({ doctor, serviceId, selected, onSelect, refr
               aria-selected={date === iso}
               className={`date-chip${date === iso ? ' is-selected' : ''}`}
               disabled={!isOpen(d)}
-              title={isInRanges(iso, doctor.timeOff) ? "Shifokor bu kuni ishlamaydi" : undefined}
+              title={isInRanges(iso, doctor.timeOff) ? t("Shifokor bu kuni ishlamaydi") : undefined}
               onClick={() => setDate(iso)}
             >
               <span className="date-chip-wd">{weekdayShort(d)}</span>
@@ -65,11 +84,25 @@ export default function SlotPicker({ doctor, serviceId, selected, onSelect, refr
       {date && <p className="booking-date">{formatLongDate(date)}</p>}
 
       {!date ? (
-        <p className="muted">Yaqin ikki haftada shifokorning ish kunlari yo'q.</p>
+        <p className="muted">{t("Yaqin ikki haftada shifokorning ish kunlari yo'q.")}</p>
       ) : loading && !slots ? (
-        <Loading text="Bo'sh vaqtlar yuklanmoqda" />
+        <Loading text={t("Bo'sh vaqtlar yuklanmoqda")} />
       ) : slots.length === 0 ? (
-        <p className="muted">Bu kunda bo'sh vaqt qolmagan. Boshqa kunni tanlang.</p>
+        <div className="no-slots">
+          <p className="muted">{t("Bu kunda bo'sh vaqt qolmagan. Boshqa kunni tanlang.")}</p>
+          {waitlist && (waiting[date] === 'joined' ? (
+            <Alert tone="success">
+              {t("Siz kutish ro'yxatidasiz. Shu kunda vaqt bo'shasa, email va Telegram orqali xabar beramiz.")}
+            </Alert>
+          ) : (
+            <>
+              <Alert>{waiting[date]}</Alert>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={joining} onClick={joinWaitlist}>
+                {joining ? t('Yozilmoqda') : t("Vaqt bo'shasa, xabar bering")}
+              </button>
+            </>
+          ))}
+        </div>
       ) : (
         <div className={loading ? 'is-refreshing' : ''}>
           {groups.map(([label, list]) =>

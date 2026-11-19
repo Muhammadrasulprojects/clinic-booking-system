@@ -3,6 +3,7 @@ package uz.klinika.specialty;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uz.klinika.cache.DoctorListCache;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.doctor.DoctorRepository;
@@ -15,6 +16,7 @@ public class SpecialtyService {
 
     private final SpecialtyRepository specialtyRepository;
     private final DoctorRepository doctorRepository;
+    private final DoctorListCache doctorListCache;
 
     @Transactional(readOnly = true)
     public List<SpecialtyResponse> findAll() {
@@ -40,6 +42,7 @@ public class SpecialtyService {
                     throw new ConflictException("Bunday mutaxassislik allaqachon bor");
                 });
         specialty.setName(name);
+        doctorListCache.evict(); // shifokorlar ro'yxatida shu nom ko'rinadi
         return SpecialtyResponse.from(specialty);
     }
 

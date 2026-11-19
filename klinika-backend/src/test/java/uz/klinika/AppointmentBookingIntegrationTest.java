@@ -17,7 +17,18 @@ import uz.klinika.appointment.BookAppointmentRequest;
 import uz.klinika.appointment.RescheduleRequest;
 import uz.klinika.catalog.MedicalService;
 import uz.klinika.catalog.MedicalServiceRepository;
+import uz.klinika.common.NotFoundException;
 import uz.klinika.queue.QueueService;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import uz.klinika.family.FamilyMemberRequest;
+import uz.klinika.family.FamilyService;
+import uz.klinika.family.Relation;
+import uz.klinika.lab.LabResultService;
+import uz.klinika.record.RecordRequest;
+import uz.klinika.waitlist.WaitlistRequest;
+import uz.klinika.waitlist.WaitlistService;
+import uz.klinika.record.RecordService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
 import uz.klinika.doctor.Doctor;
@@ -75,6 +86,11 @@ class AppointmentBookingIntegrationTest {
     @Autowired StatsService statsService;
     @Autowired MedicalServiceRepository medicalServiceRepository;
     @Autowired QueueService queueService;
+    @Autowired RecordService recordService;
+    @Autowired FamilyService familyService;
+    @Autowired WaitlistService waitlistService;
+    @Autowired LabResultService labResultService;
+    @Autowired JdbcTemplate jdbcTemplate;
     @Autowired Clock clock;
 
     Doctor doctor;
@@ -101,9 +117,9 @@ class AppointmentBookingIntegrationTest {
         Long p1 = patient();
         Long p2 = patient();
 
-        appointmentService.book(p1, new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10));
+        appointmentService.book(p1, new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10));
 
-        assertThatThrownBy(() -> appointmentService.book(p2, new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10)))
+        assertThatThrownBy(() -> appointmentService.book(p2, new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10)))
                 .isInstanceOf(ConflictException.class);
     }
 
@@ -121,7 +137,7 @@ class AppointmentBookingIntegrationTest {
             Callable<Boolean> task = () -> {
                 startSignal.await(); // barcha oqimlar bir vaqtda boshlaydi
                 try {
-                    appointmentService.book(patientId, new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10.plusHours(1)));
+                    appointmentService.book(patientId, new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10.plusHours(1)));
                     return true;
                 } catch (ConflictException e) {
                     return false;
@@ -144,45 +160,45 @@ class AppointmentBookingIntegrationTest {
     @Test
     void cannotBookInThePast() {
         LocalDateTime yesterday = LocalDate.now(clock).minusDays(1).atTime(10, 0);
-        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, yesterday)))
+        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, null, yesterday)))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void cannotBookOutsideWorkingHours() {
         LocalDateTime night = tomorrowAt10.withHour(20);
-        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, night)))
+        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, null, night)))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void cannotBookMisalignedSlot() {
         LocalDateTime misaligned = tomorrowAt10.plusMinutes(10); // 10:10, slotlar 30 daqiqalik
-        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, misaligned)))
+        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, null, misaligned)))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void cannotBookDuringTimeOff() {
         timeOffRepository.save(new TimeOff(doctor, tomorrowAt10.toLocalDate(), tomorrowAt10.toLocalDate(), "Ta'til"));
-        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10)))
+        assertThatThrownBy(() -> appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10)))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void rescheduleMovesAppointmentAndFreesOldSlot() {
         Long p1 = patient();
-        var booked = appointmentService.book(p1, new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10));
+        var booked = appointmentService.book(p1, new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10));
         appointmentService.reschedule(p1, booked.id(), new RescheduleRequest(tomorrowAt10.plusHours(2)));
 
         // Eski vaqt bo'shadi: boshqa bemor yozila oladi
-        appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10));
+        appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10));
     }
 
     @Test
     void reviewOnlyOnceAndOnlyForCompletedAppointment() {
         Long p1 = patient();
-        var pending = appointmentService.book(p1, new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10));
+        var pending = appointmentService.book(p1, new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10));
         assertThatThrownBy(() -> reviewService.create(p1, pending.id(), new ReviewRequest(5, "Zo'r")))
                 .isInstanceOf(BadRequestException.class);
 
@@ -200,7 +216,7 @@ class AppointmentBookingIntegrationTest {
 
     @Test
     void statsCountsAppointmentsByStatus() {
-        appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10.plusHours(4)));
+        appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10.plusHours(4)));
         var stats = statsService.compute(LocalDate.now(clock), LocalDate.now(clock).plusDays(1));
         assertThat(stats.totalAppointments()).isGreaterThanOrEqualTo(1);
         assertThat(stats.daily()).hasSize(2);
@@ -213,20 +229,147 @@ class AppointmentBookingIntegrationTest {
                 new MedicalService(doctor, "UZI", 60, java.math.BigDecimal.valueOf(250_000)));
         LocalDateTime at14 = tomorrowAt10.withHour(14);
 
-        var booked = appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), uzi.getId(), at14));
+        var booked = appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), uzi.getId(), null, at14));
         assertThat(booked.endAt()).isEqualTo(at14.plusMinutes(60));
         assertThat(booked.price()).isEqualByComparingTo("250000");
 
         assertThatThrownBy(() -> appointmentService.book(patient(),
-                new BookAppointmentRequest(doctor.getId(), null, at14.plusMinutes(30))))
+                new BookAppointmentRequest(doctor.getId(), null, null, at14.plusMinutes(30))))
                 .isInstanceOf(ConflictException.class);
     }
 
     @Test
     void checkInOnlyForTodaysAppointments() {
         var tomorrow = appointmentService.book(patient(),
-                new BookAppointmentRequest(doctor.getId(), null, tomorrowAt10.withHour(16)));
+                new BookAppointmentRequest(doctor.getId(), null, null, tomorrowAt10.withHour(16)));
         assertThatThrownBy(() -> queueService.checkIn(tomorrow.id())).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void medicalRecordWithPrescriptionProducesPdf() {
+        Long p1 = patient();
+        LocalDateTime past = LocalDate.now(clock).minusDays(1).atTime(10, 0);
+        Appointment done = new Appointment(userRepository.findById(p1).orElseThrow(), doctor, past, past.plusMinutes(30));
+        done.setStatus(AppointmentStatus.COMPLETED);
+        appointmentRepository.save(done);
+        Long doctorUserId = doctor.getUser().getId();
+
+        var saved = recordService.save(doctorUserId, done.getId(), new RecordRequest(
+                "Bosh og'rig'i", "Birlamchi arterial gipertenziya", "I10", "Tuzni kamaytirish",
+                List.of(new RecordRequest.Item("Amlodipin", "5 mg", "kuniga 1 mahal", "30 kun", null)), null));
+        assertThat(saved.items()).hasSize(1);
+
+        // Qayta saqlash yozuvni yangilaydi, retsept qatorlari to'liq almashtiriladi
+        var updated = recordService.save(doctorUserId, done.getId(), new RecordRequest(
+                null, "Birlamchi arterial gipertenziya", "I10", null, List.of(), null));
+        assertThat(updated.id()).isEqualTo(saved.id());
+        assertThat(updated.items()).isEmpty();
+
+        byte[] pdf = recordService.pdfForPatient(p1, done.getId());
+        assertThat(new String(pdf, 0, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+
+        // Boshqa bemor bu hujjatni ola olmaydi
+        Long stranger = patient();
+        assertThatThrownBy(() -> recordService.pdfForPatient(stranger, done.getId()))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void lockedRecordNeedsReasonAndKeepsOldVersion() {
+        Long p1 = patient();
+        LocalDateTime past = LocalDate.now(clock).minusDays(3).atTime(10, 0);
+        Appointment done = new Appointment(userRepository.findById(p1).orElseThrow(), doctor, past, past.plusMinutes(30));
+        done.setStatus(AppointmentStatus.COMPLETED);
+        appointmentRepository.save(done);
+        Long doctorUserId = doctor.getUser().getId();
+
+        var saved = recordService.save(doctorUserId, done.getId(),
+                new RecordRequest(null, "O'tkir bronxit", "J20", null, List.of(), null));
+        assertThat(saved.locked()).isFalse();
+
+        // Yozuv 2 kun oldin yaratilgandek qilamiz: erkin tahrir muddati (24 soat) o'tgan
+        jdbcTemplate.update("update medical_records set created_at = created_at - interval '2 days' where id = ?", saved.id());
+
+        var changed = new RecordRequest(null, "Pnevmoniya", "J18", null, List.of(), null);
+        assertThatThrownBy(() -> recordService.save(doctorUserId, done.getId(), changed))
+                .isInstanceOf(BadRequestException.class);
+
+        var amended = recordService.save(doctorUserId, done.getId(),
+                new RecordRequest(null, "Pnevmoniya", "J18", null, List.of(), "Rentgen natijasi bo'yicha aniqlashtirildi"));
+        assertThat(amended.locked()).isTrue();
+        assertThat(amended.amendments()).hasSize(1);
+
+        var revisions = recordService.revisions(doctorUserId, done.getId());
+        assertThat(revisions).hasSize(1);
+        assertThat(revisions.get(0).before().path("diagnosis").asText()).isEqualTo("O'tkir bronxit");
+    }
+
+    @Test
+    void familyMemberBookingUsesMemberNameAndIsOwnerScoped() {
+        Long parent = patient();
+        var child = familyService.create(parent, new FamilyMemberRequest(
+                "Test Bola", LocalDate.now(clock).minusYears(6), Relation.CHILD));
+
+        var booked = appointmentService.book(parent,
+                new BookAppointmentRequest(doctor.getId(), null, child.id(), tomorrowAt10.withHour(11)));
+        assertThat(booked.patientName()).isEqualTo("Test Bola");
+        assertThat(booked.familyMemberId()).isEqualTo(child.id());
+
+        // Boshqa akkaunt birovning oila a'zosi nomidan yozila olmaydi
+        Long stranger = patient();
+        assertThatThrownBy(() -> appointmentService.book(stranger,
+                new BookAppointmentRequest(doctor.getId(), null, child.id(), tomorrowAt10.withHour(12))))
+                .isInstanceOf(NotFoundException.class);
+
+        // Qabuli bor a'zo o'chirilmaydi
+        assertThatThrownBy(() -> familyService.delete(parent, child.id())).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void waitlistOnlyForFullyBookedDay() {
+        Long p1 = patient();
+        LocalDate day = tomorrowAt10.toLocalDate();
+        // Bo'sh vaqt bor kunga kutishga yozilib bo'lmaydi
+        assertThatThrownBy(() -> waitlistService.join(p1, new WaitlistRequest(doctor.getId(), day)))
+                .isInstanceOf(BadRequestException.class);
+
+        // Kunni to'liq band qilamiz: 09:00-18:00 bitta uzun qabul
+        Appointment full = new Appointment(userRepository.findById(patient()).orElseThrow(), doctor,
+                day.atTime(9, 0), day.atTime(18, 0));
+        appointmentRepository.save(full);
+
+        var entry = waitlistService.join(p1, new WaitlistRequest(doctor.getId(), day));
+        assertThat(waitlistService.mine(p1)).hasSize(1);
+        assertThatThrownBy(() -> waitlistService.join(p1, new WaitlistRequest(doctor.getId(), day)))
+                .isInstanceOf(ConflictException.class);
+
+        waitlistService.leave(p1, entry.id());
+        assertThat(waitlistService.mine(p1)).isEmpty();
+    }
+
+    @Test
+    void labResultUploadChecksFileTypeAndOwnership() {
+        Long p1 = patient();
+        Appointment a = appointmentRepository.save(new Appointment(
+                userRepository.findById(p1).orElseThrow(), doctor, tomorrowAt10.withHour(15), tomorrowAt10.withHour(15).plusMinutes(30)));
+        Long doctorUserId = doctor.getUser().getId();
+
+        byte[] png = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
+        var uploaded = labResultService.uploadByDoctor(doctorUserId, a.getId(), "Umumiy qon tahlili",
+                new MockMultipartFile("file", "qon.png", "image/png", png));
+        assertThat(uploaded.contentType()).isEqualTo("image/png");
+
+        // Kengaytmasi .pdf, lekin ichi boshqa narsa: rad etiladi
+        assertThatThrownBy(() -> labResultService.uploadByDoctor(doctorUserId, a.getId(), "Soxta",
+                new MockMultipartFile("file", "virus.pdf", "application/pdf", "MZ-not-a-pdf".getBytes())))
+                .isInstanceOf(BadRequestException.class);
+
+        assertThat(labResultService.mine(p1)).hasSize(1);
+        assertThat(labResultService.downloadMine(p1, uploaded.id()).data()).isEqualTo(png);
+
+        Long stranger = patient();
+        assertThatThrownBy(() -> labResultService.downloadMine(stranger, uploaded.id()))
+                .isInstanceOf(NotFoundException.class);
     }
 
     private Long patient() {

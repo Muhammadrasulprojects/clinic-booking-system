@@ -15,6 +15,6 @@ public record UpdateDoctorRequest(
         @Min(0) @Max(70) int experienceYears,
         @Size(max = 500) String photoUrl,
         @NotNull @Min(10) @Max(240) Integer slotMinutes,
-        @Size(max = 20) String room
+        Long roomId
 ) {
 }

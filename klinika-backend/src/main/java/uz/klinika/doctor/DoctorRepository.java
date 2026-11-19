@@ -11,16 +11,18 @@ import java.util.Optional;
 
 public interface DoctorRepository extends JpaRepository<Doctor, Long>, JpaSpecificationExecutor<Doctor> {
 
-    /** user va specialty bitta so'rovda yuklanadi (N+1 muammosining oldini olish). */
+    /** user, specialty va room bitta so'rovda yuklanadi (N+1 muammosining oldini olish). */
     @Override
-    @EntityGraph(attributePaths = {"user", "specialty"})
+    @EntityGraph(attributePaths = {"user", "specialty", "room"})
     Page<Doctor> findAll(Specification<Doctor> spec, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"user", "specialty"})
+    @EntityGraph(attributePaths = {"user", "specialty", "room"})
     Optional<Doctor> findWithDetailsById(Long id);
 
-    @EntityGraph(attributePaths = {"user", "specialty"})
+    @EntityGraph(attributePaths = {"user", "specialty", "room"})
     Optional<Doctor> findByUserId(Long userId);
 
     boolean existsBySpecialtyId(Long specialtyId);
+
+    boolean existsByRoomId(Long roomId);
 }
