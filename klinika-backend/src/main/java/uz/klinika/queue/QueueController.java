@@ -11,6 +11,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import uz.klinika.appointment.AppointmentResponse;
 import uz.klinika.security.CurrentUser;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 public class QueueController {
@@ -26,7 +28,7 @@ public class QueueController {
 
     /** Ochiq: shifokorlar bo'yicha bugungi navbat va taxminiy kutish vaqti. */
     @GetMapping("/api/queue/waits")
-    public java.util.List<DoctorWait> waits() {
+    public List<DoctorWait> waits() {
         return queueService.waits();
     }
 

@@ -10,6 +10,7 @@ import Modal from '../../components/Modal.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import ServicesDialog from './ServicesDialog.jsx'
 import DoctorScheduleDialog from './DoctorScheduleDialog.jsx'
+import { t } from '../../i18n/index.js'
 
 export default function AdminDoctorsPage() {
   const [search, setSearch] = useState('')
@@ -19,10 +20,10 @@ export default function AdminDoctorsPage() {
   const [toDeactivate, setToDeactivate] = useState(null)
   const [servicesFor, setServicesFor] = useState(null)
   const [scheduleFor, setScheduleFor] = useState(null)
-  const { data: rooms } = useLoad(() => adminApi.rooms(), [])
+  const { data: rooms } = useLoad(() => adminApi.rooms(), [], 'admin:rooms')
   const [notice, setNotice] = useState(null)
-  const { data: specialties } = useLoad(() => specialtyApi.list(), [])
-  const { data, error, loading, reload } = useLoad(() => adminApi.doctors({ q, page, size: 20 }), [q, page])
+  const { data: specialties } = useLoad(() => specialtyApi.list(), [], 'specialties')
+  const { data, error, loading, reload } = useLoad(() => adminApi.doctors({ q, page, size: 20 }), [q, page], 'admin:doctors')
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -34,21 +35,21 @@ export default function AdminDoctorsPage() {
 
   const onSaved = (doctor, isNew) => {
     setEditing(null)
-    setNotice(isNew ? `${doctor.fullName} qo'shildi` : `${doctor.fullName} ma'lumotlari saqlandi`)
+    setNotice(isNew ? t("{0} qo'shildi", { 0: doctor.fullName }) : t("{0} ma'lumotlari saqlandi", { 0: doctor.fullName }))
     reload()
   }
 
   return (
     <div className="container page">
       <div className="page-head">
-        <h1>Shifokorlar</h1>
+        <h1>{t("Shifokorlar")}</h1>
         <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
-          Shifokor qo'shish
+          {t("Shifokor qo'shish")}
         </button>
       </div>
 
       <div className="filters">
-        <Field label="Ism bo'yicha qidirish" name="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Field label={t("Ism bo'yicha qidirish")} name="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       <Alert tone="success" onClose={() => setNotice(null)}>{notice}</Alert>
@@ -57,17 +58,17 @@ export default function AdminDoctorsPage() {
       {loading && !data ? (
         <Loading />
       ) : data?.content.length === 0 ? (
-        <EmptyState title="Shifokorlar topilmadi" />
+        <EmptyState title={t("Shifokorlar topilmadi")} />
       ) : (
         <div className={`table-wrap${loading ? ' is-refreshing' : ''}`}>
           <table className="table">
             <thead>
               <tr>
-                <th>Shifokor</th>
-                <th>Mutaxassislik</th>
-                <th>Xona</th>
-                <th>Holat</th>
-                <th><span className="visually-hidden">Amallar</span></th>
+                <th>{t("Shifokor")}</th>
+                <th>{t("Mutaxassislik")}</th>
+                <th>{t("Xona")}</th>
+                <th>{t("Holat")}</th>
+                <th><span className="visually-hidden">{t("Amallar")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -75,24 +76,24 @@ export default function AdminDoctorsPage() {
                 <tr key={d.id} className={d.active ? '' : 'is-off'}>
                   <td>
                     {d.fullName}
-                    <div className="muted small">{d.phone ?? 'Telefon yo\'q'}</div>
+                    <div className="muted small">{d.phone ?? t("Telefon yo'q")}</div>
                   </td>
-                  <td>{d.specialty.name}</td>
+                  <td>{t(d.specialty.name)}</td>
                   <td>{d.room ?? '—'}</td>
-                  <td>{d.active ? 'Faol' : 'Faolsizlantirilgan'}</td>
+                  <td>{d.active ? t("Faol") : t("Faolsizlantirilgan")}</td>
                   <td className="table-actions">
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setServicesFor(d)}>
-                      Xizmatlar
+                      {t("Xizmatlar")}
                     </button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setScheduleFor(d)}>
-                      Jadval
+                      {t("Jadval")}
                     </button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(d)}>
-                      Tahrirlash
+                      {t("Tahrirlash")}
                     </button>
                     {d.active && (
                       <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setToDeactivate(d)}>
-                        Faolsizlantirish
+                        {t("Faolsizlantirish")}
                       </button>
                     )}
                   </td>
@@ -119,18 +120,17 @@ export default function AdminDoctorsPage() {
 
       {toDeactivate && (
         <ConfirmDialog
-          title="Shifokorni faolsizlantirish"
-          confirmText="Faolsizlantirish"
+          title={t("Shifokorni faolsizlantirish")}
+          confirmText={t("Faolsizlantirish")}
           danger
           onClose={() => setToDeactivate(null)}
           onConfirm={async () => {
             await adminApi.deactivateDoctor(toDeactivate.id)
-            setNotice(`${toDeactivate.fullName} faolsizlantirildi`)
+            setNotice(t("{0} faolsizlantirildi", { 0: toDeactivate.fullName }))
             reload()
           }}
         >
-          {toDeactivate.fullName} saytdagi ro'yxatdan olib tashlanadi va tizimga kira olmaydi. Uning kelgusi barcha
-          qabullari bekor qilinadi. O'tgan qabullar tarixi saqlanib qoladi.
+          {t("{0} saytdagi ro'yxatdan olib tashlanadi va tizimga kira olmaydi. Uning kelgusi barcha qabullari bekor qilinadi. O'tgan qabullar tarixi saqlanib qoladi.", { 0: toDeactivate.fullName })}
         </ConfirmDialog>
       )}
     </div>
@@ -192,15 +192,15 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
 
   return (
     <Modal
-      title={isNew ? "Yangi shifokor qo'shish" : 'Shifokorni tahrirlash'}
+      title={isNew ? t("Yangi shifokor qo'shish") : t("Shifokorni tahrirlash")}
       onClose={onClose}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Ortga
+            {t("Ortga")}
           </button>
           <button type="submit" form="doctor-form" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Saqlanmoqda' : isNew ? "Shifokorni qo'shish" : 'Saqlash'}
+            {busy ? t("Saqlanmoqda") : isNew ? t("Shifokorni qo'shish") : t("Saqlash")}
           </button>
         </>
       }
@@ -209,28 +209,28 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
         <Alert>{error}</Alert>
         {isNew && (
           <>
-            <Field label="Email (login)" name="email" type="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
-            <Field label="Boshlang'ich parol" name="password" type="text" value={form.password} onChange={onChange}
-              error={fieldErrors.password} hint="Kamida 8 ta belgi. Shifokorga yetkazing." />
+            <Field label={t("Email (login)")} name="email" type="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
+            <Field label={t("Boshlang'ich parol")} name="password" type="text" value={form.password} onChange={onChange}
+              error={fieldErrors.password} hint={t("Kamida 8 ta belgi. Shifokorga yetkazing.")} />
           </>
         )}
-        <Field label="Ism va familiya" name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
-        <Field label="Telefon" name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />
-        <Field label="Mutaxassislik" name="specialtyId" as="select" value={form.specialtyId} onChange={onChange} error={fieldErrors.specialtyId}>
+        <Field label={t("Ism va familiya")} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
+        <Field label={t("Telefon")} name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />
+        <Field label={t("Mutaxassislik")} name="specialtyId" as="select" value={form.specialtyId} onChange={onChange} error={fieldErrors.specialtyId}>
           {specialties.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name}
+              {t(s.name)}
             </option>
           ))}
         </Field>
-        <Field label="Tajriba (yil)" name="experienceYears" type="number" min={0} max={70} value={form.experienceYears}
+        <Field label={t("Tajriba (yil)")} name="experienceYears" type="number" min={0} max={70} value={form.experienceYears}
           onChange={onChange} error={fieldErrors.experienceYears} />
-        <Field label="Jadval qadami (daqiqa)" name="slotMinutes" type="number" min={10} max={240} step={5}
+        <Field label={t("Jadval qadami (daqiqa)")} name="slotMinutes" type="number" min={10} max={240} step={5}
           value={form.slotMinutes} onChange={onChange} error={fieldErrors.slotMinutes}
-          hint="Qabullar shu oraliqda boshlanadi: 09:00, 09:30 va hokazo" />
-        <Field label="Xona" name="roomId" as="select" value={form.roomId} onChange={onChange} error={fieldErrors.roomId}
-          hint="Yangi xona &quot;Sozlamalar&quot; sahifasida qo'shiladi">
-          <option value="">Biriktirilmagan</option>
+          hint={t("Qabullar shu oraliqda boshlanadi: 09:00, 09:30 va hokazo")} />
+        <Field label={t("Xona")} name="roomId" as="select" value={form.roomId} onChange={onChange} error={fieldErrors.roomId}
+          hint={t("Yangi xona \"Sozlamalar\" sahifasida qo'shiladi")}>
+          <option value="">{t("Biriktirilmagan")}</option>
           {rooms.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}{r.description ? ` (${r.description})` : ''}
@@ -238,13 +238,13 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
           ))}
         </Field>
         {isNew && (
-          <Field label="Konsultatsiya narxi (so'm)" name="consultationPrice" type="number" min={0} step={1000}
+          <Field label={t("Konsultatsiya narxi (so'm)")} name="consultationPrice" type="number" min={0} step={1000}
             value={form.consultationPrice} onChange={onChange} error={fieldErrors.consultationPrice}
-            hint="Boshqa xizmatlarni keyin &quot;Xizmatlar&quot; tugmasi orqali qo'shasiz" />
+            hint={t("Boshqa xizmatlarni keyin \"Xizmatlar\" tugmasi orqali qo'shasiz")} />
         )}
-        <Field label="Rasm havolasi" name="photoUrl" type="url" placeholder="https://" value={form.photoUrl}
+        <Field label={t("Rasm havolasi")} name="photoUrl" type="url" placeholder="https://" value={form.photoUrl}
           onChange={onChange} error={fieldErrors.photoUrl} />
-        <Field label="Shifokor haqida" name="bio" as="textarea" value={form.bio} onChange={onChange}
+        <Field label={t("Shifokor haqida")} name="bio" as="textarea" value={form.bio} onChange={onChange}
           error={fieldErrors.bio} className="span-2" />
       </form>
     </Modal>

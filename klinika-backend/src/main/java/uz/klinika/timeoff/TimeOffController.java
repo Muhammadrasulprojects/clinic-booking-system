@@ -16,7 +16,7 @@ import uz.klinika.security.CurrentUser;
 
 import java.util.List;
 
-/** Shifokor o'zining ta'til va dam olish kunlarini boshqaradi. */
+/** Shifokor o'z ta'tillarini faqat ko'radi. Yangi ta'til: /api/doctor/requests orqali admin tasdiqlaydi. */
 @RestController
 @RequestMapping("/api/doctor/time-off")
 @RequiredArgsConstructor
@@ -27,17 +27,5 @@ public class TimeOffController {
     @GetMapping
     public List<TimeOffResponse> list(@AuthenticationPrincipal CurrentUser current) {
         return timeOffService.upcomingForDoctorUser(current.id());
-    }
-
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public TimeOffResponse create(@AuthenticationPrincipal CurrentUser current, @Valid @RequestBody TimeOffRequest req) {
-        return timeOffService.create(current.id(), req);
-    }
-
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
-        timeOffService.delete(current.id(), id);
     }
 }

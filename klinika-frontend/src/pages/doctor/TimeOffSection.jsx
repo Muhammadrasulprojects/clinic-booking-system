@@ -5,6 +5,7 @@ import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import { formatRange, toISODate } from '../../utils/format.js'
+import { t } from '../../i18n/index.js'
 
 const emptyForm = () => ({ startDate: '', endDate: '', reason: '' })
 
@@ -28,7 +29,7 @@ export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false 
   const send = async (cancelExisting) => {
     await api.addTimeOff({ ...form, reason: form.reason || null, cancelExisting })
     setForm(emptyForm())
-    setMessage({ tone: 'success', text: `${formatRange(form.startDate, form.endDate)} bloklandi` })
+    setMessage({ tone: 'success', text: t("{0} bloklandi", { 0: formatRange(form.startDate, form.endDate) }) })
     reload()
   }
 
@@ -40,7 +41,8 @@ export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false 
       await send(false)
     } catch (err) {
       // Shu kunlarga yozilgan bemorlar bor: shifokordan tasdiq so'raymiz
-      if (err.status === 409 && err.message.includes('qabul')) setConflict(err.message)
+      // 409: shu kunlarga qabullar bor (xabar tili har xil bo'lishi mumkin, shuning uchun faqat kodga qaraymiz)
+      if (err.status === 409) setConflict(err.message)
       else setMessage({ tone: 'error', text: err.message })
     } finally {
       setBusy(false)
@@ -59,17 +61,17 @@ export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false 
 
   return (
     <section className="panel timeoff">
-      <h2 className="h3">Ta'til va dam olish kunlari</h2>
+      <h2 className="h3">{t("Ta'til va dam olish kunlari")}</h2>
       <p className="muted small">
-        Bu kunlarda bemorlar {forAdmin ? 'shifokorga' : 'sizga'} yozila olmaydi. Haftalik jadval o'zgarmaydi.
+        {t("Bu kunlarda bemorlar {0} yozila olmaydi. Haftalik jadval o'zgarmaydi.", { 0: forAdmin ? 'shifokorga' : 'sizga' })}
       </p>
 
       <form className="timeoff-form" onSubmit={submit}>
-        <Field label="Boshlanish" name="startDate" type="date" min={today} value={form.startDate} onChange={onChange} required />
-        <Field label="Tugash" name="endDate" type="date" min={form.startDate || today} value={form.endDate} onChange={onChange} required />
-        <Field label="Sabab (ixtiyoriy)" name="reason" maxLength={200} placeholder="Masalan, ta'til" value={form.reason} onChange={onChange} />
+        <Field label={t("Boshlanish")} name="startDate" type="date" min={today} value={form.startDate} onChange={onChange} required />
+        <Field label={t("Tugash")} name="endDate" type="date" min={form.startDate || today} value={form.endDate} onChange={onChange} required />
+        <Field label={t("Sabab (ixtiyoriy)")} name="reason" maxLength={200} placeholder={t("Masalan, ta'til")} value={form.reason} onChange={onChange} />
         <button type="submit" className="btn btn-primary" disabled={busy || !form.startDate || !form.endDate}>
-          Bloklash
+          {t("Bloklash")}
         </button>
       </form>
 
@@ -85,7 +87,7 @@ export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false 
                 {t.reason && <span className="muted">, {t.reason}</span>}
               </span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(t.id)}>
-                Olib tashlash
+                {t("Olib tashlash")}
               </button>
             </li>
           ))}
@@ -94,13 +96,13 @@ export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false 
 
       {conflict && (
         <ConfirmDialog
-          title="Bu kunlarda qabullar bor"
-          confirmText="Saqlash va qabullarni bekor qilish"
+          title={t("Bu kunlarda qabullar bor")}
+          confirmText={t("Saqlash va qabullarni bekor qilish")}
           danger
           onClose={() => setConflict(null)}
           onConfirm={() => send(true)}
         >
-          {conflict}. Bemorlar "Mening qabullarim" bo'limida qabul bekor qilinganini ko'radi.
+          {t("{0}. Bemorlar \"Mening qabullarim\" bo'limida qabul bekor qilinganini ko'radi.", { 0: conflict })}
         </ConfirmDialog>
       )}
     </section>

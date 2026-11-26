@@ -6,21 +6,30 @@ import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
-import Modal from '../../components/Modal.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import { formatDayMonth } from '../../utils/format.js'
+import { t } from '../../i18n/index.js'
+import { useAuth } from '../../auth/AuthContext.jsx'
+import { StaffForm } from './StaffForm.jsx'
+import { PermissionsDialog } from './PermissionsDialog.jsx'
 
+// create: shu yerda qo'shiladi; block: shu yerda bloklanadi (shifokor "Shifokorlar" sahifasida faolsizlantiriladi)
 const TABS = [
-  { role: 'PATIENT', label: 'Bemorlar', one: 'Bemor' },
-  { role: 'RECEPTIONIST', label: 'Registratorlar', one: 'Registrator' },
-  { role: 'LABORANT', label: 'Laborantlar', one: 'Laborant' },
+  { role: 'PATIENT', label: t("Bemorlar"), one: t("Bemor"), block: true },
+  { role: 'RECEPTIONIST', label: t("Registratorlar"), one: t("Registrator"), create: true, block: true, perms: true },
+  { role: 'LABORANT', label: t("Laborantlar"), one: t("Laborant"), create: true, block: true, perms: true },
+  { role: 'DOCTOR', label: t("Shifokorlar"), one: t("Shifokor"), perms: true },
+  { role: 'ADMIN', label: t("Adminlar"), one: t("Admin") },
 ]
 
 /** Emaili yo'q bemorlarga registratura ichki manzil beradi: uni ko'rsatmaymiz. */
-const shownEmail = (email) => (email.endsWith('@baxamed.local') ? 'Emaili yo\'q' : email)
+const shownEmail = (email) => (email.endsWith('@baxamed.local') ? t("Emaili yo'q") : email)
 
 export default function AdminUsersPage() {
+  const { user: me } = useAuth()
   const [role, setRole] = useState('PATIENT')
+  const [permsFor, setPermsFor] = useState(null)
+  const [confirm, setConfirm] = useState(null) // { type: '2fa' | 'logout', user }
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
@@ -28,7 +37,7 @@ export default function AdminUsersPage() {
   const [creating, setCreating] = useState(false)
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
-  const { data, error, loading, reload } = useLoad(() => adminApi.users({ role, q, page, size: 20 }), [role, q, page])
+  const { data, error, loading, reload } = useLoad(() => adminApi.users({ role, q, page, size: 20 }), [role, q, page], 'admin:users')
   const tab = TABS.find((t) => t.role === role)
   const isPatients = role === 'PATIENT'
 
@@ -50,7 +59,7 @@ export default function AdminUsersPage() {
     setActionError(null)
     try {
       await adminApi.unblockUser(u.id)
-      setNotice(`${u.fullName} blokdan chiqarildi`)
+      setNotice(t("{0} blokdan chiqarildi", { 0: u.fullName }))
       reload()
     } catch (err) {
       setActionError(err.message)
@@ -60,10 +69,10 @@ export default function AdminUsersPage() {
   return (
     <div className="container page">
       <div className="page-head">
-        <h1>Foydalanuvchilar</h1>
-        {!isPatients && (
+        <h1>{t("Foydalanuvchilar")}</h1>
+        {tab.create && (
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            {tab.one} qo'shish
+            {t("{0} qo'shish", { 0: tab.one })}
           </button>
         )}
       </div>
@@ -78,7 +87,7 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="filters">
-        <Field label="Ism, email yoki telefon" name="search" type="search" value={search}
+        <Field label={t("Ism, email yoki telefon")} name="search" type="search" value={search}
           onChange={(e) => setSearch(e.target.value)} />
       </div>
 
@@ -89,17 +98,18 @@ export default function AdminUsersPage() {
       {loading && !data ? (
         <Loading />
       ) : data?.content.length === 0 ? (
-        <EmptyState title={`${tab.label} topilmadi`} />
+        <EmptyState title={t("{0} topilmadi", { 0: tab.label })} />
       ) : (
         <div className={`table-wrap${loading ? ' is-refreshing' : ''}`}>
           <table className="table">
             <thead>
               <tr>
                 <th>{tab.one}</th>
-                <th>Telefon</th>
-                <th>Qo'shilgan</th>
-                <th>Holat</th>
-                <th><span className="visually-hidden">Amallar</span></th>
+                <th>{t("Telefon")}</th>
+                <th>{t("Qo'shilgan")}</th>
+                <th>{t("Holat")}</th>
+                {!isPatients && <th>{t("Himoya")}</th>}
+                <th><span className="visually-hidden">{t("Amallar")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -111,15 +121,38 @@ export default function AdminUsersPage() {
                   </td>
                   <td>{u.phone ?? '—'}</td>
                   <td>{formatDayMonth(u.createdAt)}</td>
-                  <td>{u.enabled ? 'Faol' : <span className="badge badge-danger">Bloklangan</span>}</td>
+                  <td>{u.enabled ? t("Faol") : <span className="badge badge-danger">{t("Bloklangan")}</span>}</td>
+                  {!isPatients && (
+                    <td>
+                      {u.twoFactorEnabled
+                        ? <span className="badge badge-confirmed" title={t("Ikki bosqichli kirish yoqilgan")}>2FA</span>
+                        : <span className="muted small">{t("Faqat parol")}</span>}
+                      {u.customPermissions && <div><span className="badge badge-pending">{t("Maxsus ruxsatlar")}</span></div>}
+                    </td>
+                  )}
                   <td className="table-actions">
-                    {u.enabled ? (
+                    {tab.perms && (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPermsFor(u)}>
+                        {t("Ruxsatlar")}
+                      </button>
+                    )}
+                    {u.twoFactorEnabled && u.id !== me.id && (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirm({ type: '2fa', user: u })}>
+                        {t("2FA'ni o'chirish")}
+                      </button>
+                    )}
+                    {u.id !== me.id && (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirm({ type: 'logout', user: u })}>
+                        {t("Seanslarni yopish")}
+                      </button>
+                    )}
+                    {!tab.block ? null : u.enabled ? (
                       <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setToBlock(u)}>
-                        Bloklash
+                        {t("Bloklash")}
                       </button>
                     ) : (
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => unblock(u)}>
-                        Blokdan chiqarish
+                        {t("Blokdan chiqarish")}
                       </button>
                     )}
                   </td>
@@ -131,6 +164,41 @@ export default function AdminUsersPage() {
       )}
       {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />}
 
+      {permsFor && (
+        <PermissionsDialog
+          user={permsFor}
+          onClose={() => setPermsFor(null)}
+          onSaved={(custom) => {
+            setPermsFor(null)
+            setNotice(custom ? t("{0}: ruxsatlar saqlandi", { 0: permsFor.fullName }) : t("{0}: ruxsatlar standartga qaytarildi", { 0: permsFor.fullName }))
+            reload()
+          }}
+        />
+      )}
+
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.type === '2fa' ? t("Ikki bosqichli kirishni o'chirish") : t("Barcha seanslarni yopish")}
+          confirmText={confirm.type === '2fa' ? t("O'chirish") : t("Yopish")}
+          danger
+          onClose={() => setConfirm(null)}
+          onConfirm={async () => {
+            if (confirm.type === '2fa') {
+              await adminApi.resetTwoFactor(confirm.user.id)
+              setNotice(t("{0}: ikki bosqichli kirish o'chirildi. Xodim uni profilida qaytadan yoqishi kerak.", { 0: confirm.user.fullName }))
+            } else {
+              await adminApi.logoutUserEverywhere(confirm.user.id)
+              setNotice(t("{0}: barcha qurilmalardan chiqarildi", { 0: confirm.user.fullName }))
+            }
+            reload()
+          }}
+        >
+          {confirm.type === '2fa'
+            ? t("Faqat xodim telefonini yo'qotgan bo'lsa va bu haqiqatan u ekaniga ishonch hosil qilgan bo'lsangiz. Keyin u faqat parol bilan kiradi.")
+            : t("{0} barcha qurilmalarda tizimdan chiqariladi. Akkaunt o'g'irlangan deb gumon qilsangiz, ishlating.", { 0: confirm.user.fullName })}
+        </ConfirmDialog>
+      )}
+
       {creating && (
         <StaffForm
           role={role}
@@ -138,7 +206,7 @@ export default function AdminUsersPage() {
           onClose={() => setCreating(false)}
           onSaved={(u) => {
             setCreating(false)
-            setNotice(`${u.fullName} ${tab.one.toLowerCase()} sifatida qo'shildi`)
+            setNotice(t("{0} {1} sifatida qo'shildi", { 0: u.fullName, 1: tab.one.toLowerCase() }))
             reload()
           }}
         />
@@ -146,69 +214,19 @@ export default function AdminUsersPage() {
 
       {toBlock && (
         <ConfirmDialog
-          title={`${tab.one}ni bloklash`}
-          confirmText="Bloklash"
+          title={t("{0}ni bloklash", { 0: tab.one })}
+          confirmText={t("Bloklash")}
           danger
           onClose={() => setToBlock(null)}
           onConfirm={async () => {
             await adminApi.blockUser(toBlock.id)
-            setNotice(`${toBlock.fullName} bloklandi`)
+            setNotice(t("{0} bloklandi", { 0: toBlock.fullName }))
             reload()
           }}
         >
-          {toBlock.fullName} tizimga kira olmaydi va hozir ochiq turgan sessiyasi ham darhol to'xtaydi.
-          {isPatients && ' Uning kelgusi barcha qabullari bekor qilinadi.'} Keyinroq blokdan chiqarish mumkin.
+          {t("{0} tizimga kira olmaydi va hozir ochiq turgan sessiyasi ham darhol to'xtaydi.{1} Keyinroq blokdan chiqarish mumkin.", { 0: toBlock.fullName, 1: isPatients && ' Uning kelgusi barcha qabullari bekor qilinadi.' })}
         </ConfirmDialog>
       )}
     </div>
-  )
-}
-
-function StaffForm({ role, one, onClose, onSaved }) {
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' })
-  const [error, setError] = useState(null)
-  const [fieldErrors, setFieldErrors] = useState({})
-  const [busy, setBusy] = useState(false)
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    setFieldErrors({})
-    try {
-      const create = role === 'LABORANT' ? adminApi.createLaborant : adminApi.createReceptionist
-      onSaved(await create({ ...form, phone: form.phone || null }))
-    } catch (err) {
-      setError(err.message)
-      setFieldErrors(err.fieldErrors ?? {})
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Modal
-      title={`Yangi ${one.toLowerCase()}`}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Ortga
-          </button>
-          <button type="submit" form="staff-form" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Saqlanmoqda' : `${one}ni qo'shish`}
-          </button>
-        </>
-      }
-    >
-      <form id="staff-form" className="form-grid" onSubmit={submit} noValidate>
-        <Alert>{error}</Alert>
-        <Field label="Ism va familiya" name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
-        <Field label="Telefon" name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />
-        <Field label="Email (login)" name="email" type="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
-        <Field label="Boshlang'ich parol" name="password" type="text" value={form.password} onChange={onChange}
-          error={fieldErrors.password} hint="Kamida 8 ta belgi" />
-      </form>
-    </Modal>
   )
 }

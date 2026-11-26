@@ -30,6 +30,7 @@ import uz.klinika.catalog.MedicalServiceRepository;
 import uz.klinika.chat.ChatService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
+import uz.klinika.common.NotFoundException;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.labvalue.LabFlag;
@@ -54,6 +55,7 @@ import uz.klinika.stock.StockItemRepository;
 import uz.klinika.stock.StockKind;
 import uz.klinika.stock.StockRequests;
 import uz.klinika.stock.StockResponses;
+import uz.klinika.stock.PrescriptionDispenseService;
 import uz.klinika.stock.StockService;
 import uz.klinika.template.TemplateRequest;
 import uz.klinika.template.TemplateService;
@@ -88,6 +90,7 @@ class Stage5IntegrationTest {
     @Autowired BillingService billingService;
     @Autowired ShiftService shiftService;
     @Autowired StockService stockService;
+    @Autowired PrescriptionDispenseService dispenseService;
     @Autowired ChatService chatService;
     @Autowired LabValueService labValueService;
     @Autowired OrderService orderService;
@@ -216,7 +219,7 @@ class Stage5IntegrationTest {
         // Boshqa bemor bu yozishmani ko'rmaydi
         User stranger = userRepository.save(new User(unique("p"), "x", "Boshqa", null, Role.PATIENT));
         assertThatThrownBy(() -> chatService.patientThread(stranger.getId(), open))
-                .isInstanceOf(uz.klinika.common.NotFoundException.class);
+                .isInstanceOf(NotFoundException.class);
 
         // 7 kundan oldingi qabulga yozib bo'lmaydi
         Long old = completedAt(LocalDate.now(clock).minusDays(10).atTime(10, 0));
@@ -325,17 +328,17 @@ class Stage5IntegrationTest {
                 List.of(new RecordRequest.Item("Auto-dori", null, null, null, null, 3, 2, item.id(), null)), null));
         assertThat(stockService.items(false)).filteredOn(i -> i.id().equals(item.id()))
                 .first().extracting(StockResponses.Item::available).isEqualTo(new BigDecimal("4.00"));
-        assertThat(stockService.pending()).noneMatch(p -> p.appointmentId().equals(done));
+        assertThat(dispenseService.pending()).noneMatch(p -> p.appointmentId().equals(done));
 
         // Miqdor oshirilsa (9 dona) omborda 4 qolgan: yetmaydi, qator navbatda qoladi
         recordService.save(doctorUser.getId(), done, new RecordRequest(null, "ORVI", "J06", null,
                 List.of(new RecordRequest.Item("Auto-dori", null, null, null, null, null, null, item.id(), new BigDecimal("9"))), null));
-        var pending = stockService.pending().stream().filter(p -> p.appointmentId().equals(done)).findFirst().orElseThrow();
+        var pending = dispenseService.pending().stream().filter(p -> p.appointmentId().equals(done)).findFirst().orElseThrow();
         assertThat(pending.lines().get(0).remaining()).isEqualByComparingTo("3");
         assertThat(pending.lines().get(0).enough()).isTrue();
 
         // Registrator bir bosishda beradi
-        assertThat(stockService.dispenseAppointment(staff.getId(), done)).isNull();
+        assertThat(dispenseService.dispenseAppointment(staff.getId(), done)).isNull();
         assertThat(stockService.reorder()).anyMatch(r -> r.itemId().equals(item.id()));
     }
 

@@ -17,13 +17,14 @@ import uz.klinika.doctor.DoctorRepository;
 
 import java.sql.Date;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -145,7 +146,7 @@ public class QueueService {
     }
 
     private static int slotMinutes(Appointment a) {
-        return (int) java.time.Duration.between(a.getStartAt(), a.getEndAt()).toMinutes();
+        return (int) Duration.between(a.getStartAt(), a.getEndAt()).toMinutes();
     }
 
     private static int roundUp(int minutes) {

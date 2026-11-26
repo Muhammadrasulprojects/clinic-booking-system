@@ -11,4 +11,16 @@ export default defineConfig({
       '/api': 'http://localhost:8080',
     },
   },
+  build: {
+    // React kutubxonalari alohida faylda: ilova kodi o'zgarganda brauzer ularni qayta yuklamaydi (kesh)
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+        },
+      },
+    },
+    // Sahifa fayllari kichik bo'lsin: katta bo'lsa build ogohlantiradi
+    chunkSizeWarningLimit: 250,
+  },
 })

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { receptionApi } from '../../api/endpoints.js'
+import { packageApi, promoApi, receptionApi } from '../../api/endpoints.js'
 import Modal from '../../components/Modal.jsx'
 import Field from '../../components/Field.jsx'
 import Alert from '../../components/Alert.jsx'
 import Loading from '../../components/Loading.jsx'
 import { useLoad } from '../../hooks/useLoad.js'
 import { Link } from 'react-router-dom'
-import { INVOICE_STATUS, PAYMENT_METHODS, formatDateTime, formatSum } from '../../utils/format.js'
+import { INVOICE_STATUS, MANUAL_METHODS, PAYMENT_METHODS, formatDateTime, formatSum } from '../../utils/format.js'
+import { t } from '../../i18n/index.js'
 
 /**
  * Qabul uchun hisob: ochish, to'lov qabul qilish (qisman ham), bekor qilish.
@@ -43,7 +44,7 @@ export default function InvoiceDialog({ appointment, invoice: initial, onClose, 
   }
 
   return (
-    <Modal title={`Hisob: ${appointment.patientName}`} onClose={onClose}>
+    <Modal title={t("Hisob: {0}", { 0: appointment.patientName })} onClose={onClose}>
       <div className="stack">
         <p className="muted small">
           {appointment.doctorName}
@@ -82,20 +83,20 @@ function CreateForm({ appointment, busy, run }) {
     <form className="stack" onSubmit={submit}>
       <p>
         {hasPrice ? (
-          <>Xizmat narxi: <strong>{formatSum(appointment.price)}</strong></>
+          <>{t("Xizmat narxi:")}{' '}<strong>{formatSum(appointment.price)}</strong></>
         ) : (
-          'Bu qabulda narx belgilanmagan: summani o\'zingiz kiriting.'
+          t("Bu qabulda narx belgilanmagan: summani o'zingiz kiriting.")
         )}
       </p>
       {!hasPrice && (
-        <Field label="Hisob summasi (so'm)" name="amount" type="number" min="0" step="1000" value={amount}
+        <Field label={t("Hisob summasi (so'm)")} name="amount" type="number" min="0" step="1000" value={amount}
           onChange={(e) => setAmount(e.target.value)} required />
       )}
-      <Field label="Chegirma (so'm)" name="discount" type="number" min="0" step="1000" value={discount}
-        onChange={(e) => setDiscount(e.target.value)} hint="Bo'sh qoldirsangiz, chegirma yo'q" />
+      <Field label={t("Chegirma (so'm)")} name="discount" type="number" min="0" step="1000" value={discount}
+        onChange={(e) => setDiscount(e.target.value)} hint={t("Bo'sh qoldirsangiz, chegirma yo'q")} />
       <div>
         <button type="submit" className="btn btn-primary" disabled={busy || (!hasPrice && !amount)}>
-          {busy ? 'Saqlanmoqda' : 'Hisob ochish'}
+          {busy ? t("Saqlanmoqda") : t("Hisob ochish")}
         </button>
       </div>
     </form>
@@ -123,23 +124,23 @@ function InvoiceView({ invoice, busy, run }) {
   return (
     <>
       <dl className="invoice-sums">
-        <div><dt>Xizmat</dt><dd>{invoice.description}</dd></div>
-        <div><dt>Summa</dt><dd>{formatSum(invoice.amount)}</dd></div>
-        {Number(invoice.discount) > 0 && <div><dt>Chegirma</dt><dd>−{formatSum(invoice.discount)}</dd></div>}
-        <div><dt>To'lanishi kerak</dt><dd><strong>{formatSum(invoice.payable)}</strong></dd></div>
-        <div><dt>To'langan</dt><dd>{formatSum(invoice.paid)}</dd></div>
-        <div><dt>Qoldiq</dt><dd><strong>{formatSum(invoice.debt)}</strong></dd></div>
-        <div><dt>Holat</dt><dd><span className={`badge badge-${status.tone}`}>{status.label}</span></dd></div>
+        <div><dt>{t("Xizmat")}</dt><dd>{invoice.description}</dd></div>
+        <div><dt>{t("Summa")}</dt><dd>{formatSum(invoice.amount)}</dd></div>
+        {Number(invoice.discount) > 0 && <div><dt>{t("Chegirma")}</dt><dd>−{formatSum(invoice.discount)}</dd></div>}
+        <div><dt>{t("To'lanishi kerak")}</dt><dd><strong>{formatSum(invoice.payable)}</strong></dd></div>
+        <div><dt>{t("To'langan")}</dt><dd>{formatSum(invoice.paid)}</dd></div>
+        <div><dt>{t("Qoldiq")}</dt><dd><strong>{formatSum(invoice.debt)}</strong></dd></div>
+        <div><dt>{t("Holat")}</dt><dd><span className={`badge badge-${status.tone}`}>{status.label}</span></dd></div>
       </dl>
 
       {invoice.payments?.length > 0 && (
         <div>
-          <h3 className="h4">To'lovlar</h3>
+          <h3 className="h4">{t("To'lovlar")}</h3>
           <ul className="payment-list">
             {invoice.payments.map((p) => (
               <li key={p.id}>
                 <span>{formatDateTime(p.paidAt)}</span>
-                <span>{PAYMENT_METHODS[p.method]}{Number(p.amount) < 0 && ' (qaytarish)'}</span>
+                <span>{PAYMENT_METHODS[p.method]}{Number(p.amount) < 0 && t(" (qaytarish)")}</span>
                 <strong className={Number(p.amount) < 0 ? 'amount-neg' : ''}>{formatSum(p.amount)}</strong>
                 <span className="muted small">{p.receivedByName}{p.note && ` · ${p.note}`}</span>
               </li>
@@ -148,18 +149,20 @@ function InvoiceView({ invoice, busy, run }) {
         </div>
       )}
 
+      <DiscountTools invoice={invoice} busy={busy} run={run} />
+
       {noShift && (Number(invoice.debt) > 0 || Number(invoice.paid) > 0) && (
-        <Alert tone="info">To'lov qabul qilish yoki qaytarish uchun smena ochiq bo'lishi kerak. <Link to="/reception/cash">Kassa sahifasida</Link> smenani oching.</Alert>
+        <Alert tone="info">{t("To'lov qabul qilish yoki qaytarish uchun smena ochiq bo'lishi kerak.")}{' '}<Link to="/reception/cash">{t("Kassa sahifasida")}</Link>{' '}{t("smenani oching.")}</Alert>
       )}
       {owed > 0 && !noShift && (
         <form className="pay-form" onSubmit={pay}>
-          <Field label="To'lov summasi (so'm)" name="amount" type="number" min="1" max={owed} step="1" value={amount}
+          <Field label={t("To'lov summasi (so'm)")} name="amount" type="number" min="1" max={owed} step="1" value={amount}
             onChange={(e) => setAmount(e.target.value)} />
-          <Field label="Turi" name="method" as="select" value={method} onChange={(e) => setMethod(e.target.value)}>
-            {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <Field label={t("Turi")} name="method" as="select" value={method} onChange={(e) => setMethod(e.target.value)}>
+            {MANUAL_METHODS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Field>
           <button type="submit" className="btn btn-primary" disabled={busy || !(Number(amount) > 0)}>
-            {busy ? 'Saqlanmoqda' : "To'lovni qabul qilish"}
+            {busy ? t("Saqlanmoqda") : t("To'lovni qabul qilish")}
           </button>
         </form>
       )}
@@ -168,11 +171,11 @@ function InvoiceView({ invoice, busy, run }) {
       <div className="invoice-actions">
         <button type="button" className="btn btn-ghost btn-sm"
           onClick={() => receptionApi.receipt(invoice.id).catch((e) => setReceiptError(e.message))}>
-          Chek / hisob-faktura (PDF)
+          {t("Chek / hisob-faktura (PDF)")}
         </button>
         {Number(invoice.paid) > 0 && !noShift && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRefunding((r) => !r)}>
-            {refunding ? 'Qaytarishni yopish' : 'Pulni qaytarish'}
+            {refunding ? t("Qaytarishni yopish") : t("Pulni qaytarish")}
           </button>
         )}
       </div>
@@ -182,7 +185,7 @@ function InvoiceView({ invoice, busy, run }) {
         <div>
           <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
             onClick={() => run(() => receptionApi.cancelInvoice(invoice.id))}>
-            Hisobni bekor qilish
+            {t("Hisobni bekor qilish")}
           </button>
         </div>
       )}
@@ -203,16 +206,68 @@ function RefundForm({ invoice, busy, run, onDone }) {
 
   return (
     <form className="pay-form" onSubmit={submit}>
-      <Field label="Qaytariladigan summa (so'm)" name="refund" type="number" min="1" max={Number(invoice.paid)} step="1"
-        value={amount} onChange={(e) => setAmount(e.target.value)} hint={`Ko'pi bilan ${formatSum(invoice.paid)}`} required />
-      <Field label="Qaysi usulda qaytarildi" name="refundMethod" as="select" value={method} onChange={(e) => setMethod(e.target.value)}>
-        {Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      <Field label={t("Qaytariladigan summa (so'm)")} name="refund" type="number" min="1" max={Number(invoice.paid)} step="1"
+        value={amount} onChange={(e) => setAmount(e.target.value)} hint={t("Ko'pi bilan {0}", { 0: formatSum(invoice.paid) })} required />
+      <Field label={t("Qaysi usulda qaytarildi")} name="refundMethod" as="select" value={method} onChange={(e) => setMethod(e.target.value)}>
+        {MANUAL_METHODS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </Field>
-      <Field label="Sabab" name="reason" as="textarea" rows={2} value={reason} maxLength={300}
+      <Field label={t("Sabab")} name="reason" as="textarea" rows={2} value={reason} maxLength={300}
         onChange={(e) => setReason(e.target.value)} required />
       <button type="submit" className="btn btn-primary" disabled={busy || !(Number(amount) > 0) || !reason.trim()}>
-        {busy ? 'Saqlanmoqda' : 'Qaytarishni rasmiylashtirish'}
+        {busy ? t("Saqlanmoqda") : t("Qaytarishni rasmiylashtirish")}
       </button>
     </form>
+  )
+}
+
+/** Paket yoki promo-kod orqali hisobni kamaytirish / yopish. */
+function DiscountTools({ invoice, busy, run }) {
+  const untouched = Number(invoice.paid) === 0 && invoice.status === 'UNPAID'
+  const viaPackage = invoice.payments?.some((p) => p.method === 'PACKAGE' && Number(p.amount) > 0)
+  const { data: packages } = useLoad(
+    () => (untouched ? packageApi.forInvoice(invoice.id).catch(() => []) : Promise.resolve([])), [invoice.id, invoice.status])
+  const [code, setCode] = useState('')
+
+  if (viaPackage) {
+    return (
+      <div className="hint-box">
+        {t("Bu hisob paket hisobidan yopilgan.")}{' '}
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
+          onClick={() => run(() => packageApi.release(invoice.id))}>{t("Paketni qaytarish")}</button>
+      </div>
+    )
+  }
+  if (!untouched && !(Number(invoice.discount) > 0 && Number(invoice.paid) === 0)) return null
+
+  return (
+    <div className="stack">
+      {packages?.length > 0 && (
+        <div className="hint-box">
+          <strong>{t("Bemorda mos paket bor:")}</strong>
+          <ul className="plain-list">
+            {packages.map((p) => (
+              <li key={p.id} className="plain-row">
+                <span className="grow">{p.name} <span className="muted small">{t("({0} ta qoldi)", { 0: p.remaining })}</span></span>
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy}
+                  onClick={() => run(() => packageApi.apply(invoice.id, p.id))}>{t("Paketdan yozish")}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {untouched && Number(invoice.discount) === 0 && (
+        <form className="inline-form" onSubmit={(e) => { e.preventDefault(); run(() => promoApi.apply(invoice.id, code.trim())).then((ok) => ok && setCode('')) }}>
+          <input aria-label={t("Promo-kod")} placeholder={t("Promo-kod yoki kupon")} value={code} maxLength={30}
+            onChange={(e) => setCode(e.target.value.toUpperCase())} />
+          <button type="submit" className="btn btn-ghost" disabled={busy || !code.trim()}>{t("Qo'llash")}</button>
+        </form>
+      )}
+      {Number(invoice.discount) > 0 && Number(invoice.paid) === 0 && (
+        <div>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
+            onClick={() => run(() => promoApi.remove(invoice.id))}>{t("Promo-kod chegirmasini olib tashlash")}</button>
+        </div>
+      )}
+    </div>
   )
 }

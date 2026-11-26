@@ -70,9 +70,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> validation(MethodArgumentNotValidException ex, HttpServletRequest req) {
         Map<String, String> fields = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
-                .forEach(fe -> fields.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
+                .forEach(fe -> fields.putIfAbsent(fe.getField(), I18n.tr(fe.getDefaultMessage())));
         ApiError body = new ApiError(Instant.now(), 400, "Bad Request",
-                "Ma'lumotlar noto'g'ri to'ldirilgan", req.getRequestURI(), fields);
+                I18n.tr("Ma'lumotlar noto'g'ri to'ldirilgan"), req.getRequestURI(), fields);
         return ResponseEntity.badRequest().body(body);
     }
 
@@ -129,6 +129,7 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiError> build(HttpStatus status, String message, HttpServletRequest req) {
         return ResponseEntity.status(status)
-                .body(ApiError.of(status.value(), status.getReasonPhrase(), message, req.getRequestURI()));
+                .body(ApiError.of(status.value(), status.getReasonPhrase(), I18n.tr(message, I18n.fromHeader(req)),
+                        req.getRequestURI()));
     }
 }

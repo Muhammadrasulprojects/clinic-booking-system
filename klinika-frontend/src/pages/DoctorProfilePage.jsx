@@ -17,7 +17,7 @@ import {
 
 export default function DoctorProfilePage() {
   const { id } = useParams()
-  const { data: doctor, error, loading } = useLoad(() => doctorApi.get(id), [id])
+  const { data: doctor, error, loading } = useLoad(() => doctorApi.get(id), [id], 'doctor')
 
   if (loading) return <Loading />
   if (error) {
@@ -43,7 +43,7 @@ export default function DoctorProfilePage() {
             <Avatar name={doctor.fullName} src={doctor.photoUrl} size="xl" />
             <div>
               <h1>{doctor.fullName}</h1>
-              <p className="profile-spec">{doctor.specialty.name}</p>
+              <p className="profile-spec">{t(doctor.specialty.name)}</p>
               <p className="muted">
                 {experience(doctor.experienceYears)}{doctor.room && `, ${t('{room}-xona', { room: doctor.room })}`}
               </p>
@@ -96,7 +96,7 @@ function BookingPanel({ doctor }) {
   const [refresh, setRefresh] = useState(0)
   const [result, setResult] = useState(null) // { tone, text, appointment }
   const [busy, setBusy] = useState(false)
-  const { data: services } = useLoad(() => doctorApi.services(doctor.id), [doctor.id])
+  const { data: services } = useLoad(() => doctorApi.services(doctor.id), [doctor.id], 'doctor:services')
   const [serviceId, setServiceId] = useState(null)
   const service = services?.find((s) => s.id === serviceId)
 
@@ -214,7 +214,7 @@ function BookingPanel({ doctor }) {
 function Reviews({ doctorId, count }) {
   const { user } = useAuth()
   const [page, setPage] = useState(0)
-  const { data, reload } = useLoad(() => doctorApi.reviews(doctorId, page), [doctorId, page])
+  const { data, reload } = useLoad(() => doctorApi.reviews(doctorId, page), [doctorId, page], 'doctor:reviews')
 
   const [toRemove, setToRemove] = useState(null)
 
@@ -246,8 +246,8 @@ function Reviews({ doctorId, count }) {
 
       {toRemove && (
         <ConfirmDialog
-          title="Izohni o'chirish"
-          confirmText="O'chirish"
+          title={t("Izohni o'chirish")}
+          confirmText={t("O'chirish")}
           danger
           onClose={() => setToRemove(null)}
           onConfirm={async () => {
@@ -255,7 +255,7 @@ function Reviews({ doctorId, count }) {
             reload()
           }}
         >
-          {toRemove.authorName} qoldirgan izoh va baho o'chiriladi, shifokor reytingi qayta hisoblanadi.
+          {t("{0} qoldirgan izoh va baho o'chiriladi, shifokor reytingi qayta hisoblanadi.", { 0: toRemove.authorName })}
         </ConfirmDialog>
       )}
     </section>

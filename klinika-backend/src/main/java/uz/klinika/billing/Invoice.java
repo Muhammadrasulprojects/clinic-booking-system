@@ -2,6 +2,7 @@ package uz.klinika.billing;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -19,12 +20,14 @@ import org.hibernate.annotations.CreationTimestamp;
 import uz.klinika.appointment.Appointment;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.user.User;
+import uz.klinika.live.LiveEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Bir qabul uchun bitta hisob-faktura. Narx qabul yozilgan paytdagi narxdan olinadi. */
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "invoices")
 @Getter
 @Setter

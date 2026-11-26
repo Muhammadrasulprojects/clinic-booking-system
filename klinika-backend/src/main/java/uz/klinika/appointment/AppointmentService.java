@@ -3,8 +3,6 @@ package uz.klinika.appointment;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.audit.AuditAction;
@@ -13,8 +11,6 @@ import uz.klinika.catalog.MedicalService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
-import uz.klinika.common.PageRequests;
-import uz.klinika.common.PageResponse;
 import uz.klinika.config.AppProperties;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
@@ -23,8 +19,6 @@ import uz.klinika.family.FamilyService;
 import uz.klinika.notification.AppointmentMailEvent;
 import uz.klinika.notification.MailType;
 import uz.klinika.queue.QueueChangedEvent;
-import uz.klinika.record.MedicalRecordRepository;
-import uz.klinika.review.ReviewService;
 import uz.klinika.schedule.SlotService;
 import uz.klinika.user.Role;
 import uz.klinika.waitlist.SlotFreedEvent;
@@ -36,10 +30,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -47,18 +37,15 @@ public class AppointmentService {
 
     /** V1__init.sql dagi EXCLUDE cheklovining nomi. */
     private static final String OVERLAP_CONSTRAINT = "no_overlapping_appointments";
-    private static final int MAX_DOCTOR_RANGE_DAYS = 31;
     private static final long NEW_APPOINTMENT = 0L;
 
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
     private final SlotService slotService;
-    private final ReviewService reviewService;
     private final FamilyService familyService;
     private final WaitlistService waitlistService;
     private final AuditService auditService;
-    private final MedicalRecordRepository recordRepository;
     private final ApplicationEventPublisher events;
     private final AppProperties props;
     private final Clock clock;
@@ -145,25 +132,6 @@ public class AppointmentService {
         return AppointmentResponse.from(a);
     }
 
-    /** scope = "upcoming" (kelgusi) yoki "past" (o'tgan). */
-    @Transactional(readOnly = true)
-    public PageResponse<AppointmentResponse> myAppointments(Long patientId, String scope, int page, int size) {
-        LocalDateTime now = LocalDateTime.now(clock);
-        var result = switch (scope) {
-            case "upcoming" -> appointmentRepository.findByPatientIdAndStartAtGreaterThanEqual(
-                    patientId, now, PageRequests.of(page, size, Sort.by("startAt").ascending()));
-            case "past" -> appointmentRepository.findByPatientIdAndStartAtLessThan(
-                    patientId, now, PageRequests.of(page, size, Sort.by("startAt").descending()));
-            default -> throw new BadRequestException("scope faqat 'upcoming' yoki 'past' bo'lishi mumkin");
-        };
-        // Baholar va tibbiy yozuvlar bor-yo'qligi butun sahifa uchun ikkita so'rovda olinadi (har qabulga alohida emas)
-        List<Long> ids = result.getContent().stream().map(Appointment::getId).toList();
-        Map<Long, Integer> ratings = reviewService.ratingsForAppointments(ids);
-        Set<Long> withRecord = idsWithRecord(ids);
-        return PageResponse.from(result.map(a ->
-                AppointmentResponse.from(a).with(ratings.get(a.getId()), withRecord.contains(a.getId()))));
-    }
-
     @Transactional
     public AppointmentResponse cancelByPatient(Long patientId, Long appointmentId) {
         Appointment a = loadForPatient(patientId, appointmentId);
@@ -176,28 +144,6 @@ public class AppointmentService {
     }
 
     // ===================== SHIFOKOR =====================
-
-    /** Bugungi qabullar: from=to=bugun. Haftalik: from=dushanba, to=yakshanba. */
-    @Transactional(readOnly = true)
-    public List<AppointmentResponse> doctorAppointments(Long doctorUserId, LocalDate from, LocalDate to) {
-        Doctor doctor = doctorByUser(doctorUserId);
-        LocalDate today = LocalDate.now(clock);
-        LocalDate f = from != null ? from : today;
-        LocalDate t = to != null ? to : f;
-        if (t.isBefore(f)) {
-            throw new BadRequestException("'to' sanasi 'from' dan oldin bo'lishi mumkin emas");
-        }
-        if (ChronoUnit.DAYS.between(f, t) > MAX_DOCTOR_RANGE_DAYS) {
-            throw new BadRequestException("Oraliq " + MAX_DOCTOR_RANGE_DAYS + " kundan oshmasin");
-        }
-        List<Appointment> list = appointmentRepository
-                .findByDoctorIdAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(
-                        doctor.getId(), f.atStartOfDay(), t.plusDays(1).atStartOfDay());
-        Set<Long> withRecord = idsWithRecord(list.stream().map(Appointment::getId).toList());
-        return list.stream()
-                .map(a -> AppointmentResponse.from(a).with(null, withRecord.contains(a.getId())))
-                .toList();
-    }
 
     @Transactional
     public AppointmentResponse confirm(Long doctorUserId, Long appointmentId) {
@@ -271,29 +217,6 @@ public class AppointmentService {
         return AppointmentResponse.from(a);
     }
 
-    /** Registratura uchun bir kunlik ro'yxat, vaqt bo'yicha. */
-    @Transactional(readOnly = true)
-    public List<AppointmentResponse> dayList(LocalDate date, Long doctorId) {
-        LocalDate day = date != null ? date : LocalDate.now(clock);
-        Specification<Appointment> spec = Specification.allOf(
-                AppointmentSpecs.onDate(day), AppointmentSpecs.forDoctor(doctorId));
-        return appointmentRepository.findAll(spec, PageRequests.of(0, 100, Sort.by("startAt").ascending()))
-                .map(AppointmentResponse::from).getContent();
-    }
-
-    // ===================== ADMIN =====================
-
-    @Transactional(readOnly = true)
-    public PageResponse<AppointmentResponse> adminSearch(LocalDate date, Long doctorId, AppointmentStatus status,
-                                                         int page, int size) {
-        Specification<Appointment> spec = Specification.allOf(
-                AppointmentSpecs.onDate(date),
-                AppointmentSpecs.forDoctor(doctorId),
-                AppointmentSpecs.withStatus(status));
-        var pageable = PageRequests.of(page, size, Sort.by("startAt").descending());
-        return PageResponse.from(appointmentRepository.findAll(spec, pageable).map(AppointmentResponse::from));
-    }
-
     // ===================== yordamchi =====================
 
     /**
@@ -361,11 +284,6 @@ public class AppointmentService {
         if (LocalDateTime.now(clock).plusHours(minHours).isAfter(a.getStartAt())) {
             throw new BadRequestException("Qabulni kamida " + minHours + " soat oldin " + action + " mumkin");
         }
-    }
-
-    private Set<Long> idsWithRecord(List<Long> appointmentIds) {
-        return appointmentIds.isEmpty() ? Set.of()
-                : new HashSet<>(recordRepository.appointmentIdsWithRecord(appointmentIds));
     }
 
     private Appointment load(Long id) {

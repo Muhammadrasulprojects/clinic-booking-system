@@ -15,7 +15,7 @@ export default function RecordView({ record, actions, showPerson = false }) {
           </h2>
           <p className="muted">
             {showPerson && <strong className="record-person">{record.patientName}. </strong>}
-            {record.doctorName}, {record.specialtyName}
+            {record.doctorName}, {t(record.specialtyName)}
             {record.serviceName && `, ${record.serviceName}`}
           </p>
         </div>

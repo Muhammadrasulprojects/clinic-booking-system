@@ -2,6 +2,7 @@ package uz.klinika.review;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,10 +18,12 @@ import org.hibernate.annotations.CreationTimestamp;
 import uz.klinika.appointment.Appointment;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.user.User;
+import uz.klinika.cache.PublicCacheListener;
 
 import java.time.LocalDateTime;
 
 @Entity
+@EntityListeners(PublicCacheListener.class)
 @Table(name = "reviews")
 @Getter
 @Setter

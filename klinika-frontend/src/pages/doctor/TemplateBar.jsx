@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { doctorPanelApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
+import { t } from '../../i18n/index.js'
 
 const blank = (v) => !v || !String(v).trim()
 const toItem = (i) => ({
@@ -29,7 +30,7 @@ export default function TemplateBar({ form, onApply }) {
       recommendations: blank(form.recommendations) ? (t.recommendations ?? '') : form.recommendations,
       items: [...form.items.filter((i) => !blank(i.drugName)), ...t.items.map(toItem)].slice(0, 20),
     })
-    setMessage({ ok: true, text: `"${t.name}" shabloni qo'llandi. Tekshirib, kerak bo'lsa o'zgartiring.` })
+    setMessage({ ok: true, text: t("\"{0}\" shabloni qo'llandi. Tekshirib, kerak bo'lsa o'zgartiring.", { 0: t.name }) })
     setPicked('')
   }
 
@@ -46,7 +47,7 @@ export default function TemplateBar({ form, onApply }) {
           days: i.timesPerDay && i.days ? Number(i.days) : null,
         })),
       })
-      setMessage({ ok: true, text: `"${name.trim()}" shabloni saqlandi.` })
+      setMessage({ ok: true, text: t("\"{0}\" shabloni saqlandi.", { 0: name.trim() }) })
       setSaving(false)
       setName('')
       reload()
@@ -58,20 +59,20 @@ export default function TemplateBar({ form, onApply }) {
   return (
     <div className="template-bar">
       <div className="template-row">
-        <select aria-label="Shablonni tanlang" value={picked} onChange={(e) => setPicked(e.target.value)}>
-          <option value="">Shablondan to'ldirish…</option>
+        <select aria-label={t("Shablonni tanlang")} value={picked} onChange={(e) => setPicked(e.target.value)}>
+          <option value="">{t("Shablondan to'ldirish…")}</option>
           {(templates ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={!picked} onClick={apply}>Qo'llash</button>
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!picked} onClick={apply}>{t("Qo'llash")}</button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSaving((s) => !s)}>
-          {saving ? 'Bekor qilish' : 'Shablon sifatida saqlash'}
+          {saving ? t("Bekor qilish") : t("Shablon sifatida saqlash")}
         </button>
       </div>
       {saving && (
         <div className="template-row">
-          <input aria-label="Shablon nomi" placeholder="Shablon nomi, masalan: ORVI" value={name} maxLength={100}
+          <input aria-label={t("Shablon nomi")} placeholder={t("Shablon nomi, masalan: ORVI")} value={name} maxLength={100}
             onChange={(e) => setName(e.target.value)} />
-          <button type="button" className="btn btn-primary btn-sm" disabled={!name.trim() || blank(form.diagnosis) && form.items.length === 0} onClick={save}>Saqlash</button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={!name.trim() || blank(form.diagnosis) && form.items.length === 0} onClick={save}>{t("Saqlash")}</button>
         </div>
       )}
       {message && <p className={`small ${message.ok ? 'muted' : 'field-error'}`} role="status">{message.text}</p>}

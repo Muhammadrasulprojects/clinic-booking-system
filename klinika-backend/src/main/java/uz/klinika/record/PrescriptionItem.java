@@ -13,6 +13,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "prescription_items")
 @Getter
@@ -52,5 +54,5 @@ public class PrescriptionItem {
     private Long stockItemId;
 
     @Column(name = "quantity")
-    private java.math.BigDecimal quantity;
+    private BigDecimal quantity;
 }

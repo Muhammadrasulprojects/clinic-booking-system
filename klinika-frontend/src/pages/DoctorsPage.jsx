@@ -18,10 +18,10 @@ export default function DoctorsPage() {
   const page = Number(params.get('page') ?? 0)
 
   const [search, setSearch] = useState(q)
-  const { data: specialties } = useLoad(() => specialtyApi.list(), [])
+  const { data: specialties } = useLoad(() => specialtyApi.list(), [], 'specialties')
   const { data, error, loading } = useLoad(
     () => doctorApi.list({ specialtyId, q, page, size: 12 }),
-    [specialtyId, q, page],
+    [specialtyId, q, page], 'doctors',
   )
 
   // Filtrlar URL'da saqlanadi: sahifani yangilasa yoki havolani ulashsa ham saqlanib qoladi
@@ -46,7 +46,7 @@ export default function DoctorsPage() {
     <div className="container page">
       <div className="page-head">
         <h1>{activeSpecialty ? activeSpecialty.name : t('Shifokorlar')}</h1>
-        {data && <p className="muted">{plural(data.totalElements, 'ta shifokor', ['врач', 'врача', 'врачей'])}</p>}
+        {data && <p className="muted">{plural(data.totalElements, 'ta shifokor', ['врач', 'врача', 'врачей'], ['doctor', 'doctors'])}</p>}
       </div>
 
       <div className="filters">
@@ -60,7 +60,7 @@ export default function DoctorsPage() {
             <option value="">{t('Barchasi')}</option>
             {(specialties ?? []).map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {t(s.name)}
               </option>
             ))}
           </select>
@@ -82,7 +82,7 @@ export default function DoctorsPage() {
                 <Avatar name={d.fullName} src={d.photoUrl} size="lg" />
                 <div>
                   <h2 className="doctor-card-name">{d.fullName}</h2>
-                  <p className="doctor-card-spec">{d.specialty.name}</p>
+                  <p className="doctor-card-spec">{t(d.specialty.name)}</p>
                   <p className="muted small">{experience(d.experienceYears)}</p>
                   <RatingLine average={d.averageRating} count={d.reviewCount} />
                 </div>

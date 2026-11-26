@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import uz.klinika.security.AuthState;
 
 import java.util.Optional;
 
@@ -18,9 +19,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByTelegramChatId(Long chatId);
 
-    /** Har bir so'rovda chaqiriladi: faqat bitta ustun o'qiladi, primary key bo'yicha. */
-    @Query("select u.enabled from User u where u.id = :id")
-    Optional<Boolean> findEnabledById(@Param("id") Long id);
+    /** Har bir so'rovda chaqiriladi: bir nechta kichik ustun, primary key bo'yicha. */
+    @Query("""
+            select new uz.klinika.security.AuthState(u.enabled, u.role, u.permissions, u.tokensValidAfter)
+            from User u where u.id = :id
+            """)
+    Optional<AuthState> findAuthState(@Param("id") Long id);
+
+    Optional<User> findByCalendarToken(String calendarToken);
 
     /** pattern: "%matn%" kichik harflarda, yoki bo'sh qator (filtrsiz). */
     @Query("""

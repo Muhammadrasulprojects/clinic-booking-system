@@ -2,6 +2,7 @@ package uz.klinika.schedule;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -15,12 +16,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import uz.klinika.doctor.Doctor;
+import uz.klinika.cache.PublicCacheListener;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
 /** Shifokorning bir kunlik ish vaqti. Har kun uchun ko'pi bilan bitta yozuv. */
 @Entity
+@EntityListeners(PublicCacheListener.class)
 @Table(name = "working_hours")
 @Getter
 @Setter

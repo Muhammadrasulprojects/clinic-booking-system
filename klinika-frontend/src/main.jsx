@@ -1,19 +1,16 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import { AuthProvider } from './auth/AuthContext.jsx'
-import { LangProvider } from './i18n/LangContext.jsx'
-import App from './App.jsx'
+// Shrift saytning o'zidan beriladi (Google Fonts'ga so'rov yo'q): sahifa tezroq chiziladi, tashqi serverga bog'liq emas.
+// Brauzer faqat kerakli harf to'plamini (lotin yoki kirill) yuklab oladi.
+import '@fontsource/onest/400.css'
+import '@fontsource/onest/500.css'
+import '@fontsource/onest/600.css'
+import '@fontsource/onest/700.css'
+import '@fontsource/onest/800.css'
 import './index.css'
+import { loadDict } from './i18n/index.js'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <LangProvider>
-          <App />
-        </LangProvider>
-      </AuthProvider>
-    </BrowserRouter>
-  </React.StrictMode>,
-)
+// Avval tanlangan til lug'ati, keyin ilova kodi yuklanadi: shunda hamma matnlar birinchi chizishdanoq to'g'ri tilda.
+// (O'zbek tilida lug'at yo'q, ilova darhol yuklanadi.)
+loadDict()
+  .catch(() => {})
+  .then(() => import('./bootstrap.jsx'))
+  .then((m) => m.default())

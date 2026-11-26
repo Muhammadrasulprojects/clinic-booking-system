@@ -7,6 +7,7 @@ import Field from '../../components/Field.jsx'
 import Loading from '../../components/Loading.jsx'
 import SlotPicker from '../../components/SlotPicker.jsx'
 import { formatDateTime, formatMoney } from '../../utils/format.js'
+import { t } from '../../i18n/index.js'
 
 /** Registrator bemor nomidan yozadi: bemor (topish yoki yangi) -> shifokor -> xizmat -> vaqt. */
 export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
@@ -45,15 +46,15 @@ export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
 
   return (
     <Modal
-      title="Bemorni qabulga yozish"
+      title={t("Bemorni qabulga yozish")}
       onClose={onClose}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
-            Ortga
+            {t("Ortga")}
           </button>
           <button type="button" className="btn btn-primary" onClick={submit} disabled={!patient || !slot || busy}>
-            {busy ? 'Yozilmoqda' : slot ? `${formatDateTime(slot.startAt)} ga yozish` : 'Bemor va vaqtni tanlang'}
+            {busy ? t("Yozilmoqda") : slot ? t("{0} ga yozish", { 0: formatDateTime(slot.startAt) }) : t("Bemor va vaqtni tanlang")}
           </button>
         </>
       }
@@ -62,7 +63,7 @@ export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
         <Alert>{error}</Alert>
 
         <section className="step">
-          <h3 className="step-title">1. Bemor</h3>
+          <h3 className="step-title">{t("1. Bemor")}</h3>
           {patient ? (
             <div className="picked">
               <span>
@@ -70,7 +71,7 @@ export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
                 <span className="muted">{patient.phone && `, ${patient.phone}`}</span>
               </span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPatient(null)}>
-                O'zgartirish
+                {t("O'zgartirish")}
               </button>
             </div>
           ) : (
@@ -79,18 +80,18 @@ export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
         </section>
 
         <section className="step">
-          <h3 className="step-title">2. Shifokor va xizmat</h3>
+          <h3 className="step-title">{t("2. Shifokor va xizmat")}</h3>
           <div className="form-grid">
-            <Field label="Shifokor" name="doctor" as="select" value={doctorId}
+            <Field label={t("Shifokor")} name="doctor" as="select" value={doctorId}
               onChange={(e) => { setDoctorId(e.target.value); setSlot(null) }}>
-              <option value="">Tanlang</option>
+              <option value="">{t("Tanlang")}</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.fullName} ({d.specialty.name})
+                  {d.fullName} ({t(d.specialty.name)})
                 </option>
               ))}
             </Field>
-            <Field label="Xizmat" name="service" as="select" value={serviceId ?? ''} disabled={!services?.length}
+            <Field label={t("Xizmat")} name="service" as="select" value={serviceId ?? ''} disabled={!services?.length}
               onChange={(e) => setServiceId(Number(e.target.value))}>
               {(services ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
@@ -103,7 +104,7 @@ export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
 
         {doctorId && (
           <section className="step">
-            <h3 className="step-title">3. Vaqt</h3>
+            <h3 className="step-title">{t("3. Vaqt")}</h3>
             {doctorLoading || !doctor ? (
               <Loading />
             ) : (
@@ -117,7 +118,7 @@ export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
 }
 
 /** Mavjud bemorni qidirish yoki yangi bemor kartasini ochish. */
-function PatientPicker({ onPick }) {
+export function PatientPicker({ onPick }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState(null)
   const [adding, setAdding] = useState(false)
@@ -164,17 +165,17 @@ function PatientPicker({ onPick }) {
     return (
       <form className="form-grid" onSubmit={create} noValidate>
         <Alert>{error}</Alert>
-        <Field label="Ism va familiya" name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} autoFocus />
-        <Field label="Telefon" name="phone" type="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={onChange}
+        <Field label={t("Ism va familiya")} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} autoFocus />
+        <Field label={t("Telefon")} name="phone" type="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={onChange}
           error={fieldErrors.phone} />
-        <Field label="Email (ixtiyoriy)" name="email" type="email" value={form.email} onChange={onChange}
-          error={fieldErrors.email} hint="Bo'lsa, tasdiq va eslatma xati yuboriladi" className="span-2" />
+        <Field label={t("Email (ixtiyoriy)")} name="email" type="email" value={form.email} onChange={onChange}
+          error={fieldErrors.email} hint={t("Bo'lsa, tasdiq va eslatma xati yuboriladi")} className="span-2" />
         <div className="span-2 row-actions">
           <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-            {busy ? 'Saqlanmoqda' : 'Bemorni saqlash'}
+            {busy ? t("Saqlanmoqda") : t("Bemorni saqlash")}
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(false)}>
-            Qidiruvga qaytish
+            {t("Qidiruvga qaytish")}
           </button>
         </div>
       </form>
@@ -183,8 +184,8 @@ function PatientPicker({ onPick }) {
 
   return (
     <div className="stack-sm">
-      <Field label="Ism, telefon yoki email bo'yicha qidirish" name="patient-search" type="search" value={q}
-        onChange={(e) => setQ(e.target.value)} placeholder="Kamida 2 ta belgi" autoFocus />
+      <Field label={t("Ism, telefon yoki email bo'yicha qidirish")} name="patient-search" type="search" value={q}
+        onChange={(e) => setQ(e.target.value)} placeholder={t("Kamida 2 ta belgi")} autoFocus />
       {results && results.length > 0 && (
         <ul className="pick-list">
           {results.map((p) => (
@@ -192,17 +193,17 @@ function PatientPicker({ onPick }) {
               <button type="button" disabled={!p.enabled} onClick={() => onPick(p)}>
                 <strong>{p.fullName}</strong>
                 <span className="muted small">
-                  {p.phone ?? "Telefon yo'q"}
-                  {!p.enabled && ', bloklangan'}
+                  {p.phone ?? t("Telefon yo'q")}
+                  {!p.enabled && t(", bloklangan")}
                 </span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {results && results.length === 0 && <p className="muted small">Bunday bemor topilmadi.</p>}
+      {results && results.length === 0 && <p className="muted small">{t("Bunday bemor topilmadi.")}</p>}
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setAdding(true); setForm((f) => ({ ...f, fullName: /\d/.test(q) ? '' : q })) }}>
-        Yangi bemor qo'shish
+        {t("Yangi bemor qo'shish")}
       </button>
     </div>
   )

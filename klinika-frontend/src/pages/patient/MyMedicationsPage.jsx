@@ -11,7 +11,7 @@ import { t } from '../../i18n/index.js'
 
 /** Dori ichish eslatmalari: shifokor retseptda "kuniga N mahal, M kun" yozganda o'zi paydo bo'ladi. */
 export default function MyMedicationsPage() {
-  const { data, error, loading, reload } = useLoad(() => appointmentApi.medications(), [])
+  const { data, error, loading, reload } = useLoad(() => appointmentApi.medications(), [], 'my:medications')
   const { data: tg } = useLoad(() => profileApi.telegram(), [])
   const [actionError, setActionError] = useState(null)
   const today = toISODate(new Date())

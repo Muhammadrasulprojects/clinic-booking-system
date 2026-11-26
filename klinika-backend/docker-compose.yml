@@ -50,7 +50,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/klinika
       DB_USERNAME: klinika
       DB_PASSWORD: klinika
-      CORS_ORIGINS: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173,http://localhost:8088
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
       SITE_URL: http://localhost:5173
@@ -61,11 +61,52 @@ services:
       STORAGE_DIR: /app/files
       # Telegram bot tokeni shu papkadagi .env faylidan olinadi (README'ga qarang)
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # Yuklama sinovida bitta kompyuterdan minglab so'rov keladi: o'shanda RATE_LIMIT_ENABLED=false (loadtest/README.md)
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       TZ: Asia/Tashkent
     ports:
       - "8080:8080"
     volumes:
       - klinika-files:/app/files
+      # Zaxira nusxalar holati (admin -> Tizim) va "Hozir nusxa olish" so'rovi
+      - ./backups:/backups
+
+  # Zaxira nusxa: har kuni 02:30 (Toshkent) baza + yuklangan fayllar, tiklash sinovi bilan.
+  # Nusxalar shu papkadagi "backups" ichida: daily (7 kun), weekly (4 hafta), files (tahlil fayllari).
+  # Ularni vaqti-vaqti bilan boshqa diskka yoki bulutga ham ko'chiring (README: "Zaxira nusxa").
+  backup:
+    image: postgres:16-alpine
+    container_name: klinika-backup
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: klinika
+      PGPASSWORD: klinika
+      PGDATABASE: klinika
+      TZ: UZT-5                    # Toshkent vaqti (UTC+5)
+      BACKUP_CRON: "30 2 * * *"    # har kuni 02:30
+      KEEP_DAILY: 7
+      KEEP_WEEKLY: 4
+    volumes:
+      - ./backup:/backup:ro
+      - ./backups:/backups
+      - klinika-files:/files:ro
+    entrypoint: ["sh", "/backup/entrypoint.sh"]
+    restart: unless-stopped
+
+  # Production ko'rinishi: tayyor frontend nginx orqali (gzip, kesh, xavfsizlik sarlavhalari).
+  # Ishga tushirish: docker compose --profile web up --build   ->  http://localhost:8088
+  # klinika-frontend papkasi shu papka yonida turishi kerak (Desktop\Clinic\klinika-frontend).
+  web:
+    profiles: ["web"]
+    build: ../klinika-frontend
+    container_name: klinika-web
+    depends_on:
+      - api
+    ports:
+      - "8088:80"
 
 volumes:
   klinika-data:

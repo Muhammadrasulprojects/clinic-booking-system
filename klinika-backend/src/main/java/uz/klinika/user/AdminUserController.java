@@ -3,16 +3,21 @@ package uz.klinika.user;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import uz.klinika.common.PageResponse;
+import uz.klinika.security.CurrentUser;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/users")
@@ -50,5 +55,30 @@ public class AdminUserController {
     @PatchMapping("/{id}/unblock")
     public AdminUserResponse unblock(@PathVariable Long id) {
         return adminUserService.unblock(id);
+    }
+
+    @GetMapping("/{id}/permissions")
+    public PermissionsResponse permissions(@PathVariable Long id) {
+        return adminUserService.permissions(id);
+    }
+
+    /** {"permissions": ["CASH", "CRM"]} yoki {"permissions": null}: standartga qaytarish. */
+    @PutMapping("/{id}/permissions")
+    public PermissionsResponse setPermissions(@PathVariable Long id, @RequestBody PermissionsRequest req) {
+        return adminUserService.setPermissions(id, req.permissions());
+    }
+
+    public record PermissionsRequest(List<Permission> permissions) {
+    }
+
+    @PostMapping("/{id}/2fa/reset")
+    public AdminUserResponse resetTwoFactor(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
+        return adminUserService.resetTwoFactor(current.id(), id);
+    }
+
+    @PostMapping("/{id}/logout-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logoutEverywhere(@PathVariable Long id) {
+        adminUserService.logoutEverywhere(id);
     }
 }

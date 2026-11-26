@@ -22,7 +22,13 @@ public record RegisterRequest(
         String phone,
 
         // Ixtiyoriy: ro'yxatdan o'tgan paytdagi sayt tili
-        @Pattern(regexp = "uz|ru", message = "Til faqat uz yoki ru bo'lishi mumkin")
-        String lang
+        @Pattern(regexp = "uz|ru|en", message = "Til faqat uz, ru yoki en bo'lishi mumkin")
+        String lang,
+
+        // Ixtiyoriy: do'st taklif kodi
+        @Size(max = 12) String referralCode
 ) {
+    public RegisterRequest(String email, String password, String fullName, String phone, String lang) {
+        this(email, password, fullName, phone, lang, null);
+    }
 }

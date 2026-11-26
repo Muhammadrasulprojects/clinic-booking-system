@@ -1,0 +1,1290 @@
+{
+ "\"{}\": norma chegarasi noto'g'ri": {
+  "en": "\"{}\": invalid normal range",
+  "ru": "\"{}\": неверные границы нормы"
+ },
+ "\"{}\": qiymat kiritilmagan": {
+  "en": "\"{}\": value not entered",
+  "ru": "\"{}\": значение не введено"
+ },
+ "'to' sanasi 'from' dan oldin bo'lishi mumkin emas": {
+  "en": "The 'to' date cannot be before the 'from' date",
+  "ru": "Дата «по» не может быть раньше даты «с»"
+ },
+ "Akkaunt bloklangan. Klinika ma'muriyatiga murojaat qiling": {
+  "en": "Account is blocked. Please contact the clinic administration",
+  "ru": "Аккаунт заблокирован. Обратитесь в администрацию клиники"
+ },
+ "Aloqa turi noto'g'ri": {
+  "en": "Invalid contact type",
+  "ru": "Неверный тип контакта"
+ },
+ "Asosiy foiz (%)": {
+  "en": "Base percentage (%)",
+  "ru": "Основной процент (%)"
+ },
+ "Avval QR-kodni skanerlang": {
+  "en": "Scan the QR code first",
+  "ru": "Сначала отсканируйте QR-код"
+ },
+ "Avval kassa smenasini oching": {
+  "en": "Open a cash shift first",
+  "ru": "Сначала откройте кассовую смену"
+ },
+ "Baho 0 dan 10 gacha": {
+  "en": "Score must be from 0 to 10",
+  "ru": "Оценка от 0 до 10"
+ },
+ "Baho faqat o'tkazilgan qabulga qo'yiladi": {
+  "en": "Only a completed appointment can be rated",
+  "ru": "Оценить можно только состоявшийся приём"
+ },
+ "Baholash muddati o'tgan ({} kun)": {
+  "en": "The rating period has expired ({} days)",
+  "ru": "Срок для оценки истёк ({} дн.)"
+ },
+ "Bahoni tanlang": {
+  "en": "Choose a rating",
+  "ru": "Выберите оценку"
+ },
+ "BaxaMed: rahbar hisoboti {} - {}": {
+  "en": "BaxaMed: management report {} - {}",
+  "ru": "BaxaMed: отчёт для руководителя {} - {}"
+ },
+ "Bekor qilingan hisobga chegirma qo'llab bo'lmaydi": {
+  "en": "A discount cannot be applied to a cancelled invoice",
+  "ru": "К отменённому счёту нельзя применить скидку"
+ },
+ "Bekor qilingan hisobga paket qo'llab bo'lmaydi": {
+  "en": "A package cannot be applied to a cancelled invoice",
+  "ru": "К отменённому счёту нельзя применить пакет"
+ },
+ "Bekor qilingan hisobga to'lov qabul qilib bo'lmaydi": {
+  "en": "Payment cannot be taken on a cancelled invoice",
+  "ru": "По отменённому счёту нельзя принять оплату"
+ },
+ "Bekor qilingan qabulga fayl biriktirib bo'lmaydi": {
+  "en": "A file cannot be attached to a cancelled appointment",
+  "ru": "К отменённому приёму нельзя прикрепить файл"
+ },
+ "Bekor qilingan yoki kelmagan qabul uchun hisob ochib bo'lmaydi": {
+  "en": "An invoice cannot be opened for a cancelled or missed appointment",
+  "ru": "Для отменённого приёма или неявки нельзя открыть счёт"
+ },
+ "Bekor qilingan yoki kelmagan qabul uchun ma'lumotnoma berib bo'lmaydi": {
+  "en": "A certificate cannot be issued for a cancelled or missed appointment",
+  "ru": "Для отменённого приёма или неявки нельзя выдать справку"
+ },
+ "Bekor qilingan yoki kelmagan qabul uchun yo'llanma berib bo'lmaydi": {
+  "en": "A referral cannot be issued for a cancelled or missed appointment",
+  "ru": "Для отменённого приёма или неявки нельзя выдать направление"
+ },
+ "Bekor qilingan yoki kelmagan qabulga buyurtma berib bo'lmaydi": {
+  "en": "An order cannot be placed for a cancelled or missed appointment",
+  "ru": "Для отменённого приёма или неявки нельзя сделать заказ"
+ },
+ "Bekor qilingan yoki kelmagan qabulga qayta qabul belgilab bo'lmaydi": {
+  "en": "A follow-up cannot be set for a cancelled or missed appointment",
+  "ru": "Для отменённого приёма или неявки нельзя назначить повторный приём"
+ },
+ "Bemor": {
+  "en": "Patient",
+  "ru": "Пациент"
+ },
+ "Bemor Telegram'ni ulamagan: qo'ng'iroq qiling": {
+  "en": "The patient has not connected Telegram: please call",
+  "ru": "Пациент не подключил Telegram: позвоните"
+ },
+ "Bemor allaqachon navbatda: {}": {
+  "en": "The patient is already in the queue: {}",
+  "ru": "Пациент уже в очереди: {}"
+ },
+ "Bemor hali klinikaga kelmagan": {
+  "en": "The patient has not arrived at the clinic yet",
+  "ru": "Пациент ещё не пришёл в клинику"
+ },
+ "Bemor topilmadi": {
+  "en": "Patient not found",
+  "ru": "Пациент не найден"
+ },
+ "Bir vaqtda ko'pi bilan {} ta kutishga yozilish mumkin": {
+  "en": "You can be on at most {} waitlists at a time",
+  "ru": "Одновременно можно быть не более чем в {} листах ожидания"
+ },
+ "Bir xizmat paketda ikki marta ko'rsatilgan": {
+  "en": "A service is listed twice in the package",
+  "ru": "Одна услуга указана в пакете дважды"
+ },
+ "Birinchi qabul: {}": {
+  "en": "First visit: {}",
+  "ru": "Первый приём: {}"
+ },
+ "Bitta davr {} kundan oshmasin": {
+  "en": "A period must not exceed {} days",
+  "ru": "Период не должен превышать {} дн."
+ },
+ "Boshlang'ich naqd manfiy bo'lmasin": {
+  "en": "Opening cash cannot be negative",
+  "ru": "Начальная сумма наличных не может быть отрицательной"
+ },
+ "Boshlanish sanasi tugash sanasidan keyin bo'lmasin": {
+  "en": "The start date can't be after the end date",
+  "ru": "Дата начала не может быть позже даты окончания"
+ },
+ "Bu amal uchun ruxsat yo'q": {
+  "en": "You do not have permission for this action",
+  "ru": "Нет прав для этого действия"
+ },
+ "Bu bemor akkaunti bloklangan": {
+  "en": "This patient's account is blocked",
+  "ru": "Аккаунт этого пациента заблокирован"
+ },
+ "Bu bemor promo-koddan allaqachon foydalangan": {
+  "en": "This patient has already used the promo code",
+  "ru": "Этот пациент уже использовал промокод"
+ },
+ "Bu buyurtma yopilgan": {
+  "en": "This order is closed",
+  "ru": "Этот заказ закрыт"
+ },
+ "Bu buyurtmani endi bekor qilib bo'lmaydi": {
+  "en": "This order can no longer be cancelled",
+  "ru": "Этот заказ уже нельзя отменить"
+ },
+ "Bu email bilan bemor allaqachon mavjud. Qidiruvdan toping": {
+  "en": "A patient with this email already exists. Find them in the search",
+  "ru": "Пациент с таким email уже есть. Найдите его через поиск"
+ },
+ "Bu email bilan foydalanuvchi allaqachon mavjud": {
+  "en": "A user with this email already exists",
+  "ru": "Пользователь с таким email уже существует"
+ },
+ "Bu hisobda chegirma allaqachon bor": {
+  "en": "This invoice already has a discount",
+  "ru": "На этом счёте уже есть скидка"
+ },
+ "Bu hisobda promo-kod yo'q": {
+  "en": "This invoice has no promo code",
+  "ru": "На этом счёте нет промокода"
+ },
+ "Bu hisobga paket qo'llanmagan": {
+  "en": "No package was applied to this invoice",
+  "ru": "К этому счёту пакет не применялся"
+ },
+ "Bu kunda bo'sh vaqt bor, to'g'ridan-to'g'ri yozilishingiz mumkin": {
+  "en": "There are free times on this day, you can book directly",
+  "ru": "На этот день есть свободное время, можно записаться сразу"
+ },
+ "Bu kunlarda {} ta faol qabul bor. Davrni saqlasangiz, ular bekor qilinadi": {
+  "en": "There are {} active appointments on these days. If you save the period, they will be cancelled",
+  "ru": "В эти дни {} активных приёмов. Если сохранить период, они будут отменены"
+ },
+ "Bu kupon boshqa bemorga tegishli": {
+  "en": "This coupon belongs to another patient",
+  "ru": "Этот купон принадлежит другому пациенту"
+ },
+ "Bu mutaxassislikka biriktirilgan shifokorlar bor, avval ularni o'zgartiring": {
+  "en": "Doctors are assigned to this specialty, change them first",
+  "ru": "К этой специальности привязаны врачи, сначала измените их"
+ },
+ "Bu oila a'zosining qabullari bor, uni o'chirib bo'lmaydi": {
+  "en": "This family member has appointments and cannot be removed",
+  "ru": "У этого члена семьи есть записи, удалить его нельзя"
+ },
+ "Bu oila a'zosining shu vaqtda boshqa qabuli bor": {
+  "en": "This family member already has an appointment at this time",
+  "ru": "У этого члена семьи уже есть запись на это время"
+ },
+ "Bu paket allaqachon qaytarilgan": {
+  "en": "This package has already been returned",
+  "ru": "Этот пакет уже возвращён"
+ },
+ "Bu paket boshqa bemorga tegishli": {
+  "en": "This package belongs to another patient",
+  "ru": "Этот пакет принадлежит другому пациенту"
+ },
+ "Bu parol juda keng tarqalgan. Boshqa parol tanlang": {
+  "en": "This password is too common. Choose another one",
+  "ru": "Этот пароль слишком распространён. Выберите другой"
+ },
+ "Bu qabul allaqachon baholangan": {
+  "en": "This appointment has already been rated",
+  "ru": "Этот приём уже оценён"
+ },
+ "Bu qabul allaqachon yakunlangan": {
+  "en": "This appointment is already finished",
+  "ru": "Этот приём уже завершён"
+ },
+ "Bu qabul bekor qilingan yoki o'tib ketgan": {
+  "en": "This appointment was cancelled or has passed",
+  "ru": "Этот приём отменён или уже прошёл"
+ },
+ "Bu qabul bo'yicha yozishma yopilgan (qabuldan keyin {} kun ichida yozish mumkin)": {
+  "en": "The chat for this appointment is closed (you can write within {} days after the appointment)",
+  "ru": "Переписка по этому приёму закрыта (писать можно в течение {} дн. после приёма)"
+ },
+ "Bu qabul faol emas (holati: {})": {
+  "en": "This appointment is not active (status: {})",
+  "ru": "Этот приём не активен (статус: {})"
+ },
+ "Bu qabul uchun hisob allaqachon ochilgan": {
+  "en": "An invoice for this appointment is already open",
+  "ru": "Счёт по этому приёму уже открыт"
+ },
+ "Bu qabulga allaqachon baho qo'ygansiz": {
+  "en": "You have already rated this appointment",
+  "ru": "Вы уже оценили этот приём"
+ },
+ "Bu qabulni bekor qilib bo'lmaydi (holati: {})": {
+  "en": "This appointment cannot be cancelled (status: {})",
+  "ru": "Этот приём нельзя отменить (статус: {})"
+ },
+ "Bu qabulni {} mumkin emas (holati: {})": {
+  "en": "This appointment cannot be {} (status: {})",
+  "ru": "Этот приём нельзя {} (статус: {})"
+ },
+ "Bu qabulning holatini o'zgartirib bo'lmaydi (holati: {})": {
+  "en": "The status of this appointment cannot be changed (status: {})",
+  "ru": "Статус этого приёма нельзя изменить (статус: {})"
+ },
+ "Bu sanaga kutishga yozilib bo'lmaydi": {
+  "en": "You cannot join the waitlist for this date",
+  "ru": "На эту дату нельзя встать в лист ожидания"
+ },
+ "Bu sanalar boshqa dam olish davri bilan kesishadi": {
+  "en": "These dates overlap with another time-off period",
+  "ru": "Эти даты пересекаются с другим периодом отдыха"
+ },
+ "Bu shifokorda bu xizmat allaqachon bor": {
+  "en": "This doctor already has this service",
+  "ru": "У этого врача уже есть эта услуга"
+ },
+ "Bu so'rov allaqachon ko'rib chiqilgan": {
+  "en": "This request has already been reviewed",
+  "ru": "Этот запрос уже рассмотрен"
+ },
+ "Bu vaqt allaqachon band": {
+  "en": "This time is already taken",
+  "ru": "Это время уже занято"
+ },
+ "Bu xizmat hozir ko'rsatilmaydi": {
+  "en": "This service is not currently offered",
+  "ru": "Эта услуга сейчас не оказывается"
+ },
+ "Bu xonaga shifokor biriktirilgan, avval shifokorning xonasini o'zgartiring": {
+  "en": "A doctor is assigned to this room, change the doctor's room first",
+  "ru": "К этому кабинету привязан врач, сначала смените кабинет врача"
+ },
+ "Bu yerda faqat bemor, registrator va laborant akkauntlarini bloklash mumkin": {
+  "en": "Only patient, receptionist and lab technician accounts can be blocked here",
+  "ru": "Здесь можно блокировать только аккаунты пациентов, регистраторов и лаборантов"
+ },
+ "Bu yerda faqat bemor, registrator va laborantlar ko'rsatiladi": {
+  "en": "Only patients, receptionists and lab technicians are shown here",
+  "ru": "Здесь показываются только пациенты, регистраторы и лаборанты"
+ },
+ "Bunday kod allaqachon bor": {
+  "en": "This code already exists",
+  "ru": "Такой код уже есть"
+ },
+ "Bunday manzil topilmadi": {
+  "en": "Address not found",
+  "ru": "Такой адрес не найден"
+ },
+ "Bunday mutaxassislik allaqachon bor": {
+  "en": "This specialty already exists",
+  "ru": "Такая специальность уже есть"
+ },
+ "Bunday nomli mahsulot allaqachon bor": {
+  "en": "An item with this name already exists",
+  "ru": "Товар с таким названием уже есть"
+ },
+ "Bunday nomli paket allaqachon bor": {
+  "en": "A package with this name already exists",
+  "ru": "Пакет с таким названием уже есть"
+ },
+ "Bunday nomli shablon allaqachon bor": {
+  "en": "A template with this name already exists",
+  "ru": "Шаблон с таким названием уже есть"
+ },
+ "Bunday nomli xizmat katalogda bor": {
+  "en": "A service with this name already exists in the catalog",
+  "ru": "Услуга с таким названием уже есть в каталоге"
+ },
+ "Bunday promo-kod yo'q": {
+  "en": "No such promo code",
+  "ru": "Такого промокода нет"
+ },
+ "Bunday xona allaqachon bor": {
+  "en": "This room already exists",
+  "ru": "Такой кабинет уже есть"
+ },
+ "Buyurtma topilmadi": {
+  "en": "Order not found",
+  "ru": "Заказ не найден"
+ },
+ "Chegirma hisob summasidan oshmasin": {
+  "en": "The discount must not exceed the invoice amount",
+  "ru": "Скидка не должна превышать сумму счёта"
+ },
+ "Dam olish davri topilmadi": {
+  "en": "Time-off period not found",
+  "ru": "Период отдыха не найден"
+ },
+ "Davr 1 yildan oshmasin": {
+  "en": "The period must not exceed 1 year",
+  "ru": "Период не должен превышать 1 год"
+ },
+ "Davr bir yildan oshmasin": {
+  "en": "The period must not exceed one year",
+  "ru": "Период не должен превышать один год"
+ },
+ "Davr boshi oxiridan keyin bo'lmasin": {
+  "en": "The period start must not be after its end",
+  "ru": "Начало периода не должно быть позже конца"
+ },
+ "Davr noto'g'ri yoki 3 oydan uzun": {
+  "en": "Invalid period or longer than 3 months",
+  "ru": "Неверный период или он длиннее 3 месяцев"
+ },
+ "Dori nomi kiritilmagan": {
+  "en": "Medicine name not entered",
+  "ru": "Не введено название лекарства"
+ },
+ "Email kiritilmagan": {
+  "en": "Email not entered",
+  "ru": "Не введён email"
+ },
+ "Email noto'g'ri": {
+  "en": "Invalid email",
+  "ru": "Неверный email"
+ },
+ "Email yoki parol noto'g'ri": {
+  "en": "Incorrect email or password",
+  "ru": "Неверный email или пароль"
+ },
+ "Eslatma topilmadi": {
+  "en": "Reminder not found",
+  "ru": "Напоминание не найдено"
+ },
+ "Faqat PDF, JPG yoki PNG fayl yuklash mumkin": {
+  "en": "Only PDF, JPG or PNG files can be uploaded",
+  "ru": "Можно загрузить только файл PDF, JPG или PNG"
+ },
+ "Faqat bugungi qabulga kelganini belgilash mumkin": {
+  "en": "Only today's appointments can be checked in",
+  "ru": "Отметить приход можно только для сегодняшнего приёма"
+ },
+ "Faqat kutilayotgan qabulni tasdiqlash mumkin": {
+  "en": "Only a pending appointment can be confirmed",
+  "ru": "Подтвердить можно только ожидающий приём"
+ },
+ "Faqat kutilayotgan so'rovni bekor qilish mumkin": {
+  "en": "Only a pending request can be cancelled",
+  "ru": "Отменить можно только ожидающий запрос"
+ },
+ "Faqat o'zingiz yuklagan faylni o'chira olasiz": {
+  "en": "You can only delete files you uploaded yourself",
+  "ru": "Удалить можно только файл, который вы загрузили сами"
+ },
+ "Faqat tugagan qabulni baholash mumkin": {
+  "en": "Only a finished appointment can be rated",
+  "ru": "Оценить можно только завершённый приём"
+ },
+ "Fayl hajmi 10 MB dan oshmasin": {
+  "en": "File size must not exceed 10 MB",
+  "ru": "Размер файла не должен превышать 10 МБ"
+ },
+ "Fayl ombori vaqtincha ishlamayapti. Birozdan keyin urinib ko'ring": {
+  "en": "File storage is temporarily unavailable. Please try again shortly",
+  "ru": "Хранилище файлов временно недоступно. Попробуйте чуть позже"
+ },
+ "Fayl tanlanmagan": {
+  "en": "No file selected",
+  "ru": "Файл не выбран"
+ },
+ "Fayl topilmadi": {
+  "en": "File not found",
+  "ru": "Файл не найден"
+ },
+ "Fayl yuborilmagan yoki so'rov noto'g'ri": {
+  "en": "No file was sent or the request is invalid",
+  "ru": "Файл не отправлен или запрос неверный"
+ },
+ "Faylni o'qib bo'lmadi": {
+  "en": "Could not read the file",
+  "ru": "Не удалось прочитать файл"
+ },
+ "Foiz 100 dan oshmasin": {
+  "en": "The percentage must not exceed 100",
+  "ru": "Процент не должен превышать 100"
+ },
+ "Foydalanuvchi topilmadi": {
+  "en": "User not found",
+  "ru": "Пользователь не найден"
+ },
+ "Havola eskirgan yoki allaqachon ishlatilgan. Yangisini so'rang": {
+  "en": "The link has expired or was already used. Request a new one",
+  "ru": "Ссылка устарела или уже использована. Запросите новую"
+ },
+ "Hech narsa o'zgartirilmagan": {
+  "en": "Nothing was changed",
+  "ru": "Ничего не изменено"
+ },
+ "Hisob allaqachon bekor qilingan": {
+  "en": "The invoice is already cancelled",
+  "ru": "Счёт уже отменён"
+ },
+ "Hisob summasi (so'm)": {
+  "en": "Billed (UZS)",
+  "ru": "Сумма счетов (сум)"
+ },
+ "Hisob to'liq to'langan": {
+  "en": "The invoice is fully paid",
+  "ru": "Счёт полностью оплачен"
+ },
+ "Hisob topilmadi": {
+  "en": "Invoice not found",
+  "ru": "Счёт не найден"
+ },
+ "Ikki bosqichli kirish allaqachon yoqilgan": {
+  "en": "Two-step sign-in is already on",
+  "ru": "Двухэтапный вход уже включён"
+ },
+ "Ikki bosqichli kirish yoqilmagan": {
+  "en": "Two-step sign-in is not on",
+  "ru": "Двухэтапный вход не включён"
+ },
+ "Ish haqi (so'm)": {
+  "en": "Pay (UZS)",
+  "ru": "Зарплата (сум)"
+ },
+ "Ism bo'sh bo'lmasin": {
+  "en": "Name must not be empty",
+  "ru": "Имя не должно быть пустым"
+ },
+ "Ism kiritilmagan": {
+  "en": "Name not entered",
+  "ru": "Не введено имя"
+ },
+ "Izoh 1000 belgidan oshmasin": {
+  "en": "The note must not exceed 1000 characters",
+  "ru": "Комментарий не должен превышать 1000 символов"
+ },
+ "Izoh topilmadi": {
+  "en": "Note not found",
+  "ru": "Комментарий не найден"
+ },
+ "Jadvalni o'qib bo'lmadi": {
+  "en": "Could not read the schedule",
+  "ru": "Не удалось прочитать график"
+ },
+ "Jins noto'g'ri": {
+  "en": "Invalid sex",
+  "ru": "Неверно указан пол"
+ },
+ "Joriy parol noto'g'ri": {
+  "en": "Current password is wrong",
+  "ru": "Текущий пароль неверен"
+ },
+ "Joriy parolni kiriting": {
+  "en": "Enter your current password",
+  "ru": "Введите текущий пароль"
+ },
+ "Juda ko'p noto'g'ri urinish. {} daqiqadan keyin qayta urinib ko'ring": {
+  "en": "Too many failed attempts. Try again in {} minutes",
+  "ru": "Слишком много неудачных попыток. Попробуйте снова через {} мин"
+ },
+ "Juda ko'p so'rov yuborildi. {} soniyadan keyin qayta urinib ko'ring.": {
+  "en": "Too many requests. Try again in {} seconds.",
+  "ru": "Слишком много запросов. Повторите через {} с."
+ },
+ "Kalendar faqat bemor va shifokorlar uchun": {
+  "en": "The calendar is only for patients and doctors",
+  "ru": "Календарь доступен только пациентам и врачам"
+ },
+ "Kalendar topilmadi": {
+  "en": "Calendar not found",
+  "ru": "Календарь не найден"
+ },
+ "Kamida 5 daqiqa": {
+  "en": "At least 5 minutes",
+  "ru": "Не менее 5 минут"
+ },
+ "Kamida bitta ko'rsatkich kiriting": {
+  "en": "Enter at least one parameter",
+  "ru": "Введите хотя бы один показатель"
+ },
+ "Karta yopilgan. Tuzatish sababini yozing (kamida {} ta belgi)": {
+  "en": "The record is closed. Enter a reason for the correction (at least {} characters)",
+  "ru": "Карта закрыта. Укажите причину исправления (не менее {} символов)"
+ },
+ "Kassa tushumi (so'm)": {
+  "en": "Cash revenue (UZS)",
+  "ru": "Кассовая выручка (сум)"
+ },
+ "Kassir": {
+  "en": "Cashier",
+  "ru": "Кассир"
+ },
+ "Kelmagan": {
+  "en": "No-shows",
+  "ru": "Неявки"
+ },
+ "Kelmagan: {}": {
+  "en": "Missed: {}",
+  "ru": "Не пришёл: {}"
+ },
+ "Kelmaganlar %": {
+  "en": "No-shows %",
+  "ru": "Неявки %"
+ },
+ "Keyingi aloqa sanasi o'tmishda bo'lishi mumkin emas": {
+  "en": "The next contact date cannot be in the past",
+  "ru": "Дата следующего контакта не может быть в прошлом"
+ },
+ "Ko'pi bilan 480 daqiqa": {
+  "en": "At most 480 minutes",
+  "ru": "Не более 480 минут"
+ },
+ "Ko'pi bilan {} kun oldinga yozilish mumkin": {
+  "en": "You can book at most {} days ahead",
+  "ru": "Записаться можно не более чем на {} дн. вперёд"
+ },
+ "Ko'pi bilan {} ta oila a'zosini qo'shish mumkin": {
+  "en": "You can add at most {} family members",
+  "ru": "Можно добавить не более {} членов семьи"
+ },
+ "Ko'rsatkich": {
+  "en": "Metric",
+  "ru": "Показатель"
+ },
+ "Ko'rsatkich nomi kiritilmagan": {
+  "en": "Parameter name not entered",
+  "ru": "Не введено название показателя"
+ },
+ "Kod noto'g'ri": {
+  "en": "Wrong code",
+  "ru": "Неверный код"
+ },
+ "Kod noto'g'ri. Ilovadagi joriy kodni kiriting": {
+  "en": "Wrong code. Enter the current code from the app",
+  "ru": "Неверный код. Введите текущий код из приложения"
+ },
+ "Kod noto'g'ri. Ilovadagi joriy kodni yoki zaxira kodni kiriting": {
+  "en": "Wrong code. Enter the current code from the app or a backup code",
+  "ru": "Неверный код. Введите текущий код из приложения или резервный код"
+ },
+ "Kod: 3-30 ta lotin harf, raqam, - yoki _": {
+  "en": "Code: 3–30 Latin letters, digits, - or _",
+  "ru": "Код: 3–30 латинских букв, цифр, - или _"
+ },
+ "Kodni kiriting": {
+  "en": "Enter a code",
+  "ru": "Введите код"
+ },
+ "Konsultatsiya narxi kiritilmagan": {
+  "en": "Consultation price not entered",
+  "ru": "Не указана цена консультации"
+ },
+ "Kutish yozuvi topilmadi": {
+  "en": "Waitlist entry not found",
+  "ru": "Запись в листе ожидания не найдена"
+ },
+ "Ma'lumot bazadagi cheklovga zid keladi": {
+  "en": "The data conflicts with a database constraint",
+  "ru": "Данные противоречат ограничению базы данных"
+ },
+ "Ma'lumotlar noto'g'ri to'ldirilgan": {
+  "en": "Some fields are filled in incorrectly",
+  "ru": "Данные заполнены неверно"
+ },
+ "Ma'lumotnoma allaqachon bekor qilingan": {
+  "en": "The certificate is already revoked",
+  "ru": "Справка уже отменена"
+ },
+ "Ma'lumotnoma topilmadi": {
+  "en": "Certificate not found",
+  "ru": "Справка не найдена"
+ },
+ "Mahsulot faol emas": {
+  "en": "The item is inactive",
+  "ru": "Товар неактивен"
+ },
+ "Mahsulot topilmadi": {
+  "en": "Item not found",
+  "ru": "Товар не найден"
+ },
+ "Miqdor 0 dan katta bo'lsin": {
+  "en": "Quantity must be greater than 0",
+  "ru": "Количество должно быть больше 0"
+ },
+ "Muddati o'tgan paketni qaytarib bo'lmaydi": {
+  "en": "An expired package cannot be returned",
+  "ru": "Просроченный пакет вернуть нельзя"
+ },
+ "Mutaxassislik": {
+  "en": "Specialty",
+  "ru": "Специальность"
+ },
+ "Mutaxassislik topilmadi": {
+  "en": "Specialty not found",
+  "ru": "Специальность не найдена"
+ },
+ "Mutaxassislikni tanlang": {
+  "en": "Choose a specialty",
+  "ru": "Выберите специальность"
+ },
+ "Narx 0 dan katta bo'lsin": {
+  "en": "Price must be greater than 0",
+  "ru": "Цена должна быть больше 0"
+ },
+ "Narx kiritilmagan": {
+  "en": "Price not entered",
+  "ru": "Не указана цена"
+ },
+ "Narx manfiy bo'lmasin": {
+  "en": "Price cannot be negative",
+  "ru": "Цена не может быть отрицательной"
+ },
+ "Natija noto'g'ri": {
+  "en": "Invalid result",
+  "ru": "Неверный результат"
+ },
+ "Noma'lum hisobot turi: {}": {
+  "en": "Unknown report type: {}",
+  "ru": "Неизвестный тип отчёта: {}"
+ },
+ "Noma'lum ro'yxat": {
+  "en": "Unknown list",
+  "ru": "Неизвестный список"
+ },
+ "Noma'lum turi": {
+  "en": "Unknown type",
+  "ru": "Неизвестный тип"
+ },
+ "Nomi kiritilmagan": {
+  "en": "Name not entered",
+  "ru": "Не введено название"
+ },
+ "O'lchov birligi kiritilmagan": {
+  "en": "Unit of measure not entered",
+  "ru": "Не указана единица измерения"
+ },
+ "O'rtacha chek": {
+  "en": "Average bill",
+  "ru": "Средний чек"
+ },
+ "O'tgan davr": {
+  "en": "Previous period",
+  "ru": "Прошлый период"
+ },
+ "O'tgan sanalarni bloklab bo'lmaydi": {
+  "en": "Past dates cannot be blocked",
+  "ru": "Прошедшие даты нельзя заблокировать"
+ },
+ "O'tgan vaqtga yozilib bo'lmaydi": {
+  "en": "You cannot book a time in the past",
+  "ru": "Нельзя записаться на прошедшее время"
+ },
+ "O'tkazilgan": {
+  "en": "Completed",
+  "ru": "Проведено"
+ },
+ "O'z ikki bosqichli kirishingizni profil sahifasida o'chiring": {
+  "en": "Turn off your own two-step sign-in on your profile page",
+  "ru": "Отключите свой двухэтапный вход на странице профиля"
+ },
+ "O'zgarish %": {
+  "en": "Change %",
+  "ru": "Изменение %"
+ },
+ "Oila a'zosi topilmadi": {
+  "en": "Family member not found",
+  "ru": "Член семьи не найден"
+ },
+ "Omborda yetarli emas. Mavjud: {} {}": {
+  "en": "Not enough in stock. Available: {} {}",
+  "ru": "На складе недостаточно. В наличии: {} {}"
+ },
+ "Ombordagi mahsulot topilmadi: {}": {
+  "en": "Stock item not found: {}",
+  "ru": "Товар на складе не найден: {}"
+ },
+ "Oraliq {} kundan oshmasin": {
+  "en": "The range must not exceed {} days",
+  "ru": "Диапазон не должен превышать {} дн."
+ },
+ "Oxirgi qabul {} kun oldin": {
+  "en": "Last visit {} days ago",
+  "ru": "Последний приём {} дн. назад"
+ },
+ "Oy": {
+  "en": "Month",
+  "ru": "Месяц"
+ },
+ "Ozod qilish muddati 60 kundan oshmasin": {
+  "en": "Time off must not exceed 60 days",
+  "ru": "Освобождение не должно превышать 60 дней"
+ },
+ "Ozod qilish muddatini (boshlanish va tugash sanasi) kiriting": {
+  "en": "Enter the time-off period (start and end dates)",
+  "ru": "Укажите срок освобождения (даты начала и окончания)"
+ },
+ "Paket faol emas (muddati o'tgan, tugagan yoki qaytarilgan)": {
+  "en": "The package is not active (expired, used up or returned)",
+  "ru": "Пакет не активен (просрочен, использован или возвращён)"
+ },
+ "Paket orqali to'langanni qaytarish: \"Paketni bekor qilish\" tugmasi": {
+  "en": "To reverse a package payment, use the \"Cancel package\" button",
+  "ru": "Возврат оплаченного пакетом: кнопка «Отменить пакет»"
+ },
+ "Paket to'liq ishlatilgan, qaytariladigan summa yo'q": {
+  "en": "The package is fully used, nothing to refund",
+  "ru": "Пакет полностью использован, возвращать нечего"
+ },
+ "Paket topilmadi": {
+  "en": "Package not found",
+  "ru": "Пакет не найден"
+ },
+ "Paket topilmadi yoki sotuvda emas": {
+  "en": "Package not found or not on sale",
+  "ru": "Пакет не найден или не продаётся"
+ },
+ "Paketda bu xizmat qolmagan": {
+  "en": "This service is no longer left in the package",
+  "ru": "В пакете не осталось этой услуги"
+ },
+ "Paketdan hisobga olish uchun \"Paketdan qo'llash\" tugmasidan foydalaning": {
+  "en": "To charge to a package, use the \"Apply package\" button",
+  "ru": "Чтобы списать с пакета, используйте кнопку «Применить пакет»"
+ },
+ "Paketga kamida bitta xizmat qo'shing": {
+  "en": "Add at least one service to the package",
+  "ru": "Добавьте в пакет хотя бы одну услугу"
+ },
+ "Parol 8 dan 72 belgigacha bo'lsin": {
+  "en": "Password must be 8 to 72 characters",
+  "ru": "Пароль должен быть от 8 до 72 символов"
+ },
+ "Parol juda oddiy: bir xil belgilar takrorlanmasin": {
+  "en": "The password is too simple: avoid repeating the same characters",
+  "ru": "Пароль слишком простой: не повторяйте одни и те же символы"
+ },
+ "Parol kiritilmagan": {
+  "en": "Password not entered",
+  "ru": "Не введён пароль"
+ },
+ "Parol noto'g'ri": {
+  "en": "Wrong password",
+  "ru": "Неверный пароль"
+ },
+ "Parolda emailingiz bo'lmasin": {
+  "en": "The password must not contain your email",
+  "ru": "Пароль не должен содержать ваш email"
+ },
+ "Parolda ismingiz yoki familiyangiz bo'lmasin": {
+  "en": "The password must not contain your first or last name",
+  "ru": "Пароль не должен содержать ваше имя или фамилию"
+ },
+ "Parolda kamida bitta harf va bitta raqam bo'lsin": {
+  "en": "The password must contain at least one letter and one digit",
+  "ru": "Пароль должен содержать хотя бы одну букву и одну цифру"
+ },
+ "Partiya topilmadi": {
+  "en": "Batch not found",
+  "ru": "Партия не найдена"
+ },
+ "Partiyada faqat {} qolgan": {
+  "en": "Only {} left in the batch",
+  "ru": "В партии осталось только {}"
+ },
+ "Promo-kod faol emas": {
+  "en": "The promo code is inactive",
+  "ru": "Промокод неактивен"
+ },
+ "Promo-kod limiti tugagan": {
+  "en": "The promo code limit has been reached",
+  "ru": "Лимит промокода исчерпан"
+ },
+ "Promo-kod topilmadi": {
+  "en": "Promo code not found",
+  "ru": "Промокод не найден"
+ },
+ "Promo-kod {} so'mdan yuqori hisoblarga amal qiladi": {
+  "en": "The promo code applies to invoices over {} UZS",
+  "ru": "Промокод действует для счетов от {} сум"
+ },
+ "Promo-kodni kiriting": {
+  "en": "Enter a promo code",
+  "ru": "Введите промокод"
+ },
+ "Promo-kodning amal qilish muddati mos emas": {
+  "en": "The promo code is not valid for this date",
+  "ru": "Срок действия промокода не подходит"
+ },
+ "Qabul topilmadi": {
+  "en": "Appointment not found",
+  "ru": "Приём не найден"
+ },
+ "Qabul vaqti hali kelmagan": {
+  "en": "The appointment time has not come yet",
+  "ru": "Время приёма ещё не наступило"
+ },
+ "Qabulda narx yo'q: hisob summasini kiriting": {
+  "en": "The appointment has no price: enter the invoice amount",
+  "ru": "У приёма нет цены: введите сумму счёта"
+ },
+ "Qabulda xizmat tanlanmagan: paket xizmat bo'yicha qo'llanadi": {
+  "en": "No service selected for the appointment: packages apply per service",
+  "ru": "В приёме не выбрана услуга: пакет применяется по услуге"
+ },
+ "Qabullar": {
+  "en": "Appointments",
+  "ru": "Приёмы"
+ },
+ "Qabullar soni": {
+  "en": "Appointments",
+  "ru": "Количество приёмов"
+ },
+ "Qabulni kamida {} soat oldin {} mumkin": {
+  "en": "Appointments can be {1} at least {0} hours in advance",
+  "ru": "{1} приём можно не позднее чем за {0} ч"
+ },
+ "Qarindoshlik tanlanmagan": {
+  "en": "Relation not selected",
+  "ru": "Не выбрано родство"
+ },
+ "Qarz: {} so'm": {
+  "en": "Debt: {} UZS",
+  "ru": "Долг: {} сум"
+ },
+ "Qayta qabul muddati: {} ({})": {
+  "en": "Follow-up due: {} ({})",
+  "ru": "Срок повторного приёма: {} ({})"
+ },
+ "Qayta qabul sanasi bir yildan uzoq bo'lmasin": {
+  "en": "The follow-up date must be within a year",
+  "ru": "Дата повторного приёма не должна быть дальше года"
+ },
+ "Qayta qabul sanasi o'tib ketgan bo'lmasin": {
+  "en": "The follow-up date must not be in the past",
+  "ru": "Дата повторного приёма не должна быть в прошлом"
+ },
+ "Qayta qabul topilmadi": {
+  "en": "Follow-up not found",
+  "ru": "Повторный приём не найден"
+ },
+ "Qaytariladigan summa to'langan summadan ({}) oshmasin": {
+  "en": "The refund must not exceed the amount paid ({})",
+  "ru": "Сумма возврата не должна превышать оплаченную ({})"
+ },
+ "Qaytarish sababini yozing": {
+  "en": "Enter a reason for the refund",
+  "ru": "Укажите причину возврата"
+ },
+ "Qaytarish summasi 0 dan katta bo'lsin": {
+  "en": "The refund amount must be greater than 0",
+  "ru": "Сумма возврата должна быть больше 0"
+ },
+ "Qaytganlar %": {
+  "en": "Returning %",
+  "ru": "Вернувшиеся %"
+ },
+ "Qiymat 0 dan katta bo'lsin": {
+  "en": "The value must be greater than 0",
+  "ru": "Значение должно быть больше 0"
+ },
+ "Qoldiq kirim miqdoridan oshmasin ({})": {
+  "en": "Stock must not exceed the received quantity ({})",
+  "ru": "Остаток не должен превышать количество прихода ({})"
+ },
+ "Qoldiq manfiy bo'lmasin": {
+  "en": "Stock cannot be negative",
+  "ru": "Остаток не может быть отрицательным"
+ },
+ "Qoldiq o'zgarmadi": {
+  "en": "Stock did not change",
+  "ru": "Остаток не изменился"
+ },
+ "Qon guruhi noto'g'ri": {
+  "en": "Invalid blood group",
+  "ru": "Неверная группа крови"
+ },
+ "Rad etish sababini yozing": {
+  "en": "Enter a reason for rejection",
+  "ru": "Укажите причину отказа"
+ },
+ "Retseptda ko'pi bilan 20 ta dori bo'lsin": {
+  "en": "A prescription may contain at most 20 medicines",
+  "ru": "В рецепте не более 20 лекарств"
+ },
+ "Rezus noto'g'ri": {
+  "en": "Invalid Rh factor",
+  "ru": "Неверный резус-фактор"
+ },
+ "Ruxsatlar faqat xodimlar uchun belgilanadi. Admin hamma narsaga ruxsatga ega": {
+  "en": "Permissions are set for staff only. Admins can access everything",
+  "ru": "Права назначаются только сотрудникам. Администратор имеет доступ ко всему"
+ },
+ "Sababni yozing": {
+  "en": "Enter a reason",
+  "ru": "Укажите причину"
+ },
+ "Sana": {
+  "en": "Date",
+  "ru": "Дата"
+ },
+ "Sanalgan naqd manfiy bo'lmasin": {
+  "en": "Counted cash cannot be negative",
+  "ru": "Пересчитанная сумма наличных не может быть отрицательной"
+ },
+ "Sarlavha va matnni kiriting": {
+  "en": "Enter a title and text",
+  "ru": "Введите заголовок и текст"
+ },
+ "Seans topilmadi": {
+  "en": "Session not found",
+  "ru": "Сеанс не найден"
+ },
+ "Seans tugagan. Qaytadan kiring": {
+  "en": "Session ended. Please log in again",
+  "ru": "Сеанс завершён. Войдите снова"
+ },
+ "Seans yangilanmoqda, qayta urinib ko'ring": {
+  "en": "The session is being refreshed, please try again",
+  "ru": "Сеанс обновляется, попробуйте ещё раз"
+ },
+ "Serverda kutilmagan xato yuz berdi": {
+  "en": "An unexpected server error occurred",
+  "ru": "На сервере произошла непредвиденная ошибка"
+ },
+ "Sessiya muddati tugagan. Qaytadan kiring": {
+  "en": "Session expired. Please log in again",
+  "ru": "Сессия истекла. Войдите снова"
+ },
+ "Shablon nomini kiriting": {
+  "en": "Enter a template name",
+  "ru": "Введите название шаблона"
+ },
+ "Shablon topilmadi": {
+  "en": "Template not found",
+  "ru": "Шаблон не найден"
+ },
+ "Shablonlar soni {} tadan oshmasin": {
+  "en": "There must be no more than {} templates",
+  "ru": "Шаблонов не должно быть больше {}"
+ },
+ "Shifokor": {
+  "en": "Doctor",
+  "ru": "Врач"
+ },
+ "Shifokor bu kuni ishlamaydi": {
+  "en": "The doctor does not work on this day",
+  "ru": "Врач в этот день не работает"
+ },
+ "Shifokor bu kuni ishlamaydi (ta'til yoki dam olish kuni)": {
+  "en": "The doctor does not work on this day (leave or day off)",
+  "ru": "Врач в этот день не работает (отпуск или выходной)"
+ },
+ "Shifokor faol emas: {}": {
+  "en": "The doctor is inactive: {0}",
+  "ru": "Врач неактивен: {0}"
+ },
+ "Shifokor hozir qabul qilmaydi": {
+  "en": "The doctor is not seeing patients now",
+  "ru": "Врач сейчас не принимает"
+ },
+ "Shifokor profili topilmadi": {
+  "en": "Doctor profile not found",
+  "ru": "Профиль врача не найден"
+ },
+ "Shifokor topilmadi": {
+  "en": "Doctor not found",
+  "ru": "Врач не найден"
+ },
+ "Shu davr": {
+  "en": "This period",
+  "ru": "Этот период"
+ },
+ "Siz bu kunga allaqachon kutish ro'yxatidasiz": {
+  "en": "You are already on the waitlist for this day",
+  "ru": "Вы уже в листе ожидания на этот день"
+ },
+ "Sizda bu vaqtda boshqa qabul bor": {
+  "en": "You already have another appointment at this time",
+  "ru": "У вас уже есть другая запись на это время"
+ },
+ "Sizda ochiq smena allaqachon bor": {
+  "en": "You already have an open shift",
+  "ru": "У вас уже есть открытая смена"
+ },
+ "Smena allaqachon yopilgan": {
+  "en": "The shift is already closed",
+  "ru": "Смена уже закрыта"
+ },
+ "Smena topilmadi": {
+  "en": "Shift not found",
+  "ru": "Смена не найдена"
+ },
+ "Smenani faqat egasi yoki admin yopa oladi": {
+  "en": "Only the shift owner or an administrator can close it",
+  "ru": "Закрыть смену может только её владелец или администратор"
+ },
+ "So'rov noto'g'ri formatda": {
+  "en": "The request is in an invalid format",
+  "ru": "Запрос в неверном формате"
+ },
+ "So'rov topilmadi": {
+  "en": "Request not found",
+  "ru": "Запрос не найден"
+ },
+ "So'rovdagi jadval buzilgan": {
+  "en": "The schedule in the request is corrupted",
+  "ru": "График в запросе повреждён"
+ },
+ "Summa (so'm)": {
+  "en": "Amount (UZS)",
+  "ru": "Сумма (сум)"
+ },
+ "Tahlil nomini kiriting (150 belgigacha)": {
+  "en": "Enter the test name (up to 150 characters)",
+  "ru": "Введите название анализа (до 150 символов)"
+ },
+ "Tanlangan shifokor bu mutaxassislikda emas": {
+  "en": "The selected doctor is not in this specialty",
+  "ru": "Выбранный врач не относится к этой специальности"
+ },
+ "Tanlangan vaqt jadvaldagi slot boshlanishiga to'g'ri kelmaydi": {
+  "en": "The selected time does not match a slot start in the schedule",
+  "ru": "Выбранное время не совпадает с началом слота в расписании"
+ },
+ "Tanlangan vaqt shifokorning ish vaqtidan tashqarida": {
+  "en": "The selected time is outside the doctor's working hours",
+  "ru": "Выбранное время вне рабочих часов врача"
+ },
+ "Tashxis kiritilmagan": {
+  "en": "Diagnosis not entered",
+  "ru": "Не введён диагноз"
+ },
+ "Telefon kiritilmagan": {
+  "en": "Phone not entered",
+  "ru": "Не введён телефон"
+ },
+ "Telefon raqam noto'g'ri": {
+  "en": "Invalid phone number",
+  "ru": "Неверный номер телефона"
+ },
+ "Telegram bot hozircha sozlanmagan": {
+  "en": "The Telegram bot is not configured yet",
+  "ru": "Telegram-бот пока не настроен"
+ },
+ "Tibbiy kartani qabul boshlanganidan keyin to'ldirish mumkin": {
+  "en": "The medical record can be filled in after the appointment starts",
+  "ru": "Медкарту можно заполнить после начала приёма"
+ },
+ "Tibbiy yozuv topilmadi": {
+  "en": "Medical record not found",
+  "ru": "Медицинская запись не найдена"
+ },
+ "Til faqat uz, ru yoki en": {
+  "en": "Language must be uz, ru or en",
+  "ru": "Язык: только uz, ru или en"
+ },
+ "Til faqat uz, ru yoki en bo'lishi mumkin": {
+  "en": "Language can only be uz, ru or en",
+  "ru": "Язык может быть только uz, ru или en"
+ },
+ "To'lov olingan hisobdagi chegirmani olib tashlab bo'lmaydi": {
+  "en": "The discount cannot be removed from an invoice that has payments",
+  "ru": "Нельзя убрать скидку со счёта, по которому уже есть оплата"
+ },
+ "To'lov olingan hisobga promo-kod qo'llab bo'lmaydi": {
+  "en": "A promo code cannot be applied to an invoice that has payments",
+  "ru": "Нельзя применить промокод к счёту, по которому уже есть оплата"
+ },
+ "To'lov qabul qilingan hisobni bekor qilib bo'lmaydi": {
+  "en": "An invoice with payments cannot be cancelled",
+  "ru": "Нельзя отменить счёт, по которому принята оплата"
+ },
+ "To'lov qoldiqdan oshib ketdi. Qoldiq: {}": {
+  "en": "The payment exceeds the balance. Balance: {}",
+  "ru": "Оплата превышает остаток. Остаток: {}"
+ },
+ "To'lov summasi 0 dan katta bo'lsin": {
+  "en": "The payment amount must be greater than 0",
+  "ru": "Сумма оплаты должна быть больше 0"
+ },
+ "To'lov usuli noto'g'ri": {
+  "en": "Invalid payment method",
+  "ru": "Неверный способ оплаты"
+ },
+ "Tug'ilgan sana kelajakda bo'lishi mumkin emas": {
+  "en": "Date of birth cannot be in the future",
+  "ru": "Дата рождения не может быть в будущем"
+ },
+ "Tug'ilgan sana kiritilmagan": {
+  "en": "Date of birth not entered",
+  "ru": "Не введена дата рождения"
+ },
+ "Tug'ilgan sana noto'g'ri": {
+  "en": "Invalid date of birth",
+  "ru": "Неверная дата рождения"
+ },
+ "Tug'ilgan sana o'tmishda bo'lsin": {
+  "en": "Date of birth must be in the past",
+  "ru": "Дата рождения должна быть в прошлом"
+ },
+ "Tugagan": {
+  "en": "Completed",
+  "ru": "Завершено"
+ },
+ "Tugagan qabullar": {
+  "en": "Completed appointments",
+  "ru": "Завершённые приёмы"
+ },
+ "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas": {
+  "en": "The end date cannot be before the start date",
+  "ru": "Дата окончания не может быть раньше даты начала"
+ },
+ "Tugash sanasi boshlanishidan oldin bo'lishi mumkin emas": {
+  "en": "The end date cannot be before the start",
+  "ru": "Дата окончания не может быть раньше начала"
+ },
+ "Turi": {
+  "en": "Method",
+  "ru": "Способ"
+ },
+ "Turi PERCENT yoki FIXED": {
+  "en": "Type must be PERCENT or FIXED",
+  "ru": "Тип: PERCENT или FIXED"
+ },
+ "Tushum (so'm)": {
+  "en": "Revenue (UZS)",
+  "ru": "Выручка (сум)"
+ },
+ "Vaqt": {
+  "en": "Time",
+  "ru": "Время"
+ },
+ "Vaqt daqiqa aniqligida bo'lishi kerak": {
+  "en": "Time must be precise to the minute",
+  "ru": "Время должно быть с точностью до минуты"
+ },
+ "Vaqti o'tgan qabulni tasdiqlab bo'lmaydi": {
+  "en": "A past appointment cannot be confirmed",
+  "ru": "Нельзя подтвердить приём, время которого прошло"
+ },
+ "XKT-10 kodi noto'g'ri (masalan, I10 yoki J45.0)": {
+  "en": "Invalid ICD-10 code (e.g. I10 or J45.0)",
+  "ru": "Неверный код МКБ-10 (например, I10 или J45.0)"
+ },
+ "Xabar 1000 belgidan oshmasin": {
+  "en": "The message must not exceed 1000 characters",
+  "ru": "Сообщение не должно превышать 1000 символов"
+ },
+ "Xabar bo'sh bo'lmasin": {
+  "en": "The message must not be empty",
+  "ru": "Сообщение не должно быть пустым"
+ },
+ "Xabar matnini yozing": {
+  "en": "Enter the message text",
+  "ru": "Введите текст сообщения"
+ },
+ "Xizmat": {
+  "en": "Service",
+  "ru": "Услуга"
+ },
+ "Xizmat shifokorlarga ulangan: o'chirib bo'lmaydi, yashiring": {
+  "en": "The service is linked to doctors: it can't be deleted, hide it instead",
+  "ru": "Услуга привязана к врачам: удалить нельзя, скройте её"
+ },
+ "Xizmat topilmadi": {
+  "en": "Service not found",
+  "ru": "Услуга не найдена"
+ },
+ "Xizmat topilmadi: #{}": {
+  "en": "Service not found: #{}",
+  "ru": "Услуга не найдена: #{}"
+ },
+ "Xizmat yashirilgan: avval katalogda ko'rsating": {
+  "en": "The service is hidden: show it in the catalog first",
+  "ru": "Услуга скрыта: сначала покажите её в каталоге"
+ },
+ "Xona raqami kiritilmagan": {
+  "en": "Room number not entered",
+  "ru": "Не указан номер кабинета"
+ },
+ "Xona topilmadi": {
+  "en": "Room not found",
+  "ru": "Кабинет не найден"
+ },
+ "Yangi bemorlar": {
+  "en": "New patients",
+  "ru": "Новые пациенты"
+ },
+ "Yangi parol eskisidan farq qilsin": {
+  "en": "The new password must differ from the old one",
+  "ru": "Новый пароль должен отличаться от старого"
+ },
+ "Yangi parolni kiriting": {
+  "en": "Enter a new password",
+  "ru": "Введите новый пароль"
+ },
+ "Yangi vaqt hozirgi vaqt bilan bir xil": {
+  "en": "The new time is the same as the current one",
+  "ru": "Новое время совпадает с текущим"
+ },
+ "Yaroqlilik muddati o'tib ketgan tovarni qabul qilib bo'lmaydi": {
+  "en": "Expired goods cannot be received",
+  "ru": "Нельзя принять товар с истёкшим сроком годности"
+ },
+ "Yo'llanma sababini yozing": {
+  "en": "Enter a reason for the referral",
+  "ru": "Укажите причину направления"
+ },
+ "Yo'llanma topilmadi": {
+  "en": "Referral not found",
+  "ru": "Направление не найдено"
+ },
+ "Yo'llanma uchun mutaxassislikni tanlang": {
+  "en": "Choose a specialty for the referral",
+  "ru": "Выберите специальность для направления"
+ },
+ "Zaxira nusxa xizmati ulanmagan: docker compose bilan ishga tushiring": {
+  "en": "The backup service is not connected: start the clinic with docker compose",
+  "ru": "Служба резервного копирования не подключена: запустите клинику через docker compose"
+ },
+ "Zaxira papkasiga yozib bo'lmadi": {
+  "en": "Could not write to the backup folder",
+  "ru": "Не удалось записать в папку резервных копий"
+ },
+ "bekor qilish": {
+  "en": "cancelled",
+  "ru": "отменить"
+ },
+ "ko'chirish": {
+  "en": "rescheduled",
+  "ru": "перенести"
+ },
+ "scope faqat 'upcoming' yoki 'past' bo'lishi mumkin": {
+  "en": "scope can only be 'upcoming' or 'past'",
+  "ru": "scope может быть только 'upcoming' или 'past'"
+ },
+ "{} kuni ikki marta ko'rsatilgan": {
+  "en": "{} is listed twice",
+  "ru": "{} указан дважды"
+ },
+ "{}: ish vaqti bitta qabul ({} daqiqa) uchun ham yetmaydi": {
+  "en": "{}: working hours are too short even for one appointment ({} min)",
+  "ru": "{}: рабочего времени не хватает даже на один приём ({} мин)"
+ },
+ "{}: tug'ilgan kun {}": {
+  "en": "{}: birthday {}",
+  "ru": "{}: день рождения {}"
+ },
+ "{}: tugash vaqti boshlanishidan keyin bo'lishi kerak": {
+  "en": "{}: the end time must be after the start time",
+  "ru": "{}: время окончания должно быть позже начала"
+ }
+}

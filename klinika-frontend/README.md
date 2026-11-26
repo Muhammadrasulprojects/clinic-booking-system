@@ -68,3 +68,165 @@ Hozir bemor ko'radigan sahifalar tarjima qilingan; shifokor, registrator va admi
 ```bash
 npm run build   # natija: dist/ papkasi
 ```
+
+## 6-bosqich: bo'limlar, so'rovlar, paketlar, promo-kodlar, CRM, ma'lumotnomalar (migratsiya V12)
+
+**Eslatma: backend Docker'da hali to'liq ishga tushirib tekshirilmagan** (faqat sintaksis tekshirilgan). `docker compose up --build` va `mvn test` natijalarini (V8–V12 migratsiyalari) tekshirish kerak.
+
+- **Shifokor jadvali va ta'tili faqat administrator orqali**: shifokor `/doctor/schedule` sahifasida so'rov yuboradi (`/api/doctor/requests`), administrator `/admin/requests` sahifasida tasdiqlaydi yoki sabab bilan rad etadi. Ta'tilga faol qabullar to'g'ri kelsa, tasdiqlashda ularni bekor qilish tanlanadi. Qaror shifokorga xabar bo'lib boradi. Shifokor uchun to'g'ridan-to'g'ri o'zgartirish endpointlari olib tashlangan.
+- **Bo'limlar va yo'llanma**: `departments` (4 ta boshlang'ich), mutaxassislik bo'limga biriktiriladi. Shifokor qabuldan "Yana → Boshqa shifokorga yo'llanma" beradi; holati (OPEN/BOOKED) bemor keyinroq shu mutaxassislikka yozilganini hisobga olib o'qish paytida aniqlanadi. Bemor "Tibbiy karta → Umumiy"da ko'radi, registrator CRM sahifasida yozilmaganlarni ko'radi.
+- **Xizmat paketlari**: admin katalog yaratadi, registrator sotadi (ochiq smena kerak), hisob ochilganda "Paketdan yozish". Paketdan to'lov `PACKAGE` usuli bilan yoziladi (kassaga pul tushmaydi, shifokor ish haqiga ta'sir qilmaydi); paket sotuvi `package_payments`da va smena hisobotida. Qaytarish ishlatilmagan ulushga mutanosib.
+- **Promo-kodlar va do'st chaqirish**: foiz/qat'iy summa, chegara, muddat, limit, "bemor bitta marta". Har bir bemorda taklif kodi; taklif qilingan bemor birinchi hisobni to'lasa, ikkalasiga shaxsiy kupon (`app.referral.percent` = 10, `max-discount` = 100000, `valid-days` = 90) beriladi. Ro'yxatdan o'tishda `?ref=KOD` yoki kod maydoni.
+- **CRM** (`/reception/crm`): qayta qabulga kelishi kerak, uzoq kelmagan, kelmay qolgan, qarzdor, tug'ilgan kun, yangi bemorlar; aloqa tarixi, Telegram xabar (bemor Telegramni ulagan bo'lsa).
+- **Ma'lumotnomalar**: kasallik varaqasi, qabulda bo'lganlik, sog'lomlik, boshqa. PDF (A5) QR-kod bilan; `/verify/:token` ommaviy sahifada ism yashirin ko'rinadi, tashxis ko'rsatilmaydi. Tashxis hujjatga faqat shifokor belgilasa yoziladi.
+- **Sog'liq profili**: qon guruhi, bo'y/vazn, allergiya, surunkali kasalliklar, doimiy dorilar. Bemor (va oila a'zosi) to'ldiradi, shifokor ham tahrirlaydi; allergiya/surunkali kasalliklar shifokor kartasida qizil ogohlantirish bo'lib chiqadi.
+- **Osonlashtirilgan interfeys**: shifokorda "Keyingi bemor" kartasi va har bir qabulda bitta asosiy tugma + "Yana" menyusi; bemor uchun "Mening salomatligim" (profil, yo'llanma, paketlar, tarix lentasi, taklif kodi); admin va registratura menyusi "Yana" ro'yxatiga guruhlangan, "So'rovlar" yonida kutilayotganlar soni.
+
+Yangi sozlamalar: `app.referral.percent`, `app.referral.max-discount`, `app.referral.valid-days`.
+
+Cheklovlar: bemor paketlarni faqat ko'radi (sotib olish registratorda); online to'lov va SMS hali yo'q; paket daromadi ishlatilganda hisobga olinadi.
+
+### 6.1: muammoni tez aniqlash
+
+- `http://localhost:8080/api/version` `{"version":"6.1","schema":12}` qaytarishi kerak. Boshqa javob yoki 404 bo'lsa, eski backend ishlayapti: `docker compose down`, keyin `docker compose build --no-cache backend` va `docker compose up`.
+- Frontend backend eski bo'lsa yoki ishlamasa, har sahifa tepasida qizil ogohlantirish ko'rsatadi.
+- Ma'lumotnomadagi QR-kod endi faqat `zxing-core` bilan yasaladi (AWT/ImageIO kerak emas).
+
+## 7-bosqich: rahbar hisoboti, tezlik va xavfsizlik (migratsiya V13)
+
+**Rahbar hisoboti** (`/admin/management`, admin uchun bosh sahifa; `GET /api/admin/reports/management?from&to`, Excel: `/management/export`):
+- 9 ta asosiy ko'rsatkich, har biri o'tgan teng davr bilan taqqoslanadi (▲/▼, yaxshi o'zgarish yashil, yomoni qizil): kassa tushumi, o'tkazilgan qabullar, yangi bemorlar, o'rtacha chek, qaytib kelganlar ulushi, kelmaganlar, bekor qilinganlar, o'rtacha baho, qarz.
+- Oddiy tilda yozilgan xulosalar (tushum o'sdi/kamaydi, eng ko'p tushum keltirgan shifokor, ko'p bemori kelmaydigan shifokor, eng band soat, qarz, promo chegirmalari, paketlar, CRM natijasi).
+- 12 oylik dinamika, bo'limlar ulushi, saralanadigan shifokorlar jadvali (tushum, o'rtacha chek, kelmaganlar %, qaytganlar %, baho), pul qayerdan keldi, paket/promo/taklif samarasi, CRM konversiyasi, kun va soat bo'yicha bandlik xaritasi.
+- "Kassa tushumi" = haqiqiy pul (naqd/karta/o'tkazma + paket sotuvi, qaytarishlar ayrilgan). Paket hisobidan yopilgan xizmatlar kassaga qayta qo'shilmaydi.
+- Natija 2 daqiqa Redis'da keshlanadi. 36 ming qabulli bazada bir yillik hisobot taxminan 0,25 s da tayyor bo'ladi.
+
+**Tezlik:**
+- V13: davr hisobotlari, CRM, paketlar, promo, ombor va shifokor ekranlari uchun 19 ta indeks (EXPLAIN bilan tekshirilgan; oylik hisobot 0,7 ms, index-only scan). Standart mutaxassisliklar bo'limlarga biriktirildi.
+- Hibernate `default_batch_fetch_size: 50`: bog'liq obyektlar bittadan emas, 50 tadan yuklanadi (N+1 yo'q). Ro'yxatlar avvaldan sahifalangan yoki cheklangan; ochiq yo'llanmalar ro'yxatiga ham limit qo'shildi.
+- Moliya hisobotidagi shifokorlar kesimi ichma-ich so'rovlardan bitta guruhlangan so'rovga o'tkazildi (98 ms → 31 ms).
+- JSON javoblar gzip bilan siqiladi; bazaga ulanish havzasi 20 ta, ulanish kutish 5 s.
+- Frontend: har bir sahifa alohida fayl (code-splitting), React alohida keshlanadigan bo'lak, rus lug'ati faqat rus tilida yuklanadi, shrift saytning o'zidan (Google Fonts'siz). Birinchi ochilishdagi JS: 456 KB → 224 KB (gzip 131 KB → 72 KB).
+
+**Xavfsizlik:**
+- So'rovlar chastotasi cheklovi: bitta IP'dan daqiqasiga 300 ta so'rov, kirish/ro'yxatdan o'tish/ma'lumotnoma tekshirish uchun 20 ta (`429` + `Retry-After`). Redis'da, Redis ishlamasa xotirada. Sozlash: `RATE_LIMIT_*`.
+- API javoblarida `Content-Security-Policy: default-src 'none'`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `nosniff`; xato javoblarida stack trace yo'q.
+- `APP_ENV=production` bo'lsa, standart JWT kaliti, admin paroli, baza paroli yoki ochiq Swagger bilan ilova ishga tushmaydi (`SWAGGER_ENABLED=false`).
+- Nginx orqasida haqiqiy mijoz IP'si olinadi (`FORWARD_HEADERS=native`, faqat ichki tarmoq proksisiga ishoniladi).
+- Frontend: kirishdan keyin faqat saytning o'z sahifasiga qaytariladi (tashqi manzilga yo'naltirish yo'q). Vite 6.4.5 va React Router 6.30.6 bilan npm audit'dagi yuqori darajali zaifliklar yopildi.
+
+**Production ko'rinishi:** `docker compose --profile web up --build` → http://localhost:8088. Nginx: gzip, `/assets` 1 yil keshlanadi, `index.html` keshlanmaydi, CSP va boshqa xavfsizlik sarlavhalari, `/api` backendga proksi.
+
+**Yuklama sinovi:** `loadtest/k6-load.js` (mehmonlar, bemorlar, admin bir vaqtda; o'tish shartlari ichida). Qo'llanma: `loadtest/README.md`.
+
+Testlar: `Stage7IntegrationTest` (rahbar hisoboti haqiqiy bazada), `RateLimitFilterTest`, `StartupSafetyCheckTest`.
+`/api/version` endi `{"version":"7.0","schema":13}` qaytaradi.
+
+## 8-bosqich: uch tilli sayt — o'zbek, rus, ingliz (migratsiya V14)
+
+**Frontend (hamma rollar: bemor, shifokor, registrator, laborant, admin):**
+- Menyudagi O'z / Ру / En tugmasi. Til shu qurilmada eslab qolinadi; kirgan foydalanuvchida profilga ham yoziladi (email va Telegram xabarlari shu tilda keladi).
+- Hamma ekran matnlari `t()` orqali (1184 kalit). Lug'atlar: `src/i18n/ru.js`, `src/i18n/en.js`; kalit — o'zbekcha matnning o'zi. Tarjimasi yo'q matn o'zbekcha chiqadi, hech qachon bo'sh yoki kalit ko'rinishida chiqmaydi.
+- Lug'at faqat tanlangan tilda yuklanadi (gzip bilan ~22–26 KB). O'zbek tilida qo'shimcha yuklama yo'q.
+- Til almashganda sahifa qayta yuklanadi: holat nomlari kabi modul darajasidagi matnlar ham to'g'ri tilda bo'ladi.
+- Sana, oy, hafta kuni, yosh va tajriba har tilning qoidasi bo'yicha. Ruscha va inglizcha son bilan kelishish (`plural`).
+- Boshlang'ich mutaxassislik va bo'lim nomlari tarjima qilinadi. Admin qo'shgan nomlar qanday yozilgan bo'lsa, shunday chiqadi.
+- Tablar telefonda suriladi, ruscha menyu 1024–1440 px da sig'adi (tekshirilgan).
+
+**Backend:**
+- So'rov tili `Accept-Language` sarlavhasidan olinadi (frontend uni har so'rovda yuboradi).
+- Xato xabarlari (254 ta, shu jumladan o'zgaruvchi qismli shablonlar) `GlobalExceptionHandler`da tarjima qilinadi: `resources/i18n/messages.json`. Kodda xabarlar avvalgidek o'zbekcha yoziladi.
+- Email va Telegram xabarlari (qabul, eslatma, kutish ro'yxati, tahlil, qayta qabul, yo'llanma, dori eslatmasi, so'rov qarori, bot javoblari) foydalanuvchining tilida.
+- Chek va retsept PDF'lari so'rov tilida; ma'lumotnoma tanlangan tilda (matni ham, PDF sarlavhalari ham; `certificates.lang`).
+- Rahbar hisobotidagi ko'rsatkich nomlari va xulosalar so'rov tilida (keshda til bo'yicha alohida); CRM izohlari va CSV sarlavhalari ham shunday.
+- V14: `users.lang` endi `uz`, `ru` yoki `en`; `certificates.lang`.
+
+**Yangi matn qo'shganda:** frontendda `t("O'zbekcha matn")` yozing va `ru.js` / `en.js` ga tarjimasini qo'shing. Backendda xabarni o'zbekcha yozing va `messages.json` ga qo'shing (o'zgaruvchi qism `{}`).
+
+Testlar: `I18nTest` (lug'at, shablonlar, `Accept-Language`, bildirishnoma sanalari). `/api/version` endi `{"version":"8.0","schema":14}`.
+
+## 9-bosqich: xavfsizlik, ruxsatlar, jurnal, jonli yangilanish, bemor portali
+
+**Kirish:**
+- Token faqat xotirada (localStorage'da emas). Sahifa ochilganda va token tugaganda `api/client.js` HttpOnly cookie orqali yangilaydi: bir vaqtda kelgan 401'lar bitta yangilashni kutadi, 409 bo'lsa qayta urinadi.
+- Kirish sahifasida "Meni eslab qol", "Parolni unutdingizmi?" va 2FA kodi bosqichi.
+- `/forgot-password` va `/reset-password/:token` sahifalari.
+- Parol talablari yozayotganda ko'rsatiladi (`PasswordHint`).
+
+**Profil → Xavfsizlik:**
+- Parolni almashtirish.
+- Ikki bosqichli kirish: QR-kod, zaxira kodlar (nusxa olish yoki faylga saqlash).
+- Faol seanslar va "Barcha qurilmalardan chiqish".
+- 2FA yoqilmagan administratorga yuqorida eslatma chiqadi.
+
+**Profil → Telefon kalendari** (bemor va shifokor): Google Kalendar yoki Apple/Outlook (webcal) obunasi, havolani yangilash yoki o'chirish.
+
+**Ruxsatlar:**
+- Menyu bandlari va tugmalar `can(user, 'CASH')` bilan ko'rsatiladi.
+- Sahifalar `RequireRole` (`perm` / `need`) bilan himoyalangan.
+- "Hisobot" ruxsati berilgan xodimda menyuda "Hisobot" paydo bo'ladi.
+- Admin "Akkauntlar" sahifasida:
+  - registrator, laborant, shifokor va adminlar ro'yxati, 2FA holati;
+  - "Ruxsatlar" oynasi;
+  - 2FA'ni o'chirish va barcha seanslarni yopish.
+
+**Audit jurnali:** guruh/amal/kim/rol/sana filtrlari, tezkor filtrlar (xavfsizlik, muvaffaqiyatsiz kirishlar...), IP ustuni, Excel'ga eksport.
+
+**Jonli yangilanish:**
+- `src/live/live.js`: bitta umumiy SSE ulanish, `fetch` orqali, chunki EventSource token yubora olmaydi. Uzilsa, 1→30 soniyalik oraliq bilan qayta ulanadi va tab ochilganda darhol ulanadi.
+- `useLive('appointments', reload)` hooki.
+- Ishlatilgan joylari: Registratura, Kassa, Shifokor qabullari, Laboratoriya, Ombor (30 soniyalik so'rov o'rniga), So'rovlar va ularning soni, Qabullar, bemorning qabullari va natijalari, suhbat oynasi.
+
+**Navbat ekrani (`/queue`):**
+- Yangi chaqiriqda ovoz chiqadi va raqam, xona aytiladi. Brauzer qoidasi bo'yicha avval bir marta "Ovozni yoqish" bosiladi.
+- Ekran o'chib qolmaydi (Wake Lock).
+- Qavatlar uchun: `/queue?rooms=201,202`.
+
+**Bemor:**
+- "Tibbiy karta" sahifalarida "Tibbiy ko'chirma (PDF)" tugmasi: kim uchun, davr, fayllarni qo'shish.
+- Qabullarda "Kalendarga": Google yoki `.ics`.
+
+**Kod sifati:**
+- `npm run lint`: ESLint 9, React hook qoidalari, JSX'ni tushunadigan "ishlatilmagan o'zgaruvchi" tekshiruvi. Hozir 0 ta xato.
+- Rol nomlari bitta joyda (`ROLE_LABELS`).
+- Telefonda keng jadvallar sahifani kengaytirib yubormaydi.
+
+## 10-bosqich
+
+- **Admin → Yana → Xizmatlar** (`/admin/services`):
+  - xizmat yaratish va shifokorlarni belgilash;
+  - nom, davomiylik, narx ("hamma shifokorga qo'yish" belgisi);
+  - yashirish yoki o'chirish (ulanmagan bo'lsa).
+- Shifokor "Xizmatlar" oynasida "Katalogdan qo'shish".
+- **Ombor**:
+  - mahsulotda sotish narxi, kirimda 1 birlik kirim narxi (jami summa ko'rinadi);
+  - jadvalda "Narx" ustuni;
+  - qoldiq qiymati (kirim va sotish narxida);
+  - berish navbatida summa.
+- **Shifokor → Qabullar → "Barcha qabullar"**: hamma qabullar sahifalab, bemor ismi, holat, sana filtri; tibbiy karta va hujjatlarni ochish.
+- Bemor baho so'rovi "Qabullarim"ning ikkala tabida ko'rinadi.
+
+## 11-bosqich: tezroq sahifalar va "Tizim" sahifasi
+
+- **Avval ko'rsatish, keyin yangilash.** `useLoad(loader, deps, 'kalit')`: uchinchi argument berilsa, natija xotirada saqlanadi. Sahifaga qaytganda (yoki ilgari ko'rilgan filtr/sahifaga o'tganda) eski ma'lumot spinnersiz darhol chiqadi, yangisi orqada keladi va jimgina almashtiriladi. Asosiy ro'yxatlarda yoqilgan: shifokorlar, mutaxassisliklar, qabullar, registratura, kassa, ombor, laboratoriya, admin sahifalari, bemor kabineti.
+  - Kesh faqat brauzer xotirasida (sahifa yangilansa tozalanadi), 10 daqiqadan eski yozuv ishlatilmaydi, 120 tagacha yozuv.
+  - Foydalanuvchi chiqsa yoki boshqa akkaunt kirsa, kesh butunlay tozalanadi; token yangilanishi (refresh) keshni saqlaydi.
+  - Kalit + `deps` bitta so'rovni aniqlaydi: loader ishlatadigan hamma o'zgaruvchi `deps` ichida bo'lishi shart. Har safar ochilishda baribir yangi so'rov yuboriladi.
+- **Admin → Yana → Tizim** (`/admin/system`): oxirgi zaxira nusxa natijasi va tiklash sinovi, nusxalar ro'yxati va hajmi, "Hozir nusxa olish"; audit jurnali va arxivdagi yozuvlar soni, "Arxivlash". Tiklash buyruqlari sahifaning o'zida.
+- Jurnalda yangi amal: "Zaxira nusxa so'raldi".
+- Backend versiyasi kutilmoqda: **11.0 / schema 18**.
+
+## 12-bosqich: katta fayllar bo'lindi (ishlash o'zgarmadi)
+
+Sahifa va oynalar alohida fayllarga ajratildi, har bir fayl bitta ish qiladi:
+
+| Avval | Endi |
+|---|---|
+| `pages/stock/StockPage.jsx` (489 qator) | `StockPage.jsx` (sahifa) + `StockDialogs.jsx` (oynalar) + `StockTabs.jsx` (yorliqlar) + `stockLabels.js` |
+| `pages/profile/SecuritySection.jsx` (373) | `SecuritySection.jsx` + `SecurityDialogs.jsx` (parol, 2FA) + `SessionsList.jsx` |
+| `pages/admin/AdminUsersPage.jsx` (361) | `AdminUsersPage.jsx` + `StaffForm.jsx` + `PermissionsDialog.jsx` |
+| `pages/admin/AdminManagementPage.jsx` (290) | `AdminManagementPage.jsx` + `ManagementBlocks.jsx` (KPI, grafiklar, jadvallar) |
+| `pages/doctor/RecordDialog.jsx` (311) | `RecordDialog.jsx` + `Icd10Field.jsx` |
+| `api/endpoints.js` (355) | `api/endpoints/` ichida mavzular bo'yicha: `account`, `public`, `patient`, `doctor`, `reception`, `admin`, `forms`. `endpoints.js` ularni qayta eksport qiladi, shuning uchun importlar o'zgarmadi. |
+
+Tekshiruv: eski va yangi build bir xil soxta API bilan ochilib, 99 ta holat (sahifalar, yorliqlar, 27 ta ochiq oyna, XKT-10 qidiruvi) matni solishtirildi — hammasi bir xil.

@@ -1,53 +1,74 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { getToken, setToken, setUnauthorizedHandler } from '../api/client.js'
-import { authApi, profileApi } from '../api/endpoints.js'
+import { refreshSession, setToken, setUnauthorizedHandler } from '../api/client.js'
+import { authApi } from '../api/endpoints.js'
 import { getLang } from '../i18n/index.js'
 
 const AuthContext = createContext(null)
 
+/**
+ * Kirgan foydalanuvchi. Sahifa ochilganda refresh cookie orqali seans tiklanadi (token localStorage'da saqlanmaydi).
+ * Ikki bosqichli kirish yoqilgan bo'lsa, login() { twoFactor: true, challenge } qaytaradi va
+ * kirish verifyTwoFactor(challenge, code) bilan yakunlanadi.
+ */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
 
-  const logout = useCallback(() => {
+  const clear = useCallback(() => {
     setToken(null)
     setUser(null)
   }, [])
 
-  // Sahifa yangilanganda: token bo'lsa, foydalanuvchini serverdan qayta olamiz
+  // Seans tugadi (yangilab bo'lmadi): ekrandagi foydalanuvchi ham chiqariladi
   useEffect(() => {
-    setUnauthorizedHandler(logout)
-    if (!getToken()) {
-      setReady(true)
-      return
-    }
-    profileApi.me()
-      .then(setUser)
-      .catch(logout)
+    setUnauthorizedHandler(clear)
+    refreshSession()
+      .then((res) => setUser(res?.user ?? null))
+      .catch(() => setUser(null))
       .finally(() => setReady(true))
-  }, [logout])
+  }, [clear])
 
-  const login = useCallback(async (email, password) => {
-    const res = await authApi.login(email, password)
+  const accept = useCallback((res) => {
     setToken(res.token)
     setUser(res.user)
     return res.user
   }, [])
 
-  const register = useCallback(async (data) => {
-    const res = await authApi.register({ ...data, lang: getLang() })
-    setToken(res.token)
-    setUser(res.user)
-    return res.user
-  }, [])
+  /** remember: "Meni eslab qol". Natija: foydalanuvchi yoki { twoFactor: true, challenge }. */
+  const login = useCallback(async (email, password, remember = true) => {
+    const res = await authApi.login(email, password, remember)
+    if (res.twoFactorRequired) return { twoFactor: true, challenge: res.challenge }
+    return accept(res)
+  }, [accept])
 
+  const verifyTwoFactor = useCallback(async (challenge, code) => accept(await authApi.twoFactor(challenge, code)), [accept])
+
+  const register = useCallback(async (data) => accept(await authApi.register({ ...data, lang: getLang() })), [accept])
+
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout()
+    } catch {
+      /* server javob bermasa ham brauzerdan chiqamiz */
+    }
+    clear()
+  }, [clear])
+
+  /** Parol almashganda yoki boshqa holatlarda server yangi token va foydalanuvchini qaytaradi. */
   const value = useMemo(
-    () => ({ user, ready, login, register, logout, setUser }),
-    [user, ready, login, register, logout],
+    () => ({ user, ready, login, verifyTwoFactor, register, logout, setUser, accept, clear }),
+    [user, ready, login, verifyTwoFactor, register, logout, accept, clear],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {
   return useContext(AuthContext)
+}
+
+/** Ruxsat bormi: admin uchun hammasi; xodim uchun admin belgilagan ruxsatlar (backend ham tekshiradi). */
+export function can(user, permission) {
+  if (!user) return false
+  if (user.role === 'ADMIN') return true
+  return Array.isArray(user.permissions) && user.permissions.includes(permission)
 }

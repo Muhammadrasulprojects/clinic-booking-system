@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { appointmentApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
+import { useLive } from '../../hooks/useLive.js'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
@@ -12,7 +13,8 @@ const SELF = 'self'
 
 /** Tahlil natijalari jadval ko'rinishida: ko'rsatkich, norma va vaqt bo'yicha o'zgarishi (dinamika). */
 export default function MyResultsPage() {
-  const { data, error, loading } = useLoad(() => appointmentApi.labValues(), [])
+  const { data, error, loading, reload } = useLoad(() => appointmentApi.labValues(), [], 'my:labValues')
+  useLive('lab', reload)
   const [person, setPerson] = useState(SELF)
 
   const people = useMemo(() => {

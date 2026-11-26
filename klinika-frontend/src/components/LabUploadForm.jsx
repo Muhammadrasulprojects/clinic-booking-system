@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import Alert from './Alert.jsx'
 import { formatSize } from '../utils/format.js'
+import { t } from '../i18n/index.js'
 
 const MAX_SIZE = 10 * 1024 * 1024
 const ACCEPT = 'application/pdf,image/jpeg,image/png'
@@ -18,7 +19,7 @@ export default function LabUploadForm({ upload, onDone }) {
     setError(null)
     // Server ham tekshiradi, lekin katta faylni yuborib, keyin rad javob olgandan ko'ra oldindan aytgan yaxshi
     if (chosen && chosen.size > MAX_SIZE) {
-      setError(`Fayl hajmi 10 MB dan oshmasin (tanlangan fayl: ${formatSize(chosen.size)})`)
+      setError(t("Fayl hajmi 10 MB dan oshmasin (tanlangan fayl: {0})", { 0: formatSize(chosen.size) }))
       e.target.value = ''
       setFile(null)
       return
@@ -29,7 +30,7 @@ export default function LabUploadForm({ upload, onDone }) {
   const submit = async (e) => {
     e.preventDefault()
     if (!title.trim() || !file) {
-      setError('Tahlil nomini yozing va faylni tanlang')
+      setError(t("Tahlil nomini yozing va faylni tanlang"))
       return
     }
     setBusy(true)
@@ -50,18 +51,18 @@ export default function LabUploadForm({ upload, onDone }) {
   return (
     <form className="lab-upload" onSubmit={submit} noValidate>
       <div className="field">
-        <label htmlFor="lab-title">Tahlil nomi</label>
-        <input id="lab-title" value={title} maxLength={150} placeholder="Masalan, umumiy qon tahlili"
+        <label htmlFor="lab-title">{t("Tahlil nomi")}</label>
+        <input id="lab-title" value={title} maxLength={150} placeholder={t("Masalan, umumiy qon tahlili")}
           onChange={(e) => setTitle(e.target.value)} />
       </div>
       <div className="field">
-        <label htmlFor="lab-file">Fayl (PDF, JPG yoki PNG, 10 MB gacha)</label>
+        <label htmlFor="lab-file">{t("Fayl (PDF, JPG yoki PNG, 10 MB gacha)")}</label>
         <input id="lab-file" type="file" accept={ACCEPT} ref={inputRef} onChange={pick} />
       </div>
       <Alert>{error}</Alert>
       <div>
         <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-          {busy ? 'Yuklanmoqda' : 'Yuklash'}
+          {busy ? t("Yuklanmoqda") : t("Yuklash")}
         </button>
       </div>
     </form>

@@ -5,46 +5,48 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import uz.klinika.appointment.Appointment;
 import uz.klinika.appointment.AppointmentRepository;
-import uz.klinika.appointment.AppointmentStatus;
 import uz.klinika.appointment.AppointmentService;
+import uz.klinika.appointment.AppointmentStatus;
 import uz.klinika.appointment.BookAppointmentRequest;
 import uz.klinika.appointment.RescheduleRequest;
 import uz.klinika.catalog.MedicalService;
 import uz.klinika.catalog.MedicalServiceRepository;
+import uz.klinika.common.BadRequestException;
+import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
-import uz.klinika.queue.QueueService;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockMultipartFile;
+import uz.klinika.doctor.Doctor;
+import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.family.FamilyMemberRequest;
 import uz.klinika.family.FamilyService;
 import uz.klinika.family.Relation;
 import uz.klinika.lab.LabResultService;
+import uz.klinika.queue.QueueService;
 import uz.klinika.record.RecordRequest;
-import uz.klinika.waitlist.WaitlistRequest;
-import uz.klinika.waitlist.WaitlistService;
 import uz.klinika.record.RecordService;
-import uz.klinika.common.BadRequestException;
-import uz.klinika.common.ConflictException;
-import uz.klinika.doctor.Doctor;
-import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.review.ReviewRequest;
 import uz.klinika.review.ReviewService;
-import uz.klinika.stats.StatsService;
 import uz.klinika.schedule.WorkingHours;
 import uz.klinika.schedule.WorkingHoursRepository;
 import uz.klinika.specialty.SpecialtyRepository;
+import uz.klinika.stats.StatsService;
 import uz.klinika.timeoff.TimeOff;
 import uz.klinika.timeoff.TimeOffRepository;
 import uz.klinika.user.Role;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
+import uz.klinika.waitlist.WaitlistRequest;
+import uz.klinika.waitlist.WaitlistService;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -226,7 +228,7 @@ class AppointmentBookingIntegrationTest {
     void longServiceBlocksFollowingSlots() {
         // 60 daqiqalik xizmat 10:00 da boshlansa, 10:30 dagi slot ham band bo'ladi
         MedicalService uzi = medicalServiceRepository.save(
-                new MedicalService(doctor, "UZI", 60, java.math.BigDecimal.valueOf(250_000)));
+                new MedicalService(doctor, "UZI", 60, BigDecimal.valueOf(250_000)));
         LocalDateTime at14 = tomorrowAt10.withHour(14);
 
         var booked = appointmentService.book(patient(), new BookAppointmentRequest(doctor.getId(), uzi.getId(), null, at14));
@@ -266,7 +268,7 @@ class AppointmentBookingIntegrationTest {
         assertThat(updated.items()).isEmpty();
 
         byte[] pdf = recordService.pdfForPatient(p1, done.getId());
-        assertThat(new String(pdf, 0, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
 
         // Boshqa bemor bu hujjatni ola olmaydi
         Long stranger = patient();

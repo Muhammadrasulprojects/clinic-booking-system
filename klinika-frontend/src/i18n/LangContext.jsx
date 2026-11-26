@@ -12,12 +12,14 @@ const LangContext = createContext(null)
  */
 export function LangProvider({ children }) {
   const { user } = useAuth()
-  const [lang, setLangState] = useState(getLang())
+  const [lang] = useState(getLang())
 
-  const setLang = useCallback((value) => {
+  // Til almashganda sahifa qayta yuklanadi: hamma matnlar (modul o'zgarmaslari ham) yangi tilda chiqadi
+  const setLang = useCallback(async (value) => {
+    if (value === getLang()) return
     applyLang(value)
-    setLangState(getLang())
-    if (user) profileApi.setLang(getLang()).catch(() => {})
+    if (user) await profileApi.setLang(value).catch(() => {})
+    window.location.reload()
   }, [user])
 
   // Tizimga kirganda: shu qurilmada til tanlangan bo'lsa, uni serverga yozamiz;
@@ -28,7 +30,7 @@ export function LangProvider({ children }) {
       profileApi.setLang(getLang()).catch(() => {})
     } else {
       applyLang(user.lang)
-      setLangState(getLang())
+      window.location.reload()
     }
   }, [user])
 

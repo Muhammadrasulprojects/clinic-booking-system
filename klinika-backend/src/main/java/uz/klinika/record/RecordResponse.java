@@ -2,6 +2,7 @@ package uz.klinika.record;
 
 import uz.klinika.appointment.Appointment;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -27,7 +28,7 @@ public record RecordResponse(
         List<Amendment> amendments     // tuzatishlar: kim, qachon, nima uchun
 ) {
     public record Item(String drugName, String dosage, String frequency, String duration, String note,
-                       Integer timesPerDay, Integer days, Long stockItemId, java.math.BigDecimal quantity) {
+                       Integer timesPerDay, Integer days, Long stockItemId, BigDecimal quantity) {
         public Item(String drugName, String dosage, String frequency, String duration, String note,
                     Integer timesPerDay, Integer days) {
             this(drugName, dosage, frequency, duration, note, timesPerDay, days, null, null);

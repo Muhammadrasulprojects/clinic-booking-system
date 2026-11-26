@@ -2,6 +2,7 @@ package uz.klinika.lab;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,11 +18,13 @@ import uz.klinika.appointment.Appointment;
 import uz.klinika.family.FamilyMember;
 import uz.klinika.orders.ClinicalOrder;
 import uz.klinika.user.User;
+import uz.klinika.live.LiveEntityListener;
 
 import java.time.LocalDateTime;
 
 /** Tahlil natijasi haqida ma'lumot. Faylning o'zi omborda (FileStorage), bu yerda uning kaliti. */
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "lab_results")
 @Getter
 @Setter

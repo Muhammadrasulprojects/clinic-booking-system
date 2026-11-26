@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Field from '../components/Field.jsx'
+import PasswordHint from '../components/PasswordHint.jsx'
 import Alert from '../components/Alert.jsx'
 
 export default function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' })
+  const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', referralCode: new URLSearchParams(location.search).get('ref') ?? '' })
   const [error, setError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
@@ -22,7 +23,7 @@ export default function RegisterPage() {
     setError(null)
     setFieldErrors({})
     try {
-      await register({ ...form, phone: form.phone || null })
+      await register({ ...form, phone: form.phone || null, referralCode: form.referralCode.trim() || null })
       navigate(location.state?.from?.pathname ?? '/doctors', { replace: true })
     } catch (err) {
       setError(err.message)
@@ -38,7 +39,7 @@ export default function RegisterPage() {
         <p className="muted">{t('Qabulga yozilish uchun akkaunt kerak. Bu bir daqiqa oladi.')}</p>
         <Alert>{error}</Alert>
         <Field label={t('Ism va familiya')} name="fullName" autoComplete="name" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
-        <Field label="Email" name="email" type="email" autoComplete="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
+        <Field label={t("Email")} name="email" type="email" autoComplete="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
         <Field
           label={t('Telefon')}
           name="phone"
@@ -54,11 +55,13 @@ export default function RegisterPage() {
           name="password"
           type="password"
           autoComplete="new-password"
-          hint={t('Kamida 8 ta belgi')}
           value={form.password}
           onChange={onChange}
           error={fieldErrors.password}
         />
+        <PasswordHint password={form.password} />
+        <Field label={t("Do'st taklif kodi (ixtiyoriy)")} name="referralCode" value={form.referralCode} onChange={onChange} error={fieldErrors.referralCode}
+          hint={t('Do\'stingiz bergan kod bo\'lsa, kiriting: ikkalangizga chegirma beriladi')} maxLength={20} />
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
           {busy ? t('Yaratilmoqda') : t('Akkaunt yaratish')}
         </button>

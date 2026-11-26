@@ -112,23 +112,30 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public List<ReportSummary.DoctorRow> doctors(Period period) {
+        // Har shifokor uchun alohida ichki so'rov o'rniga: qabullar va to'lovlar bir martadan guruhlanadi
         return jdbc.query("""
-                SELECT d.id, u.full_name, s.name AS specialty,
-                  (SELECT COUNT(*) FROM appointments a WHERE a.doctor_id = d.id AND a.status <> 'CANCELLED'
-                      AND a.start_at >= ? AND a.start_at < ?) AS total,
-                  (SELECT COUNT(*) FROM appointments a WHERE a.doctor_id = d.id AND a.status = 'COMPLETED'
-                      AND a.start_at >= ? AND a.start_at < ?) AS completed,
-                  (SELECT COUNT(*) FROM appointments a WHERE a.doctor_id = d.id AND a.status = 'NO_SHOW'
-                      AND a.start_at >= ? AND a.start_at < ?) AS no_show,
-                  (SELECT COALESCE(SUM(p.amount), 0) FROM payments p JOIN invoices i ON i.id = p.invoice_id
-                      WHERE i.doctor_id = d.id AND p.paid_at >= ? AND p.paid_at < ?) AS revenue
+                WITH a AS (
+                    SELECT doctor_id,
+                           COUNT(*) FILTER (WHERE status <> 'CANCELLED') AS total,
+                           COUNT(*) FILTER (WHERE status = 'COMPLETED') AS completed,
+                           COUNT(*) FILTER (WHERE status = 'NO_SHOW') AS no_show
+                    FROM appointments WHERE start_at >= ? AND start_at < ? GROUP BY doctor_id
+                ), pay AS (
+                    SELECT i.doctor_id, SUM(p.amount) AS revenue
+                    FROM payments p JOIN invoices i ON i.id = p.invoice_id
+                    WHERE p.paid_at >= ? AND p.paid_at < ? GROUP BY i.doctor_id
+                )
+                SELECT d.id, u.full_name, s.name AS specialty, COALESCE(a.total, 0) AS total,
+                       COALESCE(a.completed, 0) AS completed, COALESCE(a.no_show, 0) AS no_show,
+                       COALESCE(pay.revenue, 0) AS revenue
                 FROM doctors d JOIN users u ON u.id = d.user_id JOIN specialties s ON s.id = d.specialty_id
+                LEFT JOIN a ON a.doctor_id = d.id
+                LEFT JOIN pay ON pay.doctor_id = d.id
                 ORDER BY revenue DESC, u.full_name
                 """, (rs, i) -> new ReportSummary.DoctorRow(rs.getLong("id"), rs.getString("full_name"),
                 rs.getString("specialty"), rs.getLong("total"), rs.getLong("completed"), rs.getLong("no_show"),
                 rs.getBigDecimal("revenue")),
-                period.fromAt(), period.toAt(), period.fromAt(), period.toAt(), period.fromAt(), period.toAt(),
-                period.fromAt(), period.toAt());
+                period.fromAt(), period.toAt(), period.fromAt(), period.toAt());
     }
 
     @Transactional(readOnly = true)

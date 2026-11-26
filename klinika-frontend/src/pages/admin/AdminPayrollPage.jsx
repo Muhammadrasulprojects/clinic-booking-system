@@ -7,6 +7,7 @@ import FinanceTabs from '../../components/FinanceTabs.jsx'
 import Kpi from '../../components/Kpi.jsx'
 import PeriodFilter from '../../components/PeriodFilter.jsx'
 import { formatSum, monthStart, toISODate } from '../../utils/format.js'
+import { t } from '../../i18n/index.js'
 
 /** Shifokorlar ish haqi: davrdagi tushumdan foiz. Foizni shu yerda belgilanadi. */
 export default function AdminPayrollPage() {
@@ -14,7 +15,7 @@ export default function AdminPayrollPage() {
   const [to, setTo] = useState(toISODate(new Date()))
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
-  const { data, error, loading, reload } = useLoad(() => adminApi.payroll(from, to), [from, to])
+  const { data, error, loading, reload } = useLoad(() => adminApi.payroll(from, to), [from, to], 'admin:payroll')
 
   const exportCsv = async () => {
     setActionError(null)
@@ -29,12 +30,11 @@ export default function AdminPayrollPage() {
     <div className="container page">
       <FinanceTabs />
       <div className="page-head">
-        <h1>Ish haqi</h1>
-        <button type="button" className="btn btn-ghost" onClick={exportCsv}>Excel uchun yuklab olish (CSV)</button>
+        <h1>{t("Ish haqi")}</h1>
+        <button type="button" className="btn btn-ghost" onClick={exportCsv}>{t("Excel uchun yuklab olish (CSV)")}</button>
       </div>
       <p className="muted measure">
-        Ish haqi = davrda qabul qilingan to'lovlar x foiz. Foiz shifokorning umumiy foizi yoki (belgilangan bo'lsa) xizmatning
-        alohida foizi. Qaytarilgan pul ayriladi. Qarz bo'lib qolgan qabulning ulushi to'lov kelgan davrda hisoblanadi.
+        {t("Ish haqi = davrda qabul qilingan to'lovlar x foiz. Foiz shifokorning umumiy foizi yoki (belgilangan bo'lsa) xizmatning alohida foizi. Qaytarilgan pul ayriladi. Qarz bo'lib qolgan qabulning ulushi to'lov kelgan davrda hisoblanadi.")}
       </p>
       <PeriodFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
       <Alert tone="success" onClose={() => setNotice(null)}>{notice}</Alert>
@@ -44,18 +44,18 @@ export default function AdminPayrollPage() {
       {loading && !data ? <Loading /> : data && (
         <div className={loading ? 'is-refreshing' : ''}>
           <dl className="kpis">
-            <Kpi label="Jami tushum" value={formatSum(data.totalRevenue)} />
-            <Kpi label="Shifokorlarga to'lanadi" value={formatSum(data.totalSalary)} wide />
+            <Kpi label={t("Jami tushum")} value={formatSum(data.totalRevenue)} />
+            <Kpi label={t("Shifokorlarga to'lanadi")} value={formatSum(data.totalSalary)} wide />
           </dl>
           <div className="table-wrap">
             <table className="table">
               <thead>
-                <tr><th>Shifokor</th><th className="num">O'tkazilgan qabullar</th><th className="num">Tushum</th><th>Umumiy foiz</th><th className="num">Ish haqi</th></tr>
+                <tr><th>{t("Shifokor")}</th><th className="num">{t("O'tkazilgan qabullar")}</th><th className="num">{t("Tushum")}</th><th>{t("Umumiy foiz")}</th><th className="num">{t("Ish haqi")}</th></tr>
               </thead>
               <tbody>
                 {data.rows.map((r) => (
                   <PayrollRow key={r.doctorId} row={r}
-                    onSaved={(name, pct) => { setNotice(`${name}: foiz ${pct}% qilib belgilandi`); reload() }}
+                    onSaved={(name, pct) => { setNotice(t("{0}: foiz {1}% qilib belgilandi", { 0: name, 1: pct })); reload() }}
                     onError={setActionError} />
                 ))}
               </tbody>
@@ -70,20 +70,19 @@ export default function AdminPayrollPage() {
 
 /** Xizmat bo'yicha alohida foiz: masalan, UZI uchun 40%, konsultatsiya uchun shifokorning umumiy foizi. */
 function ServiceRates({ onNotice, onError, onSaved }) {
-  const { data, error, loading, reload } = useLoad(() => adminApi.serviceRates(), [])
+  const { data, error, loading, reload } = useLoad(() => adminApi.serviceRates(), [], 'admin:rates')
 
   return (
     <section className="panel service-rates">
-      <h2 className="h3">Xizmat bo'yicha foiz</h2>
+      <h2 className="h3">{t("Xizmat bo'yicha foiz")}</h2>
       <p className="muted small measure">
-        Bo'sh qoldirilsa, shifokorning umumiy foizi qo'llanadi. Xizmatga alohida foiz qo'yilsa, shu xizmatdan tushgan pul
-        uchun faqat o'sha foiz hisoblanadi.
+        {t("Bo'sh qoldirilsa, shifokorning umumiy foizi qo'llanadi. Xizmatga alohida foiz qo'yilsa, shu xizmatdan tushgan pul uchun faqat o'sha foiz hisoblanadi.")}
       </p>
       <Alert>{error?.message}</Alert>
       {loading && !data ? <Loading /> : data && (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Shifokor</th><th>Xizmat</th><th className="num">Narx</th><th>Foiz</th></tr></thead>
+            <thead><tr><th>{t("Shifokor")}</th><th>{t("Xizmat")}</th><th className="num">{t("Narx")}</th><th>{t("Foiz")}</th></tr></thead>
             <tbody>
               {data.filter((s) => s.active).map((s) => (
                 <ServiceRateRow key={s.id} rate={s}
@@ -109,7 +108,7 @@ function ServiceRateRow({ rate, onSaved, onError }) {
     onError(null)
     try {
       await adminApi.setServiceCommission(rate.id, value === '' ? null : Number(value))
-      onSaved(value === '' ? `${rate.name}: alohida foiz olib tashlandi` : `${rate.name}: foiz ${Number(value)}% qilib belgilandi`)
+      onSaved(value === '' ? t("{0}: alohida foiz olib tashlandi", { 0: rate.name }) : t("{0}: foiz {1}% qilib belgilandi", { 0: rate.name, 1: Number(value) }))
     } catch (err) {
       onError(err.message)
     } finally {
@@ -124,11 +123,11 @@ function ServiceRateRow({ rate, onSaved, onError }) {
       <td className="num">{formatSum(rate.price)}</td>
       <td>
         <span className="commission-edit">
-          <input type="number" min="0" max="100" step="0.5" value={value} placeholder={`${Number(rate.doctorPercent)} (umumiy)`}
-            aria-label={`${rate.name}: foiz`} onChange={(e) => setValue(e.target.value)} />
+          <input type="number" min="0" max="100" step="0.5" value={value} placeholder={t("{0} (umumiy)", { 0: Number(rate.doctorPercent) })}
+            aria-label={t("{0}: foiz", { 0: rate.name })} onChange={(e) => setValue(e.target.value)} />
           <span>%</span>
           {changed && (
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy || !valid} onClick={save}>Saqlash</button>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy || !valid} onClick={save}>{t("Saqlash")}</button>
           )}
         </span>
       </td>
@@ -159,17 +158,17 @@ function PayrollRow({ row, onSaved, onError }) {
     <tr>
       <td>
         {row.doctorName}
-        <div className="muted small">{row.specialty}{!row.active && ', faol emas'}</div>
+        <div className="muted small">{t(row.specialty)}{!row.active && t(", faol emas")}</div>
       </td>
       <td className="num">{row.completedVisits}</td>
       <td className="num">{formatSum(row.revenue)}</td>
       <td>
         <span className="commission-edit">
-          <input type="number" min="0" max="100" step="0.5" value={value} aria-label={`${row.doctorName}: foiz`}
+          <input type="number" min="0" max="100" step="0.5" value={value} aria-label={t("{0}: foiz", { 0: row.doctorName })}
             onChange={(e) => setValue(e.target.value)} />
           <span>%</span>
           {changed && (
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy || !valid} onClick={save}>Saqlash</button>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy || !valid} onClick={save}>{t("Saqlash")}</button>
           )}
         </span>
       </td>

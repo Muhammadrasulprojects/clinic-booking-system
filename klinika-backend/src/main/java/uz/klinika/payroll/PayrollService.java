@@ -6,8 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.audit.AuditAction;
 import uz.klinika.audit.AuditService;
-import uz.klinika.common.NotFoundException;
 import uz.klinika.catalog.MedicalService;
+import uz.klinika.catalog.MedicalServiceRepository;
+import uz.klinika.common.NotFoundException;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.report.Period;
@@ -30,7 +31,7 @@ public class PayrollService {
 
     private final JdbcTemplate jdbc;
     private final DoctorRepository doctorRepository;
-    private final uz.klinika.catalog.MedicalServiceRepository serviceRepository;
+    private final MedicalServiceRepository serviceRepository;
     private final AuditService auditService;
     private final Clock clock;
 

@@ -12,7 +12,7 @@ import uz.klinika.security.CurrentUser;
 
 import java.util.List;
 
-/** Shifokor o'z ish jadvalini ko'radi va belgilaydi. */
+/** Shifokor o'z ish jadvalini faqat ko'radi. O'zgartirish: /api/doctor/requests orqali admin tasdiqlaydi. */
 @RestController
 @RequestMapping("/api/doctor/schedule")
 @RequiredArgsConstructor
@@ -23,11 +23,5 @@ public class DoctorScheduleController {
     @GetMapping
     public List<WorkingHoursDto> get(@AuthenticationPrincipal CurrentUser current) {
         return scheduleService.getForDoctorUser(current.id());
-    }
-
-    @PutMapping
-    public List<WorkingHoursDto> replace(@AuthenticationPrincipal CurrentUser current,
-                                         @Valid @RequestBody ScheduleRequest req) {
-        return scheduleService.replaceForDoctorUser(current.id(), req);
     }
 }

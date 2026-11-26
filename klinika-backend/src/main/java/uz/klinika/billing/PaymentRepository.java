@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -29,7 +30,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Object[]> totalsByMethod(@Param("shiftId") Long shiftId);
 
     @Query("select coalesce(sum(p.amount), 0) from Payment p where p.shiftId = :shiftId and p.amount < 0")
-    java.math.BigDecimal refundsOfShift(@Param("shiftId") Long shiftId);
+    BigDecimal refundsOfShift(@Param("shiftId") Long shiftId);
 
     @Query("""
             select p from Payment p

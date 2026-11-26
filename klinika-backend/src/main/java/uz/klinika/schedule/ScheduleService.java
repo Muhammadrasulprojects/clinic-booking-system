@@ -35,12 +35,6 @@ public class ScheduleService {
         return getForDoctor(doctorByUser(userId).getId());
     }
 
-    /** Shifokor o'z haftalik jadvalini to'liq yangilaydi. */
-    @Transactional
-    public List<WorkingHoursDto> replaceForDoctorUser(Long userId, ScheduleRequest req) {
-        return replace(doctorByUser(userId), req);
-    }
-
     /** Admin istalgan shifokorning jadvalini o'zgartira oladi. Qoidalar bir xil. */
     @Transactional
     public List<WorkingHoursDto> replaceForDoctor(Long doctorId, ScheduleRequest req) {
@@ -57,6 +51,14 @@ public class ScheduleService {
                 .map(d -> new WorkingHours(doctor, d.dayOfWeek(), d.startTime(), d.endTime()))
                 .toList());
         return getForDoctor(doctor.getId());
+    }
+
+    /** So'rov yuborilganda jadval qoidalarini oldindan tekshirish (saqlamaydi). */
+    @Transactional(readOnly = true)
+    public void check(Long doctorId, ScheduleRequest req) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new NotFoundException("Shifokor topilmadi"));
+        validate(req.days(), doctor.getSlotMinutes());
     }
 
     private void validate(List<WorkingHoursDto> days, int slotMinutes) {

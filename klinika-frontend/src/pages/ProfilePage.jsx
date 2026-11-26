@@ -9,6 +9,8 @@ import Modal from '../components/Modal.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { RELATIONS, formatAge, relationLabel, toISODate } from '../utils/format.js'
 import { t } from '../i18n/index.js'
+import SecuritySection from './profile/SecuritySection.jsx'
+import CalendarSection from './profile/CalendarSection.jsx'
 
 export default function ProfilePage() {
   const { user, setUser } = useAuth()
@@ -48,7 +50,7 @@ export default function ProfilePage() {
       <h1>{t('Profil')}</h1>
       <form className="panel stack" onSubmit={onSubmit} noValidate>
         <div className="field">
-          <span className="field-label">Email</span>
+          <span className="field-label">{t("Email")}</span>
           <p className="static-value">{user.email}</p>
         </div>
         <Field label={t('Ism va familiya')} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
@@ -62,6 +64,8 @@ export default function ProfilePage() {
       </form>
 
       {user.role === 'PATIENT' && <FamilySection />}
+      <SecuritySection />
+      {(user.role === 'PATIENT' || user.role === 'DOCTOR') && <CalendarSection />}
       <TelegramSection />
     </div>
   )
@@ -235,7 +239,7 @@ function TelegramSection() {
   return (
     <section className="panel stack profile-section" aria-labelledby="telegram-title">
       <div>
-        <h2 id="telegram-title" className="h3">Telegram</h2>
+        <h2 id="telegram-title" className="h3">{t("Telegram")}</h2>
         <p className="muted small">
           {t("Qabul tasdig'i, eslatma va bekor qilish xabarlari Telegram'ga ham keladi. Botda /qabullar buyrug'i yaqin qabullaringizni ko'rsatadi.")}
         </p>

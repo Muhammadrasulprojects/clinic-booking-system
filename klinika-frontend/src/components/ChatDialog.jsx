@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Modal from './Modal.jsx'
+import { useLive } from '../hooks/useLive.js'
 import Alert from './Alert.jsx'
 import { formatDateTime } from '../utils/format.js'
 import { t } from '../i18n/index.js'
@@ -32,9 +33,11 @@ export default function ChatDialog({ appointment, api, onClose, onRead, translat
     }
   }, [appointment.id])
 
+  // Yangi xabar jonli keladi; ulanish uzilgan bo'lsa ham daqiqada bir tekshiramiz
+  useLive('chat', load, { debounce: 100, filter: (d) => d?.appointmentId === appointment.id })
   useEffect(() => {
     load()
-    const timer = setInterval(load, 15000)
+    const timer = setInterval(load, 60000)
     return () => clearInterval(timer)
   }, [load])
 
@@ -58,30 +61,30 @@ export default function ChatDialog({ appointment, api, onClose, onRead, translat
   }
 
   return (
-    <Modal title={`${tr('Yozishma')}: ${thread?.withName ?? appointment.doctorName ?? appointment.patientName}`} onClose={onClose}>
+    <Modal title={`${tr(t("Yozishma"))}: ${thread?.withName ?? appointment.doctorName ?? appointment.patientName}`} onClose={onClose}>
       <div className="chat">
         <p className="muted small">
-          {tr("Bu shoshilinch yordam kanali emas. Shoshilinch holatda 103 ga qo'ng'iroq qiling.")}
-          {thread?.open && <> {tr('Yozish {date} gacha mumkin.', { date: formatDateTime(thread.closesAt) })}</>}
+          {tr(t("Bu shoshilinch yordam kanali emas. Shoshilinch holatda 103 ga qo'ng'iroq qiling."))}
+          {thread?.open && <> {tr(t("Yozish {date} gacha mumkin."), { date: formatDateTime(thread.closesAt) })}</>}
         </p>
         <Alert>{error}</Alert>
         <div className="chat-list" ref={listRef} aria-live="polite">
-          {thread && thread.messages.length === 0 && <p className="muted chat-empty">{tr("Hali xabarlar yo'q.")}</p>}
+          {thread && thread.messages.length === 0 && <p className="muted chat-empty">{tr(t("Hali xabarlar yo'q."))}</p>}
           {thread?.messages.map((m) => (
             <div key={m.id} className={`chat-msg${m.mine ? ' is-mine' : ''}`}>
               <p>{m.body}</p>
-              <span className="muted small">{formatDateTime(m.createdAt)}{m.mine && m.read && ` · ${tr("o'qildi")}`}</span>
+              <span className="muted small">{formatDateTime(m.createdAt)}{m.mine && m.read && ` · ${tr(t("o'qildi"))}`}</span>
             </div>
           ))}
         </div>
         {thread && !thread.open ? (
-          <p className="muted small">{tr('Bu qabul bo\'yicha yozishma yopilgan.')}</p>
+          <p className="muted small">{tr(t("Bu qabul bo'yicha yozishma yopilgan."))}</p>
         ) : (
           <form className="chat-form" onSubmit={send}>
             <textarea rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !busy) send(e) }}
-              placeholder={tr('Xabaringizni yozing')} aria-label={tr('Xabaringizni yozing')} />
-            <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>{tr('Yuborish')}</button>
+              placeholder={tr(t("Xabaringizni yozing"))} aria-label={tr(t("Xabaringizni yozing"))} />
+            <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>{tr(t("Yuborish"))}</button>
           </form>
         )}
       </div>

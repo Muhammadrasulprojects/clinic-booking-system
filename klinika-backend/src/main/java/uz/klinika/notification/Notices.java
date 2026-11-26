@@ -4,64 +4,112 @@ import uz.klinika.user.User;
 
 import java.time.LocalDate;
 
-/** PatientNoticeEvent'larni ikki tilda tayyorlaydi. */
+import static uz.klinika.common.I18n.pick;
+
+/** PatientNoticeEvent'larni qabul qiluvchining tilida (uz/ru/en) tayyorlaydi. */
 public final class Notices {
 
     private Notices() {
     }
 
+    private static String patientLabel(String l) {
+        return pick(l, " (bemor: ", " (пациент: ", " (patient: ");
+    }
+
     public static PatientNoticeEvent labReady(User patient, String personName, String orderTitle) {
-        boolean ru = NotificationTexts.ru(patient.getLang());
-        String who = personName != null ? (ru ? " (пациент: " : " (bemor: ") + personName + ")" : "";
-        String subject = ru ? "Результаты анализов готовы" : "Tahlil natijalari tayyor";
-        String text = (ru ? "Результаты готовы: " : "Natijalar tayyor: ") + orderTitle + who + "\n"
-                + (ru ? "Вы можете посмотреть и скачать их в разделе «Медкарта»."
-                : "Ularni \"Tibbiy karta\" bo'limida ko'rishingiz va yuklab olishingiz mumkin.");
-        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), patient.getLang(),
+        String l = patient.getLang();
+        String who = personName != null ? patientLabel(l) + personName + ")" : "";
+        String subject = pick(l, "Tahlil natijalari tayyor", "Результаты анализов готовы", "Your test results are ready");
+        String text = pick(l, "Natijalar tayyor: ", "Результаты готовы: ", "Results are ready: ") + orderTitle + who + "\n"
+                + pick(l, "Ularni \"Tibbiy karta\" bo'limida ko'rishingiz va yuklab olishingiz mumkin.",
+                "Вы можете посмотреть и скачать их в разделе «Медкарта».",
+                "You can view and download them in the \"Medical record\" section.");
+        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), l,
                 patient.getFullName(), subject, text, "/my/records");
     }
 
     public static PatientNoticeEvent followUp(User patient, String personName, String doctorName, LocalDate due,
                                               String note) {
-        boolean ru = NotificationTexts.ru(patient.getLang());
-        String lang = patient.getLang();
-        String subject = ru ? "Пора записаться на повторный приём" : "Qayta qabulga yozilish vaqti keldi";
-        StringBuilder text = new StringBuilder();
-        text.append(ru ? "Врач " : "Shifokor ").append(doctorName)
-                .append(ru ? " рекомендовал повторный приём" : " qayta qabulga kelishni tavsiya qilgan")
-                .append(ru ? " около " : ": ").append(NotificationTexts.day(due, lang))
-                .append(ru ? " (пациент: " : " (bemor: ").append(personName != null ? personName : patient.getFullName())
-                .append(").");
+        String l = patient.getLang();
+        String subject = pick(l, "Qayta qabulga yozilish vaqti keldi", "Пора записаться на повторный приём",
+                "Time to book your follow-up");
+        String person = personName != null ? personName : patient.getFullName();
+        String day = NotificationTexts.day(due, l);
+        StringBuilder text = new StringBuilder(pick(l,
+                "Shifokor " + doctorName + " qayta qabulga kelishni tavsiya qilgan: " + day + " (bemor: " + person + ").",
+                "Врач " + doctorName + " рекомендовал повторный приём около " + day + " (пациент: " + person + ").",
+                "Dr. " + doctorName + " recommended a follow-up around " + day + " (patient: " + person + ")."));
         if (note != null && !note.isBlank()) {
-            text.append('\n').append(ru ? "Комментарий врача: " : "Shifokor izohi: ").append(note.trim());
+            text.append('\n').append(pick(l, "Shifokor izohi: ", "Комментарий врача: ", "Doctor's note: ")).append(note.trim());
         }
-        text.append('\n').append(ru ? "Запишитесь на удобное время в приложении." : "Qulay vaqtga saytdan yoziling.");
-        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), lang,
+        text.append('\n').append(pick(l, "Qulay vaqtga saytdan yoziling.", "Запишитесь на удобное время в приложении.",
+                "Book a convenient time on the website."));
+        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), l,
                 patient.getFullName(), subject, text.toString(), "/my/appointments");
     }
 
     /** Dori ichish eslatmasi: faqat Telegram orqali (email: to == null). */
     public static PatientNoticeEvent medication(User patient, String personName, String drug, String dosage,
                                                 String time) {
-        boolean ru = NotificationTexts.ru(patient.getLang());
-        String subject = ru ? "Время принять лекарство" : "Dori ichish vaqti";
+        String l = patient.getLang();
+        String subject = pick(l, "Dori ichish vaqti", "Время принять лекарство", "Time to take your medicine");
         StringBuilder text = new StringBuilder(time).append(" — ").append(drug);
         if (dosage != null && !dosage.isBlank()) {
             text.append(", ").append(dosage.trim());
         }
         if (personName != null) {
-            text.append(ru ? " (пациент: " : " (bemor: ").append(personName).append(")");
+            text.append(patientLabel(l)).append(personName).append(")");
         }
-        return new PatientNoticeEvent(null, patient.getTelegramChatId(), patient.getLang(),
+        return new PatientNoticeEvent(null, patient.getTelegramChatId(), l,
                 patient.getFullName(), subject, text.toString(), "/my/medications");
     }
 
     public static PatientNoticeEvent chatMessage(User patient, String doctorName) {
-        boolean ru = NotificationTexts.ru(patient.getLang());
-        String subject = ru ? "Новое сообщение от врача" : "Shifokordan yangi xabar";
-        String text = (ru ? "Врач " : "Shifokor ") + doctorName
-                + (ru ? " ответил вам в чате приёма." : " qabul yozishmasida sizga javob yozdi.");
-        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), patient.getLang(),
+        String l = patient.getLang();
+        String subject = pick(l, "Shifokordan yangi xabar", "Новое сообщение от врача", "New message from your doctor");
+        String text = pick(l,
+                "Shifokor " + doctorName + " qabul yozishmasida sizga javob yozdi.",
+                "Врач " + doctorName + " ответил вам в чате приёма.",
+                "Dr. " + doctorName + " replied to you in the appointment chat.");
+        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), l,
+                patient.getFullName(), subject, text, "/my/appointments");
+    }
+
+    /** Shifokorga: jadval/ta'til so'rovi bo'yicha admin qarori. what: so'rov nomi (shifokor tilida). */
+    public static PatientNoticeEvent requestDecision(User doctorUser, String what, boolean approved, String note) {
+        String l = doctorUser.getLang();
+        String subject = approved
+                ? pick(l, "So'rovingiz tasdiqlandi", "Запрос одобрен", "Request approved")
+                : pick(l, "So'rovingiz rad etildi", "Запрос отклонён", "Request rejected");
+        StringBuilder text = new StringBuilder(what).append(": ")
+                .append(approved ? pick(l, "tasdiqlandi", "одобрено", "approved") : pick(l, "rad etildi", "отклонено", "rejected"));
+        if (note != null && !note.isBlank()) {
+            text.append('\n').append(pick(l, "Izoh: ", "Комментарий: ", "Note: ")).append(note.trim());
+        }
+        return new PatientNoticeEvent(doctorUser.getEmail(), doctorUser.getTelegramChatId(), l,
+                doctorUser.getFullName(), subject, text.toString(), "/doctor/schedule");
+    }
+
+    /** Bemorga: klinikadan erkin matnli xabar (CRM). Faqat Telegram (email: to == null). */
+    public static PatientNoticeEvent clinicMessage(User patient, String text) {
+        String l = patient.getLang();
+        return new PatientNoticeEvent(null, patient.getTelegramChatId(), l, patient.getFullName(),
+                pick(l, "Klinikadan xabar", "Сообщение от клиники", "Message from the clinic"), text, "/my/appointments");
+    }
+
+    public static PatientNoticeEvent referral(User patient, String personName, String doctorName, String specialty, String reason) {
+        String l = patient.getLang();
+        String subject = pick(l, "Mutaxassisga yo'llanma", "Направление к специалисту", "Referral to a specialist");
+        String who = personName != null ? patientLabel(l) + personName + ")" : "";
+        String spec = NotificationTexts.specialty(specialty, l);
+        String text = pick(l,
+                "Shifokor " + doctorName + " sizni mutaxassisga yo'naltirdi: " + spec + who + ".\nSabab: " + reason
+                        + "\n\"Mening qabullarim\" bo'limida yoziling.",
+                "Врач " + doctorName + " направил вас к специалисту: " + spec + who + ".\nПричина: " + reason
+                        + "\nЗапишитесь в разделе «Мои записи».",
+                "Dr. " + doctorName + " referred you to a specialist: " + spec + who + ".\nReason: " + reason
+                        + "\nBook in the \"My appointments\" section.");
+        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), l,
                 patient.getFullName(), subject, text, "/my/appointments");
     }
 }

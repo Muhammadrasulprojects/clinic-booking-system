@@ -44,6 +44,13 @@ public class MedicalService {
     @Column(nullable = false)
     private boolean active = true;
 
+    /**
+     * Katalogdagi xizmat. Bazadagi trigger nomi bo'yicha o'zi bog'laydi (V17), shuning uchun bu yerda faqat o'qiladi.
+     * Yangi saqlangan obyektda flush/refresh'gacha null bo'lishi mumkin.
+     */
+    @Column(name = "catalog_id", insertable = false, updatable = false)
+    private Long catalogId;
+
     /** Shu xizmatdan shifokor ulushi (%). Bo'sh bo'lsa, shifokorning umumiy foizi qo'llanadi. Faqat admin belgilaydi. */
     @Column(name = "commission_percent", precision = 5, scale = 2)
     private BigDecimal commissionPercent;

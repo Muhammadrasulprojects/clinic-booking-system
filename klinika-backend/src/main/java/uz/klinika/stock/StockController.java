@@ -20,6 +20,7 @@ import java.util.List;
 public class StockController {
 
     private final StockService stockService;
+    private final PrescriptionDispenseService dispenseService;
 
     @GetMapping("/items")
     public List<StockResponses.Item> items(@RequestParam(defaultValue = "true") boolean onlyActive) {
@@ -67,7 +68,7 @@ public class StockController {
     @GetMapping("/pending")
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public List<StockResponses.Pending> pending() {
-        return stockService.pending();
+        return dispenseService.pending();
     }
 
     /** Qabul retseptidagi barcha dorilarni bir bosishda berish. Yetmaydigani navbatda qoladi. */
@@ -75,7 +76,7 @@ public class StockController {
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public StockResponses.Pending dispenseAppointment(@AuthenticationPrincipal CurrentUser current,
                                                       @PathVariable Long appointmentId) {
-        return stockService.dispenseAppointment(current.id(), appointmentId);
+        return dispenseService.dispenseAppointment(current.id(), appointmentId);
     }
 
     @GetMapping("/reorder")

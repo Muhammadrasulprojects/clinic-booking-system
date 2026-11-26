@@ -28,6 +28,7 @@ import java.util.List;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final AppointmentQueryService appointmentQueryService;
 
     // ---------- Bemor ----------
 
@@ -43,7 +44,7 @@ public class AppointmentController {
                                                 @RequestParam(defaultValue = "upcoming") String scope,
                                                 @RequestParam(defaultValue = "0") int page,
                                                 @RequestParam(defaultValue = "10") int size) {
-        return appointmentService.myAppointments(current.id(), scope, page, size);
+        return appointmentQueryService.myAppointments(current.id(), scope, page, size);
     }
 
     @PatchMapping("/api/appointments/{id}/cancel")
@@ -65,7 +66,20 @@ public class AppointmentController {
             @AuthenticationPrincipal CurrentUser current,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return appointmentService.doctorAppointments(current.id(), from, to);
+        return appointmentQueryService.doctorAppointments(current.id(), from, to);
+    }
+
+    /** Barcha qabullar tarixi: /api/doctor/appointments/history?status=COMPLETED&q=ali&from=...&page=0 */
+    @GetMapping("/api/doctor/appointments/history")
+    public PageResponse<AppointmentResponse> doctorHistory(
+            @AuthenticationPrincipal CurrentUser current,
+            @RequestParam(required = false) AppointmentStatus status,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return appointmentQueryService.doctorHistory(current.id(), status, q, from, to, page, size);
     }
 
     @PatchMapping("/api/doctor/appointments/{id}/confirm")
@@ -93,6 +107,6 @@ public class AppointmentController {
             @RequestParam(required = false) AppointmentStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return appointmentService.adminSearch(date, doctorId, status, page, size);
+        return appointmentQueryService.adminSearch(date, doctorId, status, page, size);
     }
 }

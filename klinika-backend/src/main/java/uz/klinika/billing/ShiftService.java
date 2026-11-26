@@ -1,6 +1,7 @@
 package uz.klinika.billing;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.audit.AuditAction;
@@ -33,6 +34,7 @@ public class ShiftService {
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
     private final AuditService auditService;
+    private final JdbcTemplate jdbc;
     private final Clock clock;
 
     /** To'lov qabul qilishdan oldin chaqiriladi. */
@@ -114,6 +116,19 @@ public class ShiftService {
             }
         }
         BigDecimal refunds = s.getId() == null ? ZERO : paymentRepository.refundsOfShift(s.getId()).setScale(2, RoundingMode.HALF_UP);
+        if (s.getId() != null) {
+            // Paket sotuvlari (va qaytarishlari) ham smena kassasiga kiradi
+            for (Map<String, Object> row : jdbc.queryForList(
+                    "SELECT method, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS cnt FROM package_payments WHERE shift_id = ? GROUP BY method", s.getId())) {
+                PaymentMethod m = PaymentMethod.valueOf((String) row.get("method"));
+                BigDecimal sum = ((BigDecimal) row.get("total")).setScale(2, RoundingMode.HALF_UP);
+                byMethod.put(m, byMethod.get(m).add(sum));
+                total = total.add(sum);
+                count += ((Number) row.get("cnt")).longValue();
+            }
+            refunds = refunds.add(jdbc.queryForObject(
+                    "SELECT COALESCE(SUM(amount), 0) FROM package_payments WHERE shift_id = ? AND amount < 0", BigDecimal.class, s.getId()).setScale(2, RoundingMode.HALF_UP));
+        }
         BigDecimal expected = s.getStatus() == ShiftStatus.CLOSED && s.getExpectedCash() != null
                 ? s.getExpectedCash()
                 : s.getOpeningCash().add(byMethod.get(PaymentMethod.CASH));

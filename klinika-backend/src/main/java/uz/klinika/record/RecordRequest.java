@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record RecordRequest(
@@ -35,7 +36,7 @@ public record RecordRequest(
             @Min(1) @Max(365) Integer days,
             // Ixtiyoriy: ombordagi mahsulot va beriladigan miqdor (bo'sh bo'lsa kuniga × kun, yoki 1)
             Long stockItemId,
-            @DecimalMin(value = "0.01", message = "Miqdor 0 dan katta bo'lsin") @Digits(integer = 8, fraction = 2) java.math.BigDecimal quantity
+            @DecimalMin(value = "0.01", message = "Miqdor 0 dan katta bo'lsin") @Digits(integer = 8, fraction = 2) BigDecimal quantity
     ) {
         public Item(String drugName, String dosage, String frequency, String duration, String note,
                     Integer timesPerDay, Integer days) {

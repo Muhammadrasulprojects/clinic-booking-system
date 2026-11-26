@@ -16,8 +16,8 @@ const SELF = 'self'
 
 /** Bemorning tibbiy kartasi: o'zi va oila a'zolari bo'yicha xulosalar, retseptlar va tahlil natijalari. */
 export default function MyRecordsPage() {
-  const { data, error, loading } = useLoad(() => appointmentApi.records(), [])
-  const { data: labs, error: labError } = useLoad(() => appointmentApi.labResults(), [])
+  const { data, error, loading } = useLoad(() => appointmentApi.records(), [], 'my:records')
+  const { data: labs, error: labError } = useLoad(() => appointmentApi.labResults(), [], 'my:labs')
   const { hash } = useLocation()
   const [downloading, setDownloading] = useState(null)
   const [downloadError, setDownloadError] = useState(null)
@@ -58,7 +58,7 @@ export default function MyRecordsPage() {
       <RecordsTabs />
       <div className="page-head">
         <h1>{t('Tibbiy karta')}</h1>
-        {data?.length > 0 && <p className="muted">{plural(records.length, 'ta tashrif', ['визит', 'визита', 'визитов'])}</p>}
+        {data?.length > 0 && <p className="muted">{plural(records.length, 'ta tashrif', ['визит', 'визита', 'визитов'], ['visit', 'visits'])}</p>}
       </div>
       <p className="muted measure">
         {t("Shifokorlar qabuldan keyin yozgan xulosa va retseptlar. Bu ma'lumotni faqat siz va sizni qabul qilgan shifokorlar ko'radi.")}

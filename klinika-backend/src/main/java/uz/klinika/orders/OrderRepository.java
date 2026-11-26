@@ -1,5 +1,6 @@
 package uz.klinika.orders;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -37,5 +38,5 @@ public interface OrderRepository extends JpaRepository<ClinicalOrder, Long> {
     /** Oxirgi bajarilgan tahlillar (laborant tarixi). */
     @Query(DETAILS + " where o.kind = uz.klinika.orders.OrderKind.LAB and o.status = uz.klinika.orders.OrderStatus.DONE "
             + "order by o.doneAt desc")
-    List<ClinicalOrder> findLabDone(org.springframework.data.domain.Pageable pageable);
+    List<ClinicalOrder> findLabDone(Pageable pageable);
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { appointmentApi, queueApi } from '../../api/endpoints.js'
+import { appointmentApi, portalApi, queueApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
+import { useLive } from '../../hooks/useLive.js'
 import StatusBadge from '../../components/StatusBadge.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import Loading from '../../components/Loading.jsx'
@@ -23,8 +24,8 @@ const CHAT_DAYS = 7 // backenddagi ChatService.WINDOW_DAYS bilan bir xil
 const CANCEL_MIN_HOURS = 2 // backenddagi app.booking.cancel-min-hours bilan bir xil
 
 const TABS = [
-  { key: 'upcoming', label: 'Kelgusi' },
-  { key: 'past', label: "O'tgan" },
+  { key: 'upcoming', label: t("Kelgusi") },
+  { key: 'past', label: t("O'tgan") },
 ]
 
 export default function MyAppointmentsPage() {
@@ -36,11 +37,14 @@ export default function MyAppointmentsPage() {
   const [chatFor, setChatFor] = useState(null)
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
-  const { data, error, loading, reload } = useLoad(() => appointmentApi.my(scope, page), [scope, page])
-  const { data: waitlist, reload: reloadWaitlist } = useLoad(() => appointmentApi.waitlist(), [])
+  const { data, error, loading, reload } = useLoad(() => appointmentApi.my(scope, page), [scope, page], 'my:appointments')
+  const { data: waitlist, reload: reloadWaitlist } = useLoad(() => appointmentApi.waitlist(), [], 'my:waitlist')
   const { data: board } = useLoad(() => queueApi.board().catch(() => null), [])
   const waitOf = (a) => board?.waiting?.find((e) => e.ticket === a.queueTicket)?.waitMinutes
   const { data: unreadList, reload: reloadUnread } = useLoad(() => appointmentApi.chatUnread(), [])
+  // Shifokor qabulni tasdiqlasa yoki registratura o'zgartirsa, ro'yxat o'zi yangilanadi
+  useLive('appointments', reload)
+  useLive('chat', reloadUnread)
   const unread = Object.fromEntries((unreadList ?? []).map((u) => [u.appointmentId, u.count]))
   const canChat = (a) =>
     a.status !== 'CANCELLED' && a.status !== 'NO_SHOW' && parseLocal(a.startAt).getTime() + CHAT_DAYS * 86400000 > Date.now()
@@ -91,7 +95,8 @@ export default function MyAppointmentsPage() {
       <Alert>{error?.message}</Alert>
       <Alert onClose={() => setActionError(null)}>{actionError}</Alert>
 
-      {scope === 'past' && <SurveyBlock />}
+      {/* Baholanmagan tugagan qabul bo'lsa, qaysi tab ochiq bo'lishidan qat'i nazar so'raladi */}
+      <SurveyBlock />
       {scope === 'upcoming' && <FollowUpsBlock />}
 
       {scope === 'upcoming' && waitlist?.length > 0 && (
@@ -103,7 +108,7 @@ export default function MyAppointmentsPage() {
               <li key={w.id}>
                 <div>
                   <Link to={`/doctors/${w.doctorId}`} className="appt-title">{w.doctorName}</Link>
-                  <span className="muted"> · {w.specialtyName} · {formatLongDate(w.date)}</span>
+                  <span className="muted"> · {t(w.specialtyName)} · {formatLongDate(w.date)}</span>
                   {w.notifiedAt && <span className="badge badge-confirmed waitlist-flag">{t("Vaqt bo'shagan edi")}</span>}
                 </div>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => leaveWaitlist(w)}>
@@ -134,7 +139,7 @@ export default function MyAppointmentsPage() {
                   {a.doctorName}
                 </Link>
                 <span className="muted">
-                  {a.serviceName ?? a.specialtyName}
+                  {a.serviceName ?? t(a.specialtyName)}
                   {a.price != null && `, ${formatMoney(a.price)}`}
                 </span>
                 {a.familyMemberId && <span className="person-chip">{t('Bemor')}: {a.patientName}</span>}
@@ -159,6 +164,7 @@ export default function MyAppointmentsPage() {
                     </button>
                   </>
                 )}
+                {isActiveStatus(a.status) && <CalendarMenu appointment={a} />}
                 {(canChat(a) || unread[a.id] > 0) && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChatFor(a)}>
                     {t('Shifokorga yozish')}
@@ -187,7 +193,8 @@ export default function MyAppointmentsPage() {
 
       {scope === 'upcoming' && data?.content.length > 0 && (
         <p className="muted small list-note">
-          {t("Qabulni boshlanishidan kamida {hours} soat oldin ko'chirish yoki bekor qilish mumkin.", { hours: CANCEL_MIN_HOURS })}
+          {t("Qabulni boshlanishidan kamida {hours} soat oldin ko'chirish yoki bekor qilish mumkin.", { hours: CANCEL_MIN_HOURS })}{' '}
+          <Link to="/profile#calendar">{t("Barcha qabullarni telefon kalendariga ulash")}</Link>
         </p>
       )}
 
@@ -237,5 +244,39 @@ export default function MyAppointmentsPage() {
         </ConfirmDialog>
       )}
     </div>
+  )
+}
+
+/** Klinika vaqti (Toshkent, UTC+5) -> Google Calendar formati: 20261125T050000Z */
+function googleTime(local) {
+  return new Date(`${local.slice(0, 19)}+05:00`).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+}
+
+/** Bitta qabulni kalendarga qo'shish: Google (havola) yoki .ics fayl (Apple, Outlook, Android). */
+function CalendarMenu({ appointment: a }) {
+  const [error, setError] = useState(null)
+  const text = `${t('Qabul')}: ${a.doctorName}`
+  const google = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    + `&text=${encodeURIComponent(text)}`
+    + `&dates=${googleTime(a.startAt)}/${googleTime(a.endAt ?? a.startAt)}`
+    + `&details=${encodeURIComponent([a.serviceName ?? t(a.specialtyName), `${window.location.origin}/my/appointments`].join('\n'))}`
+    + `&location=${encodeURIComponent(t('BaxaMed klinikasi, Toshkent'))}`
+  const ics = async () => {
+    setError(null)
+    try {
+      await portalApi.appointmentIcs(a.id)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+  return (
+    <details className="cal-menu">
+      <summary className="btn btn-ghost btn-sm">{t('Kalendarga')}</summary>
+      <div className="cal-menu-list">
+        <a href={google} target="_blank" rel="noreferrer">{t('Google Kalendar')}</a>
+        <button type="button" onClick={ics}>{t('Apple, Outlook (.ics fayl)')}</button>
+        {error && <span className="field-error">{error}</span>}
+      </div>
+    </details>
   )
 }

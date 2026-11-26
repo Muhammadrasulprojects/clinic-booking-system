@@ -2,6 +2,7 @@ package uz.klinika.stock;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -14,12 +15,14 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import uz.klinika.live.LiveEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Ombor tarixining bir qatori. O'zgartirilmaydi va o'chirilmaydi. */
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "stock_movements")
 @Getter
 @Setter

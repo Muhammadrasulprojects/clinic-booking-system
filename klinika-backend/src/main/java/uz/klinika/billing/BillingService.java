@@ -12,10 +12,12 @@ import uz.klinika.audit.AuditService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
+import uz.klinika.promo.PromoService;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,6 +43,7 @@ public class BillingService {
     private final UserRepository userRepository;
     private final AuditService auditService;
     private final ShiftService shiftService;
+    private final PromoService promoService;
     private final ReceiptPdfService receiptPdfService;
     private final Clock clock;
 
@@ -73,8 +76,8 @@ public class BillingService {
         invoice.setPatient(a.getPatient());
         invoice.setDoctor(a.getDoctor());
         invoice.setDescription(a.getServiceName() != null ? a.getServiceName() : "Qabul");
-        invoice.setAmount(amount.setScale(2, java.math.RoundingMode.HALF_UP));
-        invoice.setDiscount(discount.setScale(2, java.math.RoundingMode.HALF_UP));
+        invoice.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
+        invoice.setDiscount(discount.setScale(2, RoundingMode.HALF_UP));
         invoice.setPaid(ZERO);
         invoice.setStatus(invoice.payable().signum() == 0 ? InvoiceStatus.PAID : InvoiceStatus.UNPAID);
         invoice.setCreatedBy(staffId);
@@ -91,7 +94,10 @@ public class BillingService {
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BadRequestException("Bekor qilingan hisobga to'lov qabul qilib bo'lmaydi");
         }
-        BigDecimal amount = req.amount().setScale(2, java.math.RoundingMode.HALF_UP);
+        if (req.method() == PaymentMethod.PACKAGE) {
+            throw new BadRequestException("Paketdan hisobga olish uchun \"Paketdan qo'llash\" tugmasidan foydalaning");
+        }
+        BigDecimal amount = req.amount().setScale(2, RoundingMode.HALF_UP);
         if (amount.signum() <= 0) {
             throw new BadRequestException("To'lov summasi 0 dan katta bo'lsin");
         }
@@ -119,6 +125,7 @@ public class BillingService {
         invoice.setStatus(invoice.debt().signum() == 0 ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL);
         auditService.log(AuditAction.PAYMENT_RECEIVED, "invoice", invoice.getId(),
                 amount.toPlainString() + " " + req.method());
+        promoService.onInvoicePaid(invoice);
         return get(invoice.getId());
     }
 
@@ -130,7 +137,10 @@ public class BillingService {
     public InvoiceResponse refund(Long staffId, Long invoiceId, RefundRequest req) {
         Invoice invoice = invoiceRepository.lockById(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
-        BigDecimal amount = req.amount().setScale(2, java.math.RoundingMode.HALF_UP);
+        if (req.method() == PaymentMethod.PACKAGE) {
+            throw new BadRequestException("Paket orqali to'langanni qaytarish: \"Paketni bekor qilish\" tugmasi");
+        }
+        BigDecimal amount = req.amount().setScale(2, RoundingMode.HALF_UP);
         if (amount.compareTo(invoice.getPaid()) > 0) {
             throw new BadRequestException("Qaytariladigan summa to'langan summadan ("
                     + invoice.getPaid().stripTrailingZeros().toPlainString() + ") oshmasin");
@@ -167,6 +177,7 @@ public class BillingService {
         if (invoice.getPaid().signum() > 0) {
             throw new BadRequestException("To'lov qabul qilingan hisobni bekor qilib bo'lmaydi");
         }
+        promoService.release(invoice); // promo-kod chegirmasi bo'lsa, qaytariladi
         invoice.setStatus(InvoiceStatus.CANCELLED);
         auditService.log(AuditAction.INVOICE_CANCELLED, "invoice", invoice.getId(), null);
         return get(invoice.getId());

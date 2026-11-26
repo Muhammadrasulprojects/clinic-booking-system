@@ -2,6 +2,7 @@ package uz.klinika.labvalue;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -11,12 +12,14 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import uz.klinika.live.LiveEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Tahlilning bitta ko'rsatkichi (masalan, gemoglobin 135 g/l, norma 120–160). */
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "lab_values")
 @Getter
 @Setter

@@ -5,14 +5,14 @@ import { useLoad } from '../hooks/useLoad.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 
 const STEPS = [
-  { title: 'Shifokorni tanlang', text: "Mutaxassislik bo'yicha saralang yoki ism bilan qidiring." },
-  { title: "Bo'sh vaqtni belgilang", text: "Kalendarda faqat haqiqatan bo'sh vaqtlar ko'rinadi." },
-  { title: 'Klinikaga keling', text: "Qabul \"Mening qabullarim\" bo'limida saqlanadi. Rejangiz o'zgarsa, 2 soat oldin bekor qila olasiz." },
+  { title: t("Shifokorni tanlang"), text: t("Mutaxassislik bo'yicha saralang yoki ism bilan qidiring.") },
+  { title: t("Bo'sh vaqtni belgilang"), text: t("Kalendarda faqat haqiqatan bo'sh vaqtlar ko'rinadi.") },
+  { title: t("Klinikaga keling"), text: t("Qabul \"Mening qabullarim\" bo'limida saqlanadi. Rejangiz o'zgarsa, 2 soat oldin bekor qila olasiz.") },
 ]
 
 export default function HomePage() {
   const { user } = useAuth()
-  const { data: specialties } = useLoad(() => specialtyApi.list(), [])
+  const { data: specialties } = useLoad(() => specialtyApi.list(), [], 'specialties')
 
   return (
     <>
@@ -40,7 +40,7 @@ export default function HomePage() {
             <ul>
               {(specialties ?? []).map((s) => (
                 <li key={s.id}>
-                  <Link to={`/doctors?specialtyId=${s.id}`}>{s.name}</Link>
+                  <Link to={`/doctors?specialtyId=${s.id}`}>{t(s.name)}</Link>
                 </li>
               ))}
             </ul>

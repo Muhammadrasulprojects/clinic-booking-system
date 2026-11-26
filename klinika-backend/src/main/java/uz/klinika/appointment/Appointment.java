@@ -2,6 +2,7 @@ package uz.klinika.appointment;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -19,11 +20,13 @@ import uz.klinika.catalog.MedicalService;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.family.FamilyMember;
 import uz.klinika.user.User;
+import uz.klinika.live.LiveEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "appointments")
 @Getter
 @Setter

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import uz.klinika.appointment.AppointmentResponse;
+import uz.klinika.appointment.AppointmentQueryService;
 import uz.klinika.appointment.AppointmentService;
 import uz.klinika.security.CurrentUser;
 import uz.klinika.user.AdminUserResponse;
@@ -30,6 +31,7 @@ public class ReceptionController {
 
     private final ReceptionService receptionService;
     private final AppointmentService appointmentService;
+    private final AppointmentQueryService appointmentQueryService;
 
     @GetMapping("/patients")
     public List<AdminUserResponse> searchPatients(@RequestParam(required = false) String q) {
@@ -47,7 +49,7 @@ public class ReceptionController {
     public List<AppointmentResponse> day(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) Long doctorId) {
-        return appointmentService.dayList(date, doctorId);
+        return appointmentQueryService.dayList(date, doctorId);
     }
 
     @PostMapping("/appointments")

@@ -51,20 +51,15 @@ public class TimeOffService {
                 .stream().map(DateRange::from).toList();
     }
 
-    @Transactional
-    public TimeOffResponse create(Long userId, TimeOffRequest req) {
-        return createFor(doctorByUser(userId), req);
-    }
-
     /** Admin shifokor nomidan ta'til belgilaydi (masalan, shifokor kasal bo'lib qolganda). */
     @Transactional
     public TimeOffResponse createForDoctor(Long doctorId, TimeOffRequest req) {
         return createFor(doctorById(doctorId), req);
     }
 
-    private TimeOffResponse createFor(Doctor doctor, TimeOffRequest req) {
+    /** Sana oralig'i qoidalari (so'rov yuborilganda ham, tasdiqlanganda ham tekshiriladi). */
+    public void validateRange(TimeOffRequest req) {
         LocalDate today = LocalDate.now(clock);
-
         if (req.endDate().isBefore(req.startDate())) {
             throw new BadRequestException("Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas");
         }
@@ -74,6 +69,17 @@ public class TimeOffService {
         if (ChronoUnit.DAYS.between(req.startDate(), req.endDate()) >= MAX_LENGTH_DAYS) {
             throw new BadRequestException("Bitta davr " + MAX_LENGTH_DAYS + " kundan oshmasin");
         }
+    }
+
+    /** Shu kunlarga yozilgan faol qabullar soni. */
+    @Transactional(readOnly = true)
+    public int countAffected(Long doctorId, LocalDate start, LocalDate end) {
+        return (int) appointmentRepository.findActiveOverlapping(doctorId, start.atStartOfDay(), end.plusDays(1).atStartOfDay(), 0L)
+                .stream().filter(a -> a.getStatus().isActive()).count();
+    }
+
+    private TimeOffResponse createFor(Doctor doctor, TimeOffRequest req) {
+        validateRange(req);
         if (timeOffRepository.overlaps(doctor.getId(), req.startDate(), req.endDate())) {
             throw new ConflictException("Bu sanalar boshqa dam olish davri bilan kesishadi");
         }
@@ -96,11 +102,6 @@ public class TimeOffService {
 
         String reason = req.reason() == null || req.reason().isBlank() ? null : req.reason().trim();
         return TimeOffResponse.from(timeOffRepository.save(new TimeOff(doctor, req.startDate(), req.endDate(), reason)));
-    }
-
-    @Transactional
-    public void delete(Long userId, Long timeOffId) {
-        deleteFor(doctorByUser(userId), timeOffId);
     }
 
     @Transactional

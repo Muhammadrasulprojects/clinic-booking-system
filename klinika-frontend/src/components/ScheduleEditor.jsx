@@ -12,7 +12,7 @@ const emptyWeek = () =>
  * Haftalik ish jadvalini tahrirlash. Shifokor o'zi uchun ham, admin istalgan shifokor uchun ham ishlatadi:
  * farqi faqat api obyektida ({ schedule(), saveSchedule(days) }).
  */
-export default function ScheduleEditor({ api }) {
+export default function ScheduleEditor({ api, requestMode = false, onSaved }) {
   const { data, error, loading } = useLoad(() => api.schedule(), [])
   const [week, setWeek] = useState(emptyWeek)
   const [message, setMessage] = useState(null)
@@ -41,7 +41,13 @@ export default function ScheduleEditor({ api }) {
     }))
     try {
       await api.saveSchedule(days)
-      setMessage({ tone: 'success', text: "Ish jadvali saqlandi. Bemorlar yangi vaqtlarni darhol ko'radi." })
+      setMessage({
+        tone: 'success',
+        text: requestMode
+          ? t("So'rov administratorga yuborildi. Tasdiqlangach jadval o'zgaradi, hozircha eskisi amal qiladi.")
+          : t("Ish jadvali saqlandi. Bemorlar yangi vaqtlarni darhol ko'radi."),
+      })
+      onSaved?.()
     } catch (err) {
       setMessage({ tone: 'error', text: err.message })
     } finally {
@@ -65,14 +71,14 @@ export default function ScheduleEditor({ api }) {
               </label>
               {row.enabled ? (
                 <div className="schedule-times">
-                  <input type="time" aria-label={`${d.label}, boshlanish`} value={row.startTime} step={300}
+                  <input type="time" aria-label={t("{0}, boshlanish", { 0: d.label })} value={row.startTime} step={300}
                     onChange={(e) => change(d.key, { startTime: e.target.value })} required />
                   <span aria-hidden="true">–</span>
-                  <input type="time" aria-label={`${d.label}, tugash`} value={row.endTime} step={300}
+                  <input type="time" aria-label={t("{0}, tugash", { 0: d.label })} value={row.endTime} step={300}
                     onChange={(e) => change(d.key, { endTime: e.target.value })} required />
                 </div>
               ) : (
-                <span className="muted">Dam olish kuni</span>
+                <span className="muted">{t("Dam olish kuni")}</span>
               )}
             </li>
           )
@@ -80,7 +86,7 @@ export default function ScheduleEditor({ api }) {
       </ul>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <button type="submit" className="btn btn-primary" disabled={busy}>
-        {busy ? 'Saqlanmoqda' : 'Jadvalni saqlash'}
+        {busy ? t("Yuborilmoqda") : requestMode ? t("Administratorga so'rov yuborish") : t("Jadvalni saqlash")}
       </button>
     </form>
   )

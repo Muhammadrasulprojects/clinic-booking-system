@@ -1,9 +1,10 @@
-package uz.klinika.report;
+package uz.klinika.common;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -18,7 +19,8 @@ public final class Csv {
 
     public static ResponseEntity<byte[]> response(String fileName, List<String> header, List<List<Object>> rows) {
         StringBuilder sb = new StringBuilder("﻿");
-        sb.append(line(header.stream().map(h -> (Object) h).toList()));
+        // Sarlavhalar so'rov tilida (Accept-Language)
+        sb.append(line(header.stream().map(h -> (Object) I18n.tr(h)).toList()));
         for (List<Object> row : rows) {
             sb.append(line(row));
         }
@@ -40,7 +42,7 @@ public final class Csv {
 
     static String cell(Object value) {
         if (value == null) return "";
-        String s = value instanceof java.math.BigDecimal bd ? bd.toPlainString() : value.toString();
+        String s = value instanceof BigDecimal bd ? bd.toPlainString() : value.toString();
         boolean numeric = value instanceof Number;
         if (!numeric && !s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0) {
             s = "'" + s;

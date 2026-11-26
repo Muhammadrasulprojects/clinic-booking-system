@@ -2,6 +2,7 @@ package uz.klinika.stock;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -12,12 +13,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import uz.klinika.live.LiveEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Ombordagi mahsulot turi (katalog). Qoldiq partiyalarda turadi. */
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "stock_items")
 @Getter
 @Setter
@@ -41,6 +44,10 @@ public class StockItem {
     /** Qoldiq shundan oshmasa, "kam qoldi" ogohlantirishi chiqadi (0 = ogohlantirmaslik). */
     @Column(name = "min_quantity", nullable = false, precision = 12, scale = 2)
     private BigDecimal minQuantity = BigDecimal.ZERO;
+
+    /** Sotish narxi, 1 o'lchov birligi uchun (so'm). Bo'sh bo'lishi mumkin (masalan, sarf materiali). */
+    @Column(precision = 12, scale = 2)
+    private BigDecimal price;
 
     @Column(nullable = false)
     private boolean active = true;

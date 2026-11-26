@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.doctor.DoctorRepository;
+import uz.klinika.record.RecordRequest;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -73,7 +74,7 @@ public class TemplateService {
     }
 
     private TemplateResponse toResponse(RecordTemplate t) {
-        List<uz.klinika.record.RecordRequest.Item> items;
+        List<RecordRequest.Item> items;
         try {
             items = objectMapper.readValue(t.getItemsJson(), new TypeReference<>() {
             });

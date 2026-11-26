@@ -46,12 +46,14 @@ public class AuditEntry {
 
     private String details;
 
+    private String ip;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     public AuditEntry(Long actorId, String actorName, String actorRole, AuditAction action,
-                      String entityType, Long entityId, String details) {
+                      String entityType, Long entityId, String details, String ip) {
         this.actorId = actorId;
         this.actorName = actorName;
         this.actorRole = actorRole;
@@ -59,5 +61,6 @@ public class AuditEntry {
         this.entityType = entityType;
         this.entityId = entityId;
         this.details = details;
+        this.ip = ip;
     }
 }

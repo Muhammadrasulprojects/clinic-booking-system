@@ -44,7 +44,7 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
-    /** Xabarnomalar tili: "uz" yoki "ru". */
+    /** Xabarnomalar tili: "uz", "ru" yoki "en". */
     @Column(nullable = false)
     private String lang = "uz";
 
@@ -58,6 +58,34 @@ public class User {
 
     @Column(name = "telegram_link_expires_at")
     private LocalDateTime telegramLinkExpiresAt;
+
+    /** Admin belgilagan ruxsatlar (vergul bilan). null: rol bo'yicha standart. Qarang: Permission. */
+    private String permissions;
+
+    /** Shu vaqtdan oldin berilgan access tokenlar qabul qilinmaydi ("barcha qurilmalardan chiqish", parol almashishi). */
+    @Column(name = "tokens_valid_after")
+    private LocalDateTime tokensValidAfter;
+
+    @Column(name = "password_changed_at")
+    private LocalDateTime passwordChangedAt;
+
+    /** Ikki bosqichli kirish (TOTP) kaliti, shifrlangan. */
+    @Column(name = "totp_secret")
+    private String totpSecret;
+
+    @Column(name = "totp_enabled", nullable = false)
+    private boolean totpEnabled;
+
+    @Column(name = "totp_last_step")
+    private Long totpLastStep;
+
+    /** Zaxira kodlarning SHA-256 xeshlari, vergul bilan. Ishlatilgan kod ro'yxatdan o'chiriladi. */
+    @Column(name = "recovery_codes")
+    private String recoveryCodes;
+
+    /** Telefon kalendariga obuna havolasi uchun maxfiy kalit (null: o'chirilgan). */
+    @Column(name = "calendar_token")
+    private String calendarToken;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

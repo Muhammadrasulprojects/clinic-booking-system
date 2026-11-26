@@ -1,45 +1,91 @@
 package uz.klinika.audit;
 
-/** Jurnalga yoziladigan amallar. Nomlar bazada matn sifatida saqlanadi, shuning uchun ularni o'zgartirmang. */
+/**
+ * Jurnalga yoziladigan amallar. Nomlar bazada matn sifatida saqlanadi, shuning uchun ularni o'zgartirmang.
+ * category: jurnal sahifasidagi guruh filtri uchun.
+ */
 public enum AuditAction {
-    RECORD_CREATED,          // shifokor tibbiy kartani to'ldirdi
-    RECORD_UPDATED,          // erkin tahrir muddati ichida o'zgartirdi
-    RECORD_AMENDED,          // muddatdan keyin sababi bilan tuzatdi
-    RECORD_HISTORY_VIEWED,   // shifokor bemorning tibbiy tarixini ochdi
-    RECORD_PDF_DOWNLOADED,
-    LAB_RESULT_UPLOADED,
-    LAB_RESULT_DOWNLOADED,
-    LAB_RESULT_DELETED,
-    APPOINTMENT_BOOKED_BY_STAFF,
-    APPOINTMENT_CANCELLED_BY_STAFF,
-    USER_BLOCKED,
-    USER_UNBLOCKED,
-    RECEPTIONIST_CREATED,
-    DOCTOR_CREATED,
-    DOCTOR_UPDATED,
-    DOCTOR_DEACTIVATED,
-    SCHEDULE_CHANGED,
-    TIME_OFF_ADDED,
-    TIME_OFF_REMOVED,
-    REVIEW_DELETED,
-    INVOICE_CREATED,
-    PAYMENT_RECEIVED,
-    INVOICE_CANCELLED,
-    ORDER_CREATED,
-    ORDER_CANCELLED,
-    ORDER_COMPLETED,
-    FOLLOW_UP_SET,
-    FOLLOW_UP_REMOVED,
-    COMMISSION_CHANGED,
-    LABORANT_CREATED,
-    STOCK_ITEM_SAVED,
-    STOCK_RECEIVED,
-    STOCK_DISPENSED,
-    STOCK_WRITTEN_OFF,
-    STOCK_ADJUSTED,
-    SHIFT_OPENED,
-    SHIFT_CLOSED,
-    PAYMENT_REFUNDED,
-    NPS_SUBMITTED,
-    SERVICE_COMMISSION_CHANGED
+    RECORD_CREATED(Category.MEDICAL),          // shifokor tibbiy kartani to'ldirdi
+    RECORD_UPDATED(Category.MEDICAL),          // erkin tahrir muddati ichida o'zgartirdi
+    RECORD_AMENDED(Category.MEDICAL),          // muddatdan keyin sababi bilan tuzatdi
+    RECORD_HISTORY_VIEWED(Category.MEDICAL),   // shifokor bemorning tibbiy tarixini ochdi
+    RECORD_PDF_DOWNLOADED(Category.MEDICAL),
+    LAB_RESULT_UPLOADED(Category.MEDICAL),
+    LAB_RESULT_DOWNLOADED(Category.MEDICAL),
+    LAB_RESULT_DELETED(Category.MEDICAL),
+    APPOINTMENT_BOOKED_BY_STAFF(Category.APPOINTMENTS),
+    APPOINTMENT_CANCELLED_BY_STAFF(Category.APPOINTMENTS),
+    USER_BLOCKED(Category.STAFF),
+    USER_UNBLOCKED(Category.STAFF),
+    RECEPTIONIST_CREATED(Category.STAFF),
+    DOCTOR_CREATED(Category.STAFF),
+    DOCTOR_UPDATED(Category.STAFF),
+    DOCTOR_DEACTIVATED(Category.STAFF),
+    SCHEDULE_CHANGED(Category.STAFF),
+    TIME_OFF_ADDED(Category.STAFF),
+    TIME_OFF_REMOVED(Category.STAFF),
+    REVIEW_DELETED(Category.MARKETING),
+    INVOICE_CREATED(Category.MONEY),
+    PAYMENT_RECEIVED(Category.MONEY),
+    INVOICE_CANCELLED(Category.MONEY),
+    ORDER_CREATED(Category.MEDICAL),
+    ORDER_CANCELLED(Category.MEDICAL),
+    ORDER_COMPLETED(Category.MEDICAL),
+    FOLLOW_UP_SET(Category.APPOINTMENTS),
+    FOLLOW_UP_REMOVED(Category.APPOINTMENTS),
+    COMMISSION_CHANGED(Category.MONEY),
+    LABORANT_CREATED(Category.STAFF),
+    STOCK_ITEM_SAVED(Category.STOCK),
+    STOCK_RECEIVED(Category.STOCK),
+    STOCK_DISPENSED(Category.STOCK),
+    STOCK_WRITTEN_OFF(Category.STOCK),
+    STOCK_ADJUSTED(Category.STOCK),
+    SHIFT_OPENED(Category.MONEY),
+    SHIFT_CLOSED(Category.MONEY),
+    PAYMENT_REFUNDED(Category.MONEY),
+    NPS_SUBMITTED(Category.MARKETING),
+    SERVICE_COMMISSION_CHANGED(Category.MONEY),
+    CHANGE_REQUEST_APPROVED(Category.STAFF),
+    CHANGE_REQUEST_REJECTED(Category.STAFF),
+    CERTIFICATE_ISSUED(Category.MEDICAL),
+    CERTIFICATE_REVOKED(Category.MEDICAL),
+    REFERRAL_CREATED(Category.MEDICAL),
+    PACKAGE_SOLD(Category.MONEY),
+    PACKAGE_USED(Category.MONEY),
+    PACKAGE_REFUNDED(Category.MONEY),
+    PROMO_SAVED(Category.MARKETING),
+    PROMO_APPLIED(Category.MARKETING),
+    PROMO_REMOVED(Category.MARKETING),
+    CRM_CONTACT(Category.MARKETING),
+    HEALTH_PROFILE_UPDATED(Category.MEDICAL),
+    SERVICE_CATALOG_SAVED(Category.STAFF),     // xizmat katalogi: yaratish, tahrirlash, shifokorlarni ulash
+
+    // ---- xavfsizlik (stage 9) ----
+    LOGIN_SUCCESS(Category.SECURITY),
+    LOGIN_FAILED(Category.SECURITY),
+    LOGOUT(Category.SECURITY),
+    LOGOUT_ALL(Category.SECURITY),          // "barcha qurilmalardan chiqish"
+    SESSION_REVOKED(Category.SECURITY),     // bitta qurilma seansini yopish
+    TOKEN_REUSE_DETECTED(Category.SECURITY),// eski refresh token qayta ishlatildi: o'g'irlangan bo'lishi mumkin
+    PASSWORD_CHANGED(Category.SECURITY),
+    PASSWORD_RESET_REQUESTED(Category.SECURITY),
+    PASSWORD_RESET(Category.SECURITY),
+    TWO_FACTOR_ENABLED(Category.SECURITY),
+    TWO_FACTOR_DISABLED(Category.SECURITY),
+    TWO_FACTOR_RESET(Category.SECURITY),    // admin xodimning 2FA'sini o'chirdi (telefon yo'qolgan)
+    RECOVERY_CODE_USED(Category.SECURITY),
+    PERMISSIONS_CHANGED(Category.SECURITY),
+    BACKUP_REQUESTED(Category.SECURITY);     // admin qo'lda zaxira nusxa so'radi
+
+    public enum Category { MEDICAL, APPOINTMENTS, MONEY, STOCK, STAFF, MARKETING, SECURITY }
+
+    private final Category category;
+
+    AuditAction(Category category) {
+        this.category = category;
+    }
+
+    public Category category() {
+        return category;
+    }
 }

@@ -3,8 +3,10 @@ package uz.klinika.notification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import uz.klinika.common.I18n;
 import uz.klinika.config.AppProperties;
 
 @Slf4j
@@ -19,20 +21,20 @@ public class MailService {
     private final AppProperties props;
 
     public void send(AppointmentMailEvent e) {
-        boolean ru = NotificationTexts.ru(e.lang());
+        String l = e.lang();
         String body = NotificationTexts.greeting(e.patientName(), e.lang()) + "\n\n"
                 + NotificationTexts.main(e) + "\n\n"
                 + NotificationTexts.details(e) + "\n\n"
-                + (ru ? "Ваши записи: " : "Qabullaringiz: ") + props.mail().siteUrl() + "/my/appointments\n\n"
+                + I18n.pick(l, "Qabullaringiz: ", "Ваши записи: ", "Your appointments: ") + props.mail().siteUrl() + "/my/appointments\n\n"
                 + NotificationTexts.signature(e.lang()) + "\n";
         deliver(e.to(), NotificationTexts.subject(e), body, e.type().name());
     }
 
     public void send(WaitlistNoticeEvent e) {
-        boolean ru = NotificationTexts.ru(e.lang());
+        String l = e.lang();
         String body = NotificationTexts.greeting(e.patientName(), e.lang()) + "\n\n"
                 + NotificationTexts.waitlistMain(e) + "\n\n"
-                + (ru ? "Записаться: " : "Yozilish: ") + props.mail().siteUrl() + "/doctors/" + e.doctorId() + "\n\n"
+                + I18n.pick(l, "Yozilish: ", "Записаться: ", "Book: ") + props.mail().siteUrl() + "/doctors/" + e.doctorId() + "\n\n"
                 + NotificationTexts.signature(e.lang()) + "\n";
         deliver(e.to(), NotificationTexts.waitlistSubject(e), body, "WAITLIST");
     }
@@ -41,12 +43,43 @@ public class MailService {
         if (e.to() == null) {
             return; // faqat Telegram orqali ketadigan xabar (masalan, dori eslatmasi)
         }
-        boolean ru = NotificationTexts.ru(e.lang());
+        String l = e.lang();
         String body = NotificationTexts.greeting(e.patientName(), e.lang()) + "\n\n"
                 + e.text() + "\n\n"
-                + (ru ? "Открыть: " : "Ochish: ") + props.mail().siteUrl() + e.path() + "\n\n"
+                + I18n.pick(l, "Ochish: ", "Открыть: ", "Open: ") + props.mail().siteUrl() + e.path() + "\n\n"
                 + NotificationTexts.signature(e.lang()) + "\n";
         deliver(e.to(), e.subject(), body, "NOTICE");
+    }
+
+    /** Parolni tiklash havolasi. Async: javob vaqti akkaunt bor-yo'qligini oshkor qilmasin. */
+    @Async
+    public void sendPasswordReset(String to, String name, String lang, String link) {
+        String body = NotificationTexts.greeting(name, lang) + "\n\n"
+                + I18n.pick(lang,
+                "Parolni tiklash so'raldi. Yangi parol o'rnatish uchun havolani oching (30 daqiqa amal qiladi):",
+                "Запрошено восстановление пароля. Откройте ссылку, чтобы задать новый пароль (действует 30 минут):",
+                "A password reset was requested. Open the link to set a new password (valid for 30 minutes):")
+                + "\n" + link + "\n\n"
+                + I18n.pick(lang,
+                "Agar buni siz so'ramagan bo'lsangiz, xatni e'tiborsiz qoldiring: parolingiz o'zgarmaydi.",
+                "Если вы этого не запрашивали, просто проигнорируйте письмо: пароль не изменится.",
+                "If you did not request this, ignore this email: your password will not change.")
+                + "\n\n" + NotificationTexts.signature(lang) + "\n";
+        deliver(to, I18n.pick(lang, "BaxaMed: parolni tiklash", "BaxaMed: восстановление пароля", "BaxaMed: password reset"),
+                body, "PASSWORD_RESET");
+    }
+
+    /** Hisobga yangi qurilmadan kirildi yoki 2FA o'zgardi: egasi bilmasa, darhol choralar ko'radi. */
+    @Async
+    public void sendSecurityNotice(String to, String name, String lang, String text) {
+        String body = NotificationTexts.greeting(name, lang) + "\n\n" + text + "\n\n"
+                + I18n.pick(lang,
+                "Agar bu siz bo'lmasangiz, parolni almashtiring va profilda \"Barcha qurilmalardan chiqish\" tugmasini bosing: ",
+                "Если это были не вы, смените пароль и нажмите в профиле «Выйти на всех устройствах»: ",
+                "If this wasn't you, change your password and click \"Sign out everywhere\" in your profile: ")
+                + props.mail().siteUrl() + "/profile\n\n" + NotificationTexts.signature(lang) + "\n";
+        deliver(to, I18n.pick(lang, "BaxaMed: hisob xavfsizligi", "BaxaMed: безопасность аккаунта", "BaxaMed: account security"),
+                body, "SECURITY");
     }
 
     private void deliver(String to, String subject, String body, String kind) {

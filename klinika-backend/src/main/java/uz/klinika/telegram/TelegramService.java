@@ -8,6 +8,7 @@ import uz.klinika.appointment.Appointment;
 import uz.klinika.appointment.AppointmentRepository;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.NotFoundException;
+import uz.klinika.common.I18n;
 import uz.klinika.common.PageRequests;
 import uz.klinika.notification.NotificationTexts;
 import uz.klinika.user.User;
@@ -85,21 +86,24 @@ public class TelegramService {
         user.setTelegramChatId(chatId);
         user.setTelegramLinkCode(null);
         user.setTelegramLinkExpiresAt(null);
-        return NotificationTexts.ru(user.getLang())
-                ? "Готово, " + user.getFullName() + "! Теперь подтверждения и напоминания о приёмах будут приходить сюда.\n\n"
-                + "/qabullar — ближайшие приёмы\n/uzish — отключить уведомления"
-                : "Tayyor, " + user.getFullName() + "! Endi qabul tasdiqlari va eslatmalar shu yerga keladi.\n\n"
-                + "/qabullar — yaqin qabullar\n/uzish — xabarnomalarni o'chirish";
+        return I18n.pick(user.getLang(),
+                "Tayyor, " + user.getFullName() + "! Endi qabul tasdiqlari va eslatmalar shu yerga keladi.\n\n"
+                        + "/qabullar — yaqin qabullar\n/uzish — xabarnomalarni o'chirish",
+                "Готово, " + user.getFullName() + "! Теперь подтверждения и напоминания о приёмах будут приходить сюда.\n\n"
+                        + "/qabullar — ближайшие приёмы\n/uzish — отключить уведомления",
+                "Done, " + user.getFullName() + "! Appointment confirmations and reminders will now come here.\n\n"
+                        + "/qabullar — upcoming appointments\n/uzish — turn off notifications");
     }
 
     @Transactional
     public String unlinkByChat(long chatId) {
         Optional<User> user = userRepository.findByTelegramChatId(chatId);
         if (user.isEmpty()) return notLinked();
-        boolean ru = NotificationTexts.ru(user.get().getLang());
+        String l = user.get().getLang();
         user.get().setTelegramChatId(null);
-        return ru ? "Уведомления отключены. Подключить снова можно в профиле на сайте."
-                : "Xabarnomalar o'chirildi. Qayta ulash uchun saytdagi profilingizga kiring.";
+        return I18n.pick(l, "Xabarnomalar o'chirildi. Qayta ulash uchun saytdagi profilingizga kiring.",
+                "Уведомления отключены. Подключить снова можно в профиле на сайте.",
+                "Notifications are off. To reconnect, go to your profile on the website.");
     }
 
     @Transactional(readOnly = true)
@@ -107,7 +111,7 @@ public class TelegramService {
         Optional<User> found = userRepository.findByTelegramChatId(chatId);
         if (found.isEmpty()) return notLinked();
         User user = found.get();
-        boolean ru = NotificationTexts.ru(user.getLang());
+        String l = user.getLang();
         List<Appointment> list = appointmentRepository.findByPatientIdAndStartAtGreaterThanEqual(
                         user.getId(), LocalDateTime.now(clock), PageRequests.of(0, 20, Sort.by("startAt").ascending()))
                 .getContent().stream()
@@ -115,13 +119,13 @@ public class TelegramService {
                 .limit(LIST_LIMIT)
                 .toList();
         if (list.isEmpty()) {
-            return ru ? "У вас нет предстоящих приёмов." : "Sizda kelgusi qabullar yo'q.";
+            return I18n.pick(l, "Sizda kelgusi qabullar yo'q.", "У вас нет предстоящих приёмов.", "You have no upcoming appointments.");
         }
-        StringBuilder sb = new StringBuilder(ru ? "Ближайшие приёмы:\n" : "Yaqin qabullaringiz:\n");
+        StringBuilder sb = new StringBuilder(I18n.pick(l, "Yaqin qabullaringiz:\n", "Ближайшие приёмы:\n", "Upcoming appointments:\n"));
         for (Appointment a : list) {
             sb.append("\n• ").append(NotificationTexts.when(a.getStartAt(), user.getLang()))
                     .append(" — ").append(a.getDoctor().getUser().getFullName())
-                    .append(" (").append(a.getDoctor().getSpecialty().getName()).append(")");
+                    .append(" (").append(NotificationTexts.specialty(a.getDoctor().getSpecialty().getName(), l)).append(")");
             if (a.getFamilyMember() != null) {
                 sb.append(", ").append(a.getFamilyMember().getFullName());
             }
@@ -131,15 +135,17 @@ public class TelegramService {
 
     public String help(long chatId) {
         return "BaxaMed klinikasi boti.\n"
-                + "/qabullar — yaqin qabullar / ближайшие приёмы\n"
-                + "/uzish — xabarnomalarni o'chirish / отключить уведомления\n\n"
+                + "/qabullar — yaqin qabullar / ближайшие приёмы / upcoming appointments\n"
+                + "/uzish — xabarnomalarni o'chirish / отключить уведомления / turn off notifications\n\n"
                 + "Ulash uchun saytdagi profilingizda \"Telegramni ulash\" tugmasini bosing.\n"
-                + "Чтобы подключить, нажмите «Подключить Telegram» в профиле на сайте.";
+                + "Чтобы подключить, нажмите «Подключить Telegram» в профиле на сайте.\n"
+                + "To connect, press \"Connect Telegram\" in your profile on the website.";
     }
 
     private static String notLinked() {
         return "Bu chat hali akkauntga ulanmagan. Saytdagi profilingizda \"Telegramni ulash\" tugmasini bosing.\n\n"
-                + "Этот чат ещё не подключён. Нажмите «Подключить Telegram» в профиле на сайте.";
+                + "Этот чат ещё не подключён. Нажмите «Подключить Telegram» в профиле на сайте.\n\n"
+                + "This chat is not connected yet. Press \"Connect Telegram\" in your profile on the website.";
     }
 
     private User load(Long id) {

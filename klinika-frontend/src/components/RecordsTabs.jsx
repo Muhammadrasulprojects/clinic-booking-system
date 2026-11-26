@@ -1,14 +1,24 @@
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { t } from '../i18n/index.js'
+import MedicalSummaryDialog from './MedicalSummaryDialog.jsx'
 
-/** Bemorning tibbiy bo'limi ichki menyusi. */
+/** Bemorning tibbiy bo'limi ichki menyusi va "Tibbiy ko'chirma" tugmasi. */
 export default function RecordsTabs() {
   const cls = ({ isActive }) => `tab${isActive ? ' is-active' : ''}`
+  const [open, setOpen] = useState(false)
   return (
-    <nav className="tabs tabs-flat" aria-label={t('Tibbiy karta')}>
-      <NavLink to="/my/records" className={cls}>{t('Xulosalar')}</NavLink>
-      <NavLink to="/my/results" className={cls}>{t('Natijalar jadvali')}</NavLink>
-      <NavLink to="/my/medications" className={cls}>{t('Dori eslatmasi')}</NavLink>
-    </nav>
+    <div className="records-bar">
+      <nav className="tabs tabs-flat" aria-label={t('Tibbiy karta')}>
+        <NavLink to="/my/health" className={cls}>{t('Umumiy')}</NavLink>
+        <NavLink to="/my/records" className={cls}>{t('Xulosalar')}</NavLink>
+        <NavLink to="/my/results" className={cls}>{t('Natijalar jadvali')}</NavLink>
+        <NavLink to="/my/medications" className={cls}>{t('Dori eslatmasi')}</NavLink>
+      </nav>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>
+        {t("Tibbiy ko'chirma (PDF)")}
+      </button>
+      {open && <MedicalSummaryDialog onClose={() => setOpen(false)} />}
+    </div>
   )
 }

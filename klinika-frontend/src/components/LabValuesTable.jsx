@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { formatDayMonth } from '../utils/format.js'
 import { t } from '../i18n/index.js'
 
-const FLAG = { LOW: { arrow: '↓', cls: 'flag-low', label: 'Past' }, HIGH: { arrow: '↑', cls: 'flag-high', label: 'Yuqori' }, NORMAL: { arrow: '', cls: 'flag-ok', label: 'Normada' } }
+const FLAG = { LOW: { arrow: '↓', cls: 'flag-low', label: t("Past") }, HIGH: { arrow: '↑', cls: 'flag-high', label: t("Yuqori") }, NORMAL: { arrow: '', cls: 'flag-ok', label: t("Normada") } }
 
 /**
  * Tahlil ko'rsatkichlari jadvali: har bir qator — bitta ko'rsatkich, ustunlar — o'lchangan kunlar (eskisi chapda).
@@ -35,8 +35,8 @@ export default function LabValuesTable({ values, translate = false }) {
       <table className="table lab-values">
         <thead>
           <tr>
-            <th>{tr("Ko'rsatkich")}</th>
-            <th>{tr('Norma')}</th>
+            <th>{tr(t("Ko'rsatkich"))}</th>
+            <th>{tr(t("Norma"))}</th>
             {days.map((d) => <th key={d} className="num">{formatDayMonth(d)}</th>)}
           </tr>
         </thead>

@@ -1,0 +1,30 @@
+package uz.klinika.live;
+
+import uz.klinika.user.Role;
+
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Jonli xabar: "nima o'zgardi" (topic) va kimga yuborish (rollar va/yoki aniq foydalanuvchilar).
+ * Ichida ma'lumotning o'zi yo'q, faqat identifikatorlar: brauzer kerakli ro'yxatni odatdagi API orqali qayta oladi.
+ * Shu sababli xabar huquqi bo'lmagan odamga ketib qolsa ham, u hech narsa ko'rmaydi.
+ */
+public record LiveMessage(String topic, Set<Role> roles, Set<Long> userIds, Map<String, Object> data) {
+
+    public static final String APPOINTMENTS = "appointments";
+    public static final String BILLING = "billing";
+    public static final String LAB = "lab";
+    public static final String STOCK = "stock";
+    public static final String REQUESTS = "requests";
+    public static final String CHAT = "chat";
+
+    public boolean isFor(Long userId, Role role) {
+        return roles.contains(role) || userIds.contains(userId);
+    }
+
+    /** Bir tranzaksiya ichida bir xil xabar bir marta yuborilsin. */
+    String key() {
+        return topic + "|" + roles + "|" + userIds + "|" + data;
+    }
+}

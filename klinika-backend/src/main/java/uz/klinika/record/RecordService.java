@@ -16,7 +16,11 @@ import uz.klinika.common.NotFoundException;
 import uz.klinika.config.AppProperties;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
+import uz.klinika.medication.MedicationPlanService;
+import uz.klinika.stock.PrescriptionDispenseService;
+import uz.klinika.stock.StockService;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -47,8 +51,9 @@ public class RecordService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final PrescriptionPdfService pdfService;
-    private final uz.klinika.medication.MedicationPlanService medicationPlanService;
-    private final uz.klinika.stock.StockService stockService;
+    private final MedicationPlanService medicationPlanService;
+    private final StockService stockService;
+    private final PrescriptionDispenseService prescriptionDispenseService;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
     private final AppProperties props;
@@ -115,14 +120,14 @@ public class RecordService {
                 }
                 p.setStockItemId(item.stockItemId());
                 p.setQuantity(item.quantity() != null ? item.quantity()
-                        : scheduled ? java.math.BigDecimal.valueOf((long) item.timesPerDay() * item.days())
-                        : java.math.BigDecimal.ONE);
+                        : scheduled ? BigDecimal.valueOf((long) item.timesPerDay() * item.days())
+                        : BigDecimal.ONE);
             }
             record.getItems().add(p);
         }
         MedicalRecord saved = recordRepository.saveAndFlush(record);
         medicationPlanService.rebuild(saved, a);
-        stockService.autoDispense(a.getDoctor().getUser().getId(), appointmentId);
+        prescriptionDispenseService.autoDispense(a.getDoctor().getUser().getId(), appointmentId);
         AuditAction action = isNew ? AuditAction.RECORD_CREATED
                 : locked ? AuditAction.RECORD_AMENDED : AuditAction.RECORD_UPDATED;
         auditService.log(action, "medical_record", saved.getId(), "qabul #" + appointmentId);

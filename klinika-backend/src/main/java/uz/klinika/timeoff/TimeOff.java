@@ -2,6 +2,7 @@ package uz.klinika.timeoff;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -14,12 +15,15 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import uz.klinika.doctor.Doctor;
+import uz.klinika.live.LiveEntityListener;
+import uz.klinika.cache.PublicCacheListener;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** Shifokor ishlamaydigan davr: ta'til, kasallik, malaka oshirish. startDate va endDate ham kiradi. */
 @Entity
+@EntityListeners({LiveEntityListener.class, PublicCacheListener.class})
 @Table(name = "doctor_time_off")
 @Getter
 @Setter

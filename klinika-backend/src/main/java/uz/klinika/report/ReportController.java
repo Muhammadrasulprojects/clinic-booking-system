@@ -8,10 +8,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import uz.klinika.common.BadRequestException;
+import uz.klinika.common.Csv;
+import uz.klinika.common.I18n;
+import uz.klinika.notification.NotificationTexts;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** /api/admin/** faqat ADMIN uchun (SecurityConfig). */
@@ -21,6 +25,7 @@ import java.util.List;
 public class ReportController {
 
     private final ReportService reportService;
+    private final ManagementReportService managementReportService;
     private final Clock clock;
 
     @GetMapping
@@ -28,6 +33,41 @@ public class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return reportService.summary(from, to);
+    }
+
+    /** Rahbar hisoboti: o'tgan davr bilan taqqoslash, 12 oylik trend, bo'limlar, marketing, CRM, xulosalar. */
+    @GetMapping("/management")
+    public ManagementReport management(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return managementReportService.build(from, to);
+    }
+
+    /** Rahbar hisoboti Excel uchun: shifokorlar kesimi va asosiy ko'rsatkichlar bitta faylda. */
+    @GetMapping("/management/export")
+    public ResponseEntity<byte[]> managementExport(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        ManagementReport r = managementReportService.build(from, to);
+        List<List<Object>> rows = new ArrayList<>();
+        rows.add(trRow(List.of("Ko'rsatkich", "Shu davr", "O'tgan davr", "O'zgarish %", "", "", "", "")));
+        for (ManagementReport.Kpi k : r.kpis()) {
+            rows.add(Arrays.asList(k.label(), k.value(), k.previous(), k.changePercent(), "", "", "", ""));
+        }
+        rows.add(List.of("", "", "", "", "", "", "", ""));
+        rows.add(trRow(List.of("Shifokor", "Mutaxassislik", "Qabullar", "O'tkazilgan", "Tushum (so'm)",
+                "O'rtacha chek", "Kelmaganlar %", "Qaytganlar %")));
+        for (ManagementReport.DoctorRow d : r.doctors()) {
+            rows.add(Arrays.asList(d.name(), NotificationTexts.specialty(d.specialty(), I18n.lang()), d.visits(), d.completed(),
+                    d.revenue(), d.averageCheck(), d.noShowPercent(), d.returningPercent()));
+        }
+        rows.add(List.of("", "", "", "", "", "", "", ""));
+        rows.add(trRow(List.of("Oy", "Kassa tushumi (so'm)", "Qabullar", "Yangi bemorlar", "", "", "", "")));
+        for (ManagementReport.MonthRow m : r.months()) {
+            rows.add(List.of(m.month().toString().substring(0, 7), m.revenue(), m.visits(), m.newPatients(), "", "", "", ""));
+        }
+        String name = "rahbar-hisoboti-" + r.from() + "_" + r.to() + ".csv";
+        return Csv.response(name, List.of("BaxaMed: rahbar hisoboti " + r.from() + " - " + r.to(), "", "", "", "", "", "", ""), rows);
     }
 
     /** type: daily | doctors | services | payments. Excel'da ochiladigan CSV. */
@@ -60,5 +100,9 @@ public class ReportController {
             }
             default -> throw new BadRequestException("Noma'lum hisobot turi: " + type);
         }
+    }
+
+    private static List<Object> trRow(List<String> cells) {
+        return cells.stream().map(c -> (Object) I18n.tr(c)).toList();
     }
 }

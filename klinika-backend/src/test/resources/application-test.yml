@@ -8,3 +8,5 @@ app:
   storage:
     type: local
     local-dir: ${java.io.tmpdir}/baxamed-test-files
+  rate-limit:
+    enabled: false              # testlar bitta IP'dan ko'p so'rov yuboradi; cheklov alohida testda tekshiriladi

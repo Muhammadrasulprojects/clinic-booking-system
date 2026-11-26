@@ -5,6 +5,7 @@ import Modal from './Modal.jsx'
 import Field from './Field.jsx'
 import Alert from './Alert.jsx'
 import { PAYMENT_METHODS, formatDateTime, formatSum } from '../utils/format.js'
+import { t } from '../i18n/index.js'
 
 /**
  * Kassa smenasi: ochish va yopish. To'lov faqat ochiq smenada qabul qilinadi.
@@ -28,29 +29,29 @@ export default function ShiftBar({ onChanged }) {
       <Alert>{error?.message}</Alert>
       {result && (
         <Alert tone={Number(result.difference) === 0 ? 'success' : 'info'} onClose={() => setResult(null)}>
-          Smena yopildi. Kutilgan naqd: {formatSum(result.expectedCash)}, sanalgan: {formatSum(result.countedCash)}
-          {Number(result.difference) !== 0 && <> — farq: <strong>{formatSum(result.difference)}</strong></>}
+          {t("Smena yopildi. Kutilgan naqd: {0}, sanalgan: {1}", { 0: formatSum(result.expectedCash), 1: formatSum(result.countedCash) })}
+          {Number(result.difference) !== 0 && <>{' '}{t("— farq:")}{' '}<strong>{formatSum(result.difference)}</strong></>}
         </Alert>
       )}
       {shift ? (
         <div className="shift-bar shift-open">
           <div>
-            <strong>Smena ochiq</strong>
+            <strong>{t("Smena ochiq")}</strong>
             <span className="muted small"> · {shift.cashierName}, {formatDateTime(shift.openedAt)}</span>
             <div className="muted small">
-              Kassada kutilayotgan naqd: <strong>{formatSum(shift.expectedCash)}</strong>
-              {' '}(boshlang'ich {formatSum(shift.openingCash)} + naqd tushum {formatSum(shift.byMethod.CASH)})
+              {t("Kassada kutilayotgan naqd:")}{' '}<strong>{formatSum(shift.expectedCash)}</strong>
+              {' '}{t("(boshlang'ich {0} + naqd tushum {1})", { 0: formatSum(shift.openingCash), 1: formatSum(shift.byMethod.CASH) })}
             </div>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog('close')}>Smenani yopish</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog('close')}>{t("Smenani yopish")}</button>
         </div>
       ) : (
         <div className="shift-bar shift-closed">
           <div>
-            <strong>Smena yopiq</strong>
-            <div className="muted small">To'lov qabul qilish uchun avval smenani oching.</div>
+            <strong>{t("Smena yopiq")}</strong>
+            <div className="muted small">{t("To'lov qabul qilish uchun avval smenani oching.")}</div>
           </div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setDialog('open')}>Smenani ochish</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setDialog('open')}>{t("Smenani ochish")}</button>
         </div>
       )}
       {dialog === 'open' && <OpenDialog onClose={() => setDialog(null)} onDone={changed} />}
@@ -80,12 +81,12 @@ function OpenDialog({ onClose, onDone }) {
   }
 
   return (
-    <Modal title="Smenani ochish" onClose={onClose}>
+    <Modal title={t("Smenani ochish")} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <Alert>{error}</Alert>
-        <Field label="Kassadagi boshlang'ich naqd (so'm)" name="cash" type="number" min="0" step="1000" value={cash}
-          onChange={(e) => setCash(e.target.value)} hint="Smena boshida kassa tortmasidagi naqd pulni sanab kiriting" required />
-        <div><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Ochilmoqda' : 'Smenani ochish'}</button></div>
+        <Field label={t("Kassadagi boshlang'ich naqd (so'm)")} name="cash" type="number" min="0" step="1000" value={cash}
+          onChange={(e) => setCash(e.target.value)} hint={t("Smena boshida kassa tortmasidagi naqd pulni sanab kiriting")} required />
+        <div><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t("Ochilmoqda") : t("Smenani ochish")}</button></div>
       </form>
     </Modal>
   )
@@ -111,24 +112,24 @@ function CloseDialog({ shift, onClose, onDone }) {
   }
 
   return (
-    <Modal title="Smenani yopish" onClose={onClose}>
+    <Modal title={t("Smenani yopish")} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <Alert>{error}</Alert>
         <dl className="invoice-sums">
           {Object.entries(shift.byMethod).map(([m, v]) => (
-            <div key={m}><dt>{PAYMENT_METHODS[m]} (sof)</dt><dd>{formatSum(v)}</dd></div>
+            <div key={m}><dt>{t("{0} (sof)", { 0: PAYMENT_METHODS[m] })}</dt><dd>{formatSum(v)}</dd></div>
           ))}
-          {Number(shift.refunds) < 0 && <div><dt>Shundan qaytarilgan</dt><dd>{formatSum(shift.refunds)}</dd></div>}
-          <div><dt>Kassada bo'lishi kerak naqd</dt><dd><strong>{formatSum(shift.expectedCash)}</strong></dd></div>
+          {Number(shift.refunds) < 0 && <div><dt>{t("Shundan qaytarilgan")}</dt><dd>{formatSum(shift.refunds)}</dd></div>}
+          <div><dt>{t("Kassada bo'lishi kerak naqd")}</dt><dd><strong>{formatSum(shift.expectedCash)}</strong></dd></div>
         </dl>
-        <Field label="Sanalgan naqd (so'm)" name="counted" type="number" min="0" step="1" value={counted}
+        <Field label={t("Sanalgan naqd (so'm)")} name="counted" type="number" min="0" step="1" value={counted}
           onChange={(e) => setCounted(e.target.value)} required
-          hint={diff === null ? 'Kassadagi pulni sanab kiriting' : diff === 0 ? 'Summa mos keladi' : `Farq: ${formatSum(diff)}`} />
+          hint={diff === null ? t("Kassadagi pulni sanab kiriting") : diff === 0 ? t("Summa mos keladi") : t("Farq: {0}", { 0: formatSum(diff) })} />
         {diff !== null && diff !== 0 && (
-          <Field label="Farq sababi" name="note" as="textarea" rows={2} value={note} maxLength={300}
+          <Field label={t("Farq sababi")} name="note" as="textarea" rows={2} value={note} maxLength={300}
             onChange={(e) => setNote(e.target.value)} />
         )}
-        <div><button type="submit" className="btn btn-primary" disabled={busy || counted === ''}>{busy ? 'Yopilmoqda' : 'Smenani yopish'}</button></div>
+        <div><button type="submit" className="btn btn-primary" disabled={busy || counted === ''}>{busy ? t("Yopilmoqda") : t("Smenani yopish")}</button></div>
       </form>
     </Modal>
   )

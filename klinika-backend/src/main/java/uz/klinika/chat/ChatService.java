@@ -11,10 +11,14 @@ import uz.klinika.common.BadRequestException;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.notification.Notices;
+import uz.klinika.live.LiveEvents;
+import uz.klinika.live.LiveMessage;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Bemor va shifokor yozishmasi, qabul doirasida: "dorani qanday ichay?", "tahlil natijasi normalmi?".
@@ -95,6 +99,9 @@ public class ChatService {
         m.setBody(body.trim());
         m.setCreatedAt(LocalDateTime.now(clock));
         messageRepository.saveAndFlush(m);
+        // Suhbat oynasi ochiq bo'lsa, xabar darhol ko'rinadi (faqat shu ikki kishiga)
+        LiveEvents.publish(new LiveMessage(LiveMessage.CHAT, Set.of(),
+                Set.of(a.getPatient().getId(), a.getDoctor().getUser().getId()), Map.of("appointmentId", a.getId())));
     }
 
     private ChatDtos.Thread thread(Appointment a, String withName, boolean asDoctor) {

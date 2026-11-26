@@ -20,7 +20,8 @@ public class SpecialtyService {
 
     @Transactional(readOnly = true)
     public List<SpecialtyResponse> findAll() {
-        return specialtyRepository.findAllByOrderByNameAsc().stream().map(SpecialtyResponse::from).toList();
+        return doctorListCache.specialties(
+                () -> specialtyRepository.findAllByOrderByNameAsc().stream().map(SpecialtyResponse::from).toList());
     }
 
     @Transactional
@@ -29,7 +30,8 @@ public class SpecialtyService {
         if (specialtyRepository.existsByNameIgnoreCase(name)) {
             throw new ConflictException("Bunday mutaxassislik allaqachon bor");
         }
-        return SpecialtyResponse.from(specialtyRepository.save(new Specialty(name)));
+        Specialty created = new Specialty(name);
+        return SpecialtyResponse.from(specialtyRepository.save(created));
     }
 
     @Transactional

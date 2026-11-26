@@ -17,7 +17,7 @@ export function FollowUpsBlock() {
           <li key={f.id}>
             <div>
               <Link to={`/doctors/${f.doctorId}`} className="appt-title">{f.doctorName}</Link>
-              <span className="muted"> · {f.specialtyName} · {formatLongDate(f.dueDate)}</span>
+              <span className="muted"> · {t(f.specialtyName)} · {formatLongDate(f.dueDate)}</span>
               {f.note && <div className="muted small">{f.note}</div>}
             </div>
             <Link to={`/doctors/${f.doctorId}`} className="btn btn-primary btn-sm">{t('Yozilish')}</Link>

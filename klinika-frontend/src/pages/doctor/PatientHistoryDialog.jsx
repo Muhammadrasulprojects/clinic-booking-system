@@ -9,6 +9,8 @@ import RecordView from '../../components/RecordView.jsx'
 import LabResultList from '../../components/LabResultList.jsx'
 import LabUploadForm from '../../components/LabUploadForm.jsx'
 import LabValuesTable from '../../components/LabValuesTable.jsx'
+import HealthProfile, { HealthBanner } from '../../components/HealthProfile.jsx'
+import { t } from '../../i18n/index.js'
 
 /**
  * Bemorning klinikadagi tibbiy tarixi: tahlil natijalari va barcha shifokorlar yozgan xulosa, retseptlar.
@@ -22,23 +24,48 @@ export default function PatientHistoryDialog({ appointment, onClose }) {
   const { data: labs, error: labError, reload: reloadLabs } = useLoad(
     () => doctorPanelApi.labResults(patientId, familyMemberId), [patientId, familyMemberId])
   const { data: values } = useLoad(() => doctorPanelApi.labValues(patientId, familyMemberId), [patientId, familyMemberId])
+  const { data: health, reload: reloadHealth } = useLoad(
+    () => doctorPanelApi.healthProfile(patientId, familyMemberId).catch(() => null), [patientId, familyMemberId])
   const [uploading, setUploading] = useState(false)
+  const [editHealth, setEditHealth] = useState(false)
   const canUpload = appointment.status !== 'CANCELLED'
 
   return (
-    <Modal title={`${patientName}: tibbiy tarix`} onClose={onClose}>
+    <Modal title={t("{0}: tibbiy tarix", { 0: patientName })} onClose={onClose}>
       <div className="stack">
         {appointment.accountName && (
-          <p className="muted small">Akkaunt egasi: {appointment.accountName}</p>
+          <p className="muted small">{t("Akkaunt egasi: {0}", { 0: appointment.accountName })}</p>
         )}
         <Alert>{error?.message || labError?.message}</Alert>
+        <HealthBanner profile={health} />
 
         <section>
           <div className="section-head">
-            <h3 className="h3">Tahlil natijalari</h3>
+            <h3 className="h3">{t("Sog'liq profili")}</h3>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditHealth((v) => !v)}>
+              {editHealth ? t("Yopish") : health?.filled ? t("Ko'rish / tahrirlash") : t("To'ldirish")}
+            </button>
+          </div>
+          {!editHealth && health?.filled && (
+            <p className="muted small">
+              {[health.bloodGroup && t("Qon: {0}{1}", { 0: health.bloodGroup, 1: health.rh === 'POSITIVE' ? '+' : health.rh === 'NEGATIVE' ? '−' : '' }),
+                health.heightCm && `${health.heightCm} sm`, health.weightKg && t("{0} kg", { 0: health.weightKg }),
+                health.currentMedications && t("Dorilar: {0}", { 0: health.currentMedications })].filter(Boolean).join(' · ') || t("Ma'lumot kam")}
+            </p>
+          )}
+          {editHealth && (
+            <HealthProfile compact deps={[patientId, familyMemberId]} onSaved={reloadHealth}
+              api={{ get: () => doctorPanelApi.healthProfile(patientId, familyMemberId),
+                     save: (d) => doctorPanelApi.saveHealthProfile(patientId, familyMemberId, d) }} />
+          )}
+        </section>
+
+        <section>
+          <div className="section-head">
+            <h3 className="h3">{t("Tahlil natijalari")}</h3>
             {canUpload && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUploading((u) => !u)}>
-                {uploading ? 'Yopish' : 'Tahlil yuklash'}
+                {uploading ? t("Yopish") : t("Tahlil yuklash")}
               </button>
             )}
           </div>
@@ -52,7 +79,7 @@ export default function PatientHistoryDialog({ appointment, onClose }) {
             />
           )}
           {labs?.length === 0 ? (
-            <p className="muted">Tahlil natijalari yuklanmagan.</p>
+            <p className="muted">{t("Tahlil natijalari yuklanmagan.")}</p>
           ) : labs && (
             <LabResultList
               results={labs}
@@ -68,17 +95,17 @@ export default function PatientHistoryDialog({ appointment, onClose }) {
 
         {values?.length > 0 && (
           <section>
-            <h3 className="h3">Ko'rsatkichlar dinamikasi</h3>
+            <h3 className="h3">{t("Ko'rsatkichlar dinamikasi")}</h3>
             <LabValuesTable values={values} />
           </section>
         )}
 
         <section>
-          <h3 className="h3">Xulosa va retseptlar</h3>
+          <h3 className="h3">{t("Xulosa va retseptlar")}</h3>
           {loading ? (
             <Loading />
           ) : data?.length === 0 ? (
-            <p className="muted">Bu bemor bo'yicha tibbiy yozuvlar hali yo'q.</p>
+            <p className="muted">{t("Bu bemor bo'yicha tibbiy yozuvlar hali yo'q.")}</p>
           ) : (
             <div className="record-list is-compact">
               {data?.map((record) => (

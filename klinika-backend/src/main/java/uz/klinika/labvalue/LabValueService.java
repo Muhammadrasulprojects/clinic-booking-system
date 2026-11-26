@@ -12,6 +12,7 @@ import uz.klinika.orders.ClinicalOrder;
 import uz.klinika.orders.OrderResponse;
 import uz.klinika.orders.OrderService;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -69,7 +70,7 @@ public class LabValueService {
     }
 
     /** Normaga nisbatan holat. Norma yoki raqamli qiymat bo'lmasa, belgi qo'yilmaydi. */
-    static LabFlag flag(java.math.BigDecimal value, java.math.BigDecimal min, java.math.BigDecimal max) {
+    static LabFlag flag(BigDecimal value, BigDecimal min, BigDecimal max) {
         if (value == null || (min == null && max == null)) {
             return null;
         }

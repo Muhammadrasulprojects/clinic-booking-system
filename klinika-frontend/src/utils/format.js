@@ -8,17 +8,19 @@ const MONTHS_RU = ['января', 'февраля', 'марта', 'апреля
 const WEEKDAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba']
 const WEEKDAYS_SHORT = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh']
 const WEEKDAYS_SHORT_RU = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAYS_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-// Eslatma: bu fayldagi label'lar o'zbekcha saqlanadi, ekranga chiqarishda t(label) orqali tarjima qilinadi.
+// Label'lar t() bilan: bu modul til lug'ati yuklangandan keyin baholanadi (main.jsx), shuning uchun to'g'ri tilda.
 
 export const DAYS_OF_WEEK = [
-  { key: 'MONDAY', label: 'Dushanba' },
-  { key: 'TUESDAY', label: 'Seshanba' },
-  { key: 'WEDNESDAY', label: 'Chorshanba' },
-  { key: 'THURSDAY', label: 'Payshanba' },
-  { key: 'FRIDAY', label: 'Juma' },
-  { key: 'SATURDAY', label: 'Shanba' },
-  { key: 'SUNDAY', label: 'Yakshanba' },
+  { key: 'MONDAY', label: t('Dushanba') },
+  { key: 'TUESDAY', label: t('Seshanba') },
+  { key: 'WEDNESDAY', label: t('Chorshanba') },
+  { key: 'THURSDAY', label: t('Payshanba') },
+  { key: 'FRIDAY', label: t('Juma') },
+  { key: 'SATURDAY', label: t('Shanba') },
+  { key: 'SUNDAY', label: t('Yakshanba') },
 ]
 
 const JS_DAY_TO_KEY = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
@@ -55,7 +57,8 @@ export function dayKey(date) {
 }
 
 export function weekdayShort(date) {
-  return (getLang() === 'ru' ? WEEKDAYS_SHORT_RU : WEEKDAYS_SHORT)[date.getDay()]
+  const lang = getLang()
+  return (lang === 'ru' ? WEEKDAYS_SHORT_RU : lang === 'en' ? WEEKDAYS_SHORT_EN : WEEKDAYS_SHORT)[date.getDay()]
 }
 
 export function weekday(date) {
@@ -70,7 +73,10 @@ export function formatTime(value) {
 /** "10-noyabr" */
 export function formatDayMonth(value) {
   const d = typeof value === 'string' ? parseLocal(value) : value
-  return getLang() === 'ru' ? `${d.getDate()} ${MONTHS_RU[d.getMonth()]}` : `${d.getDate()}-${MONTHS[d.getMonth()]}`
+  const lang = getLang()
+  if (lang === 'ru') return `${d.getDate()} ${MONTHS_RU[d.getMonth()]}`
+  if (lang === 'en') return `${d.getDate()} ${MONTHS_EN[d.getMonth()]}`
+  return `${d.getDate()}-${MONTHS[d.getMonth()]}`
 }
 
 /** "Seshanba, 10-noyabr" */
@@ -95,11 +101,11 @@ export function initials(fullName = '') {
 }
 
 export const STATUS = {
-  PENDING: { label: 'Kutilmoqda', tone: 'pending' },
-  CONFIRMED: { label: 'Tasdiqlangan', tone: 'confirmed' },
-  COMPLETED: { label: "O'tkazildi", tone: 'done' },
-  CANCELLED: { label: 'Bekor qilingan', tone: 'muted' },
-  NO_SHOW: { label: 'Kelmadi', tone: 'danger' },
+  PENDING: { label: t('Kutilmoqda'), tone: 'pending' },
+  CONFIRMED: { label: t('Tasdiqlangan'), tone: 'confirmed' },
+  COMPLETED: { label: t("O'tkazildi"), tone: 'done' },
+  CANCELLED: { label: t('Bekor qilingan'), tone: 'muted' },
+  NO_SHOW: { label: t('Kelmadi'), tone: 'danger' },
 }
 
 export const isActiveStatus = (status) => status === 'PENDING' || status === 'CONFIRMED'
@@ -107,7 +113,7 @@ export const isActiveStatus = (status) => status === 'PENDING' || status === 'CO
 /** Har bir rol tizimga kirgandan keyin ochiladigan sahifa. */
 export function homeFor(role) {
   if (role === 'DOCTOR') return '/doctor'
-  if (role === 'ADMIN') return '/admin/stats'
+  if (role === 'ADMIN') return '/admin/management'
   if (role === 'RECEPTIONIST') return '/reception'
   if (role === 'LABORANT') return '/lab'
   return '/my/appointments'
@@ -146,7 +152,9 @@ export function formatAge(birthDate) {
   let years = now.getFullYear() - b.getFullYear()
   if (now.getMonth() < b.getMonth() || (now.getMonth() === b.getMonth() && now.getDate() < b.getDate())) years--
   if (years < 1) return t('1 yoshgacha')
-  return getLang() === 'ru' ? `${years} ${ruYears(years)}` : `${years} yosh`
+  if (getLang() === 'ru') return `${years} ${ruYears(years)}`
+  if (getLang() === 'en') return `${years} ${years === 1 ? 'year' : 'years'} old`
+  return `${years} yosh`
 }
 
 function ruYears(n) {
@@ -164,17 +172,19 @@ export function formatSize(bytes) {
 }
 
 export const RELATIONS = [
-  { key: 'CHILD', label: 'Farzand' },
-  { key: 'PARENT', label: 'Ota-ona' },
-  { key: 'SPOUSE', label: "Turmush o'rtog'i" },
-  { key: 'OTHER', label: 'Boshqa yaqin' },
+  { key: 'CHILD', label: t('Farzand') },
+  { key: 'PARENT', label: t('Ota-ona') },
+  { key: 'SPOUSE', label: t("Turmush o'rtog'i") },
+  { key: 'OTHER', label: t('Boshqa yaqin') },
 ]
 
 export const relationLabel = (key) => t(RELATIONS.find((r) => r.key === key)?.label ?? key)
 
 /** 12 -> "12 yillik tajriba" / "стаж 12 лет" */
 export function experience(years) {
-  return getLang() === 'ru' ? `стаж ${years} ${ruYears(years)}` : `${years} yillik tajriba`
+  if (getLang() === 'ru') return `стаж ${years} ${ruYears(years)}`
+  if (getLang() === 'en') return `${years} ${years === 1 ? 'year' : 'years'} of experience`
+  return `${years} yillik tajriba`
 }
 
 /** Pul summasi, 0 ham "0 so'm" ko'rinishida (formatMoney 0 ni "Bepul" deydi: bu narx uchun). */
@@ -183,24 +193,35 @@ export function formatSum(value) {
   return `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${t("so'm")}`
 }
 
-export const PAYMENT_METHODS = { CASH: 'Naqd', CARD: 'Karta', TRANSFER: "O'tkazma" }
+export const PAYMENT_METHODS = { CASH: t('Naqd'), CARD: t('Karta'), TRANSFER: t("O'tkazma"), PACKAGE: t('Paket') }
+/** Kassada qo'lda tanlanadigan usullar: paket orqali to'lov alohida tugma bilan amalga oshadi. */
+export const MANUAL_METHODS = Object.entries(PAYMENT_METHODS).filter(([k]) => k !== 'PACKAGE')
 
 export const INVOICE_STATUS = {
-  UNPAID: { label: "To'lanmagan", tone: 'danger' },
-  PARTIAL: { label: 'Qisman to\'langan', tone: 'pending' },
-  PAID: { label: "To'langan", tone: 'confirmed' },
-  CANCELLED: { label: 'Bekor qilingan', tone: 'muted' },
+  UNPAID: { label: t("To'lanmagan"), tone: 'danger' },
+  PARTIAL: { label: t('Qisman to\'langan'), tone: 'pending' },
+  PAID: { label: t("To'langan"), tone: 'confirmed' },
+  CANCELLED: { label: t('Bekor qilingan'), tone: 'muted' },
 }
 
 export const ORDER_STATUS = {
-  ORDERED: { label: 'Kutilmoqda', tone: 'pending' },
-  IN_PROGRESS: { label: 'Bajarilmoqda', tone: 'pending' },
-  DONE: { label: 'Tayyor', tone: 'confirmed' },
-  CANCELLED: { label: 'Bekor qilingan', tone: 'muted' },
+  ORDERED: { label: t('Kutilmoqda'), tone: 'pending' },
+  IN_PROGRESS: { label: t('Bajarilmoqda'), tone: 'pending' },
+  DONE: { label: t('Tayyor'), tone: 'confirmed' },
+  CANCELLED: { label: t('Bekor qilingan'), tone: 'muted' },
 }
 
 /** Shu oyning birinchi kuni, "YYYY-MM-DD". */
 export function monthStart() {
   const d = new Date()
   return toISODate(new Date(d.getFullYear(), d.getMonth(), 1))
+}
+
+/** Rollar nomi (menyu, jurnal, akkauntlar sahifasi uchun bitta joy). */
+export const ROLE_LABELS = {
+  PATIENT: t("Bemor"),
+  DOCTOR: t("Shifokor"),
+  ADMIN: t("Administrator"),
+  RECEPTIONIST: t("Registrator"),
+  LABORANT: t("Laborant"),
 }

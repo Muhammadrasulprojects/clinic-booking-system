@@ -2,6 +2,7 @@ package uz.klinika.billing;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -11,12 +12,14 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import uz.klinika.live.LiveEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Kassir smenasi. To'lov faqat ochiq smena bo'lganda qabul qilinadi; yopilganda naqd pul sanab solishtiriladi. */
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "cash_shifts")
 @Getter
 @Setter

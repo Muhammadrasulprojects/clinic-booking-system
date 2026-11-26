@@ -2,6 +2,7 @@ package uz.klinika.orders;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -20,11 +21,13 @@ import uz.klinika.doctor.Doctor;
 import uz.klinika.family.FamilyMember;
 import uz.klinika.specialty.Specialty;
 import uz.klinika.user.User;
+import uz.klinika.live.LiveEntityListener;
 
 import java.time.LocalDateTime;
 
 /** Shifokorning tahlil buyurtmasi yoki boshqa mutaxassisga yo'llanmasi. */
 @Entity
+@EntityListeners(LiveEntityListener.class)
 @Table(name = "clinical_orders")
 @Getter
 @Setter

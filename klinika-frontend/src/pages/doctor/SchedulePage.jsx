@@ -1,19 +1,24 @@
+import { useState } from 'react'
 import { doctorPanelApi } from '../../api/endpoints.js'
 import ScheduleEditor from '../../components/ScheduleEditor.jsx'
-import TimeOffSection from './TimeOffSection.jsx'
+import TimeOffRequestSection from './TimeOffRequestSection.jsx'
+import MyRequests from './MyRequests.jsx'
+import { t } from '../../i18n/index.js'
 
 export default function SchedulePage() {
+  const [key, setKey] = useState(0)
+  const bump = () => setKey((k) => k + 1)
   return (
     <div className="container page narrow">
-      <h1>Ish jadvali</h1>
+      <h1>{t("Ish jadvali")}</h1>
       <p className="muted measure">
-        Qaysi kunlari va soat nechadan nechagacha ishlashingizni belgilang. Bemorlar faqat shu vaqt oralig'idagi bo'sh
-        vaqtlarga yoziladi. Allaqachon band qilingan qabullar o'zgarmaydi.
+        {t("Jadval va ta'tilni faqat administrator o'zgartiradi. Pastda hozirgi jadvalingiz turibdi: kerakli o'zgarishni belgilab, so'rov yuboring. Administrator tasdiqlagach jadval yangilanadi va sizga xabar keladi.")}
       </p>
       <div className="panel">
-        <ScheduleEditor api={doctorPanelApi} />
+        <ScheduleEditor api={doctorPanelApi} requestMode onSaved={bump} />
       </div>
-      <TimeOffSection />
+      <TimeOffRequestSection onSent={bump} />
+      <MyRequests refreshKey={key} />
     </div>
   )
 }

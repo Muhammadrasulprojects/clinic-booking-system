@@ -20,7 +20,7 @@ export function RatingLine({ average, count }) {
     <span className="rating-line">
       <span className="star is-on" aria-hidden="true">★</span>
       <strong>{average.toFixed(1)}</strong>
-      <span className="muted">({plural(count, 'ta baho', ['оценка', 'оценки', 'оценок'])})</span>
+      <span className="muted">({plural(count, 'ta baho', ['оценка', 'оценки', 'оценок'], ['rating', 'ratings'])})</span>
     </span>
   )
 }

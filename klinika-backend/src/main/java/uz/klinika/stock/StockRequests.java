@@ -18,16 +18,24 @@ public final class StockRequests {
             @NotNull StockKind kind,
             @NotBlank(message = "O'lchov birligi kiritilmagan") @Size(max = 20) String unit,
             @NotNull @DecimalMin("0") BigDecimal minQuantity,
-            Boolean active
+            Boolean active,
+            @DecimalMin(value = "0", message = "Narx manfiy bo'lmasin") BigDecimal price
     ) {
+        public ItemRequest(String name, StockKind kind, String unit, BigDecimal minQuantity, Boolean active) {
+            this(name, kind, unit, minQuantity, active, null);
+        }
     }
 
     public record ReceiptRequest(
             @NotNull @DecimalMin(value = "0.01", message = "Miqdor 0 dan katta bo'lsin") BigDecimal quantity,
             @Size(max = 60) String batchNo,
             LocalDate expiresOn,
-            @Size(max = 150) String supplier
+            @Size(max = 150) String supplier,
+            @DecimalMin(value = "0", message = "Narx manfiy bo'lmasin") BigDecimal unitCost
     ) {
+        public ReceiptRequest(BigDecimal quantity, String batchNo, LocalDate expiresOn, String supplier) {
+            this(quantity, batchNo, expiresOn, supplier, null);
+        }
     }
 
     public record DispenseRequest(

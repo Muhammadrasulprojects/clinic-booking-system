@@ -1,5 +1,6 @@
 import { adminApi, specialtyApi } from '../../api/endpoints.js'
 import CatalogSection from './CatalogSection.jsx'
+import { t } from '../../i18n/index.js'
 
 const specialties = {
   list: () => specialtyApi.list(),
@@ -19,20 +20,20 @@ const rooms = {
 export default function AdminSpecialtiesPage() {
   return (
     <div className="container page narrow">
-      <h1>Sozlamalar</h1>
+      <h1>{t("Sozlamalar")}</h1>
       <CatalogSection
-        title="Mutaxassisliklar"
-        itemName="mutaxassislik"
-        placeholder="Masalan, Urolog"
-        deleteHint="Mutaxassislikka shifokor biriktirilgan bo'lsa, tizim o'chirishga ruxsat bermaydi."
+        title={t("Mutaxassisliklar")}
+        itemName={t("mutaxassislik")}
+        placeholder={t("Masalan, Urolog")}
+        deleteHint={t("Mutaxassislikka shifokor biriktirilgan bo'lsa, tizim o'chirishga ruxsat bermaydi.")}
         api={specialties}
       />
       <CatalogSection
-        title="Xonalar"
-        itemName="xona"
-        placeholder="Raqami, masalan 204"
-        descriptionPlaceholder="Izoh, masalan 2-qavat"
-        deleteHint="Xonaga shifokor biriktirilgan bo'lsa, avval shifokorning xonasini o'zgartiring."
+        title={t("Xonalar")}
+        itemName={t("xona")}
+        placeholder={t("Raqami, masalan 204")}
+        descriptionPlaceholder={t("Izoh, masalan 2-qavat")}
+        deleteHint={t("Xonaga shifokor biriktirilgan bo'lsa, avval shifokorning xonasini o'zgartiring.")}
         api={rooms}
       />
     </div>

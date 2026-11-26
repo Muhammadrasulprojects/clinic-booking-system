@@ -1,5 +1,17 @@
 server:
   port: 8080
+  # Nginx (yoki boshqa proksi) orqasida haqiqiy mijoz IP manzili X-Forwarded-For'dan olinadi.
+  # Tomcat faqat ichki tarmoq (docker, localhost) proksisiga ishonadi, shuning uchun tashqaridan soxtalashtirib bo'lmaydi.
+  forward-headers-strategy: ${FORWARD_HEADERS:native}
+  # JSON javoblar siqib yuboriladi: telefonda va sekin internetda sahifalar tezroq ochiladi
+  compression:
+    enabled: true
+    mime-types: application/json,text/csv,text/plain
+    min-response-size: 1KB
+  # Xato javoblarida ichki tafsilotlar (stack trace) ko'rsatilmaydi
+  error:
+    include-stacktrace: never
+    include-message: never
 
 spring:
   application:
@@ -8,6 +20,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/klinika}
     username: ${DB_USERNAME:klinika}
     password: ${DB_PASSWORD:klinika}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: 5000      # bazaga ulanish 5 soniyada bo'lmasa, darhol xato (so'rovlar osilib qolmasin)
   jpa:
     open-in-view: false
     hibernate:
@@ -15,6 +30,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        # N+1 oldini olish: bog'liq obyektlar va to'plamlar bittadan emas, 50 tadan bitta so'rov bilan yuklanadi
+        default_batch_fetch_size: 50
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -46,13 +67,19 @@ spring:
       write-dates-as-timestamps: false
 
 app:
+  # production: xavfsiz bo'lmagan standart sozlamalar (JWT kaliti, admin paroli) bilan ishga tushmaydi
+  env: ${APP_ENV:dev}
   stock:
     auto-dispense: true           # Retsept saqlanganda ombordagi dorilar avtomatik beriladi
   zone: Asia/Tashkent             # Barcha vaqtlar klinika vaqt zonasida hisoblanadi
+  backup:
+    dir: ${BACKUP_DIR:/backups}   # backup konteyneri yozadigan papka (backend faqat holatni o'qiydi)
+  audit:
+    retention-days: ${AUDIT_RETENTION_DAYS:730}   # shundan eski jurnal yozuvlari arxiv jadvaliga ko'chiriladi
   jwt:
     # Faqat lokal ishlab chiqish uchun. Productionda JWT_SECRET muhit o'zgaruvchisini bering.
     secret: ${JWT_SECRET:fpy6zjpI2Dcdt6Dsi+RIvhHc4ulBqUjqh0ZwZlT53CCxVjMoV0tr34Inm8M+dcJh}
-    expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:15}   # access token; uzoq kirish refresh cookie orqali (30 kun)
   booking:
     cancel-min-hours: 2           # Bemor qabulni kamida 2 soat oldin bekor qila oladi
     max-days-ahead: 30            # 30 kundan uzoq kelajakka yozilib bo'lmaydi
@@ -78,13 +105,21 @@ app:
     bot-token: ${TELEGRAM_BOT_TOKEN:}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    per-minute: ${RATE_LIMIT_PER_MINUTE:300}          # bitta IP manzildan daqiqasiga jami so'rovlar
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:20} # kirish, ro'yxatdan o'tish, ma'lumotnoma tekshirish
   init:
     admin-email: ${ADMIN_EMAIL:admin@klinika.uz}
     admin-password: ${ADMIN_PASSWORD:Admin12345}
     demo-data: ${DEMO_DATA:true}  # Bo'sh bazaga 3 ta namunaviy shifokor qo'shadi
 
 springdoc:
+  # Productionda SWAGGER_ENABLED=false: API hujjatlari tashqariga ochiq bo'lmasin
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
     path: /swagger-ui.html
 
 logging:

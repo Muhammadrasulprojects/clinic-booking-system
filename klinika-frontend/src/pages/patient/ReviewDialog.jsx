@@ -6,7 +6,7 @@ import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
 import { formatDateTime } from '../../utils/format.js'
 
-const LABELS = { 1: 'Juda yomon', 2: 'Yomon', 3: "O'rtacha", 4: 'Yaxshi', 5: "A'lo" }
+const LABELS = { 1: t("Juda yomon"), 2: t("Yomon"), 3: t("O'rtacha"), 4: t("Yaxshi"), 5: t("A'lo") }
 
 export default function ReviewDialog({ appointment, onClose, onDone }) {
   const [rating, setRating] = useState(0)

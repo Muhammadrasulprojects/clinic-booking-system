@@ -21,6 +21,7 @@ import uz.klinika.review.RatingSummary;
 import uz.klinika.review.ReviewService;
 import uz.klinika.room.RoomService;
 import uz.klinika.schedule.ScheduleService;
+import uz.klinika.security.PasswordPolicy;
 import uz.klinika.specialty.SpecialtyService;
 import uz.klinika.timeoff.TimeOffService;
 import uz.klinika.user.Role;
@@ -29,6 +30,7 @@ import uz.klinika.user.UserRepository;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -76,11 +78,14 @@ public class DoctorService {
     /** Shifokor profili: ish kunlari bilan birga. */
     @Transactional(readOnly = true)
     public DoctorResponse getPublicProfile(Long id) {
-        Doctor doctor = getActive(id);
-        return DoctorResponse.from(doctor,
-                        scheduleService.getForDoctor(doctor.getId()),
-                        timeOffService.upcomingPublic(doctor.getId()))
-                .withRating(reviewService.summaries(java.util.List.of(doctor.getId())).get(doctor.getId()));
+        // Keshlanadi (Redis, versiya bilan): shifokor, jadval, dam olish yoki baho o'zgarsa, kesh o'zi yangilanadi
+        return doctorListCache.profile(id, () -> {
+            Doctor doctor = getActive(id);
+            return DoctorResponse.from(doctor,
+                            scheduleService.getForDoctor(doctor.getId()),
+                            timeOffService.upcomingPublic(doctor.getId()))
+                    .withRating(reviewService.summaries(List.of(doctor.getId())).get(doctor.getId()));
+        });
     }
 
     @Transactional
@@ -89,6 +94,7 @@ public class DoctorService {
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("Bu email bilan foydalanuvchi allaqachon mavjud");
         }
+        PasswordPolicy.check(req.password(), email, req.fullName());
         User user = userRepository.save(new User(
                 email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.DOCTOR));
 

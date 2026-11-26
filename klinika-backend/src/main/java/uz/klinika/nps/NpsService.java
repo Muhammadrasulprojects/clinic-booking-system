@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -42,7 +43,7 @@ public class NpsService {
     @Transactional(readOnly = true)
     public List<NpsDtos.Pending> pending(Long patientId) {
         LocalDateTime since = LocalDateTime.now(clock).minusDays(SURVEY_DAYS);
-        var rated = new java.util.HashSet<>(repository.ratedAppointmentIds(patientId));
+        var rated = new HashSet<>(repository.ratedAppointmentIds(patientId));
         return appointmentRepository.findCompletedForPatientSince(patientId, since).stream()
                 .filter(a -> !rated.contains(a.getId()))
                 .map(a -> new NpsDtos.Pending(a.getId(), a.getDoctor().getUser().getFullName(),
@@ -127,13 +128,16 @@ public class NpsService {
                     Math.round(rs.getDouble("avg_score") * 10) / 10.0, score(p, dt, c));
         }, f, t);
 
-        List<NpsDtos.Comment> comments = jdbc.query("""
+        // Diqqat: matn bo'laklari orasida bo'sh joy bo'lishi shart ("< ? ORDER BY"), aks holda PostgreSQL
+        // "$2ORDER" ni xato deb rad etadi (avval aynan shu sabab baholar sahifasi ochilmasdi)
+        String commentsSql = """
                 SELECT n.score, n.comment, u.full_name, n.created_at
                 FROM nps_responses n
                 JOIN doctors d ON d.id = n.doctor_id
                 JOIN users u ON u.id = d.user_id
-                WHERE n.comment IS NOT NULL AND n.created_at >= ? AND n.created_at < ?""" + filter.replace("doctor_id", "n.doctor_id") + """
-                 ORDER BY n.created_at DESC LIMIT\s""" + COMMENT_LIMIT,
+                WHERE n.comment IS NOT NULL AND n.created_at >= ? AND n.created_at < ?
+                """ + filter.replace("doctor_id", "n.doctor_id") + "\nORDER BY n.created_at DESC LIMIT " + COMMENT_LIMIT;
+        List<NpsDtos.Comment> comments = jdbc.query(commentsSql,
                 (rs, i) -> new NpsDtos.Comment(rs.getInt(1), rs.getString(2), rs.getString(3),
                         rs.getTimestamp(4).toLocalDateTime()), f, t);
 

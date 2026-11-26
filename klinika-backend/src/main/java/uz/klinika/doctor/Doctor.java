@@ -2,6 +2,7 @@ package uz.klinika.doctor;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,12 +17,16 @@ import lombok.Setter;
 import uz.klinika.room.Room;
 import uz.klinika.specialty.Specialty;
 import uz.klinika.user.User;
+import uz.klinika.cache.PublicCacheListener;
+
+import java.math.BigDecimal;
 
 /**
  * Shifokor profili. Login ma'lumotlari (email, parol, ism) users jadvalida,
  * bu yerda faqat shifokorga xos ma'lumotlar.
  */
 @Entity
+@EntityListeners(PublicCacheListener.class)
 @Table(name = "doctors")
 @Getter
 @Setter
@@ -61,5 +66,5 @@ public class Doctor {
 
     /** Ish haqi: shifokor qabul qilingan to'lovlardan oladigan foiz (0-100). */
     @Column(name = "commission_percent", nullable = false, precision = 5, scale = 2)
-    private java.math.BigDecimal commissionPercent = java.math.BigDecimal.ZERO;
+    private BigDecimal commissionPercent = BigDecimal.ZERO;
 }

@@ -1,5 +1,6 @@
 package uz.klinika.payroll;
 
+import uz.klinika.common.Csv;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import uz.klinika.report.Csv;
 import uz.klinika.security.CurrentUser;
 
 import java.time.LocalDate;
