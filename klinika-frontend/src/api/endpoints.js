@@ -4,5 +4,5 @@ export { authApi, securityApi, profileApi, familyApi, verifyApi } from './endpoi
 export { specialtyApi, doctorApi, queueApi } from './endpoints/public.js'
 export { appointmentApi, portalApi } from './endpoints/patient.js'
 export { doctorPanelApi, labApi } from './endpoints/doctor.js'
-export { receptionApi, crmApi, packageApi, promoApi, stockApi, requestApi } from './endpoints/reception.js'
+export { receptionApi, crmApi, promoApi, stockApi, requestApi } from './endpoints/reception.js'
 export { adminApi, adminScheduleApi } from './endpoints/admin.js'

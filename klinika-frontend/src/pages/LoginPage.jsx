@@ -1,10 +1,61 @@
 import { t } from '../i18n/index.js'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { authApi } from '../api/endpoints.js'
 import Field from '../components/Field.jsx'
 import Alert from '../components/Alert.jsx'
 import { homeFor } from '../utils/format.js'
+
+const DEMO_ROLES = {
+  PATIENT: t('Bemor'),
+  DOCTOR: t('Shifokor'),
+  RECEPTIONIST: t('Registrator'),
+  LABORANT: t('Laborant'),
+}
+
+/**
+ * "Demo sifatida kirish": parolsiz, namunaviy akkauntlarga (server demo yoqilganini aytsa ko'rinadi).
+ * Admin demo yo'q: u boshqa foydalanuvchilarni bloklashi, tizim sozlamalarini o'zgartirishi mumkin edi.
+ */
+function DemoLogin({ onDone, onError }) {
+  const { demoLogin } = useAuth()
+  const [roles, setRoles] = useState([])
+  const [busy, setBusy] = useState(null)
+
+  useEffect(() => {
+    let live = true
+    authApi.demoInfo().then((d) => live && setRoles(d.enabled ? d.roles : [])).catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
+
+  if (!roles.length) return null
+  const enter = async (role) => {
+    setBusy(role)
+    onError(null)
+    try {
+      onDone(await demoLogin(role))
+    } catch (err) {
+      onError(err.message)
+      setBusy(null)
+    }
+  }
+  return (
+    <section className="demo-login" aria-labelledby="demo-login-title">
+      <h2 id="demo-login-title">{t('Demo sifatida kirish')}</h2>
+      <p className="muted small">{t("Ro'yxatdan o'tmasdan tizimni sinab ko'ring: namunaviy akkauntga bir bosishda kirasiz.")}</p>
+      <div className="demo-login-grid">
+        {roles.filter((r) => DEMO_ROLES[r]).map((r) => (
+          <button key={r} type="button" className="btn btn-ghost" disabled={busy !== null} onClick={() => enter(r)}>
+            {busy === r ? t('Kirilmoqda') : DEMO_ROLES[r]}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 export default function LoginPage() {
   const { login, verifyTwoFactor } = useAuth()
@@ -106,22 +157,19 @@ export default function LoginPage() {
           {t("Akkauntingiz yo'qmi?")} <Link to="/register" state={location.state}>{t("Ro'yxatdan o'ting")}</Link>
         </p>
 
-        <details className="demo-accounts">
-          <summary>{t('Sinov uchun akkauntlar')}</summary>
-          <p>
-            {t("Admin: admin@klinika.uz,")}{' '}{t('parol')}{' '}{t("Admin12345")}
-            <br />
-            {t('Shifokor')}{t(": aziz.karimov@klinika.uz,")}{' '}{t('parol')}{' '}{t("Doctor12345")}
-            <br />
-            {t('Registrator')}{t(": registrator@klinika.uz,")}{' '}{t('parol')}{' '}{t("Reception12345")}
-          </p>
-        </details>
+        <DemoLogin onDone={finish} onError={setError} />
       </form>
     </div>
   )
 }
 
 /** Faqat saytning o'z sahifasiga qaytaramiz: "//evil.com" yoki "/\\evil.com" kabi tashqi manzillar rad etiladi. */
+/**
+ * Faqat shu saytdagi yo'l: "/" bilan boshlanadi, "//" emas, teskari chiziq va boshqaruv belgilari yo'q.
+ * Teskari chiziq brauzerda "/" deb o'qilib, boshqa saytga yo'naltirishi mumkin (react-router GHSA-wrjc-x8rr-h8h6).
+ */
 export function safeInternalPath(path) {
-  return typeof path === 'string' && /^\/(?![/\\])/.test(path) && !path.startsWith('/login')
+  return typeof path === 'string' && /^\/(?!\/)/.test(path) && !path.includes('\\')
+    && ![...path].some((ch) => ch.charCodeAt(0) < 32)
+    && !path.startsWith('/login') && !path.startsWith('/register')
 }

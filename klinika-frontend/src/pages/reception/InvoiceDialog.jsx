@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { packageApi, promoApi, receptionApi } from '../../api/endpoints.js'
+import { promoApi, receptionApi } from '../../api/endpoints.js'
 import Modal from '../../components/Modal.jsx'
 import Field from '../../components/Field.jsx'
 import Alert from '../../components/Alert.jsx'
@@ -7,7 +7,7 @@ import Loading from '../../components/Loading.jsx'
 import { useLoad } from '../../hooks/useLoad.js'
 import { Link } from 'react-router-dom'
 import { INVOICE_STATUS, MANUAL_METHODS, PAYMENT_METHODS, formatDateTime, formatSum } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 /**
  * Qabul uchun hisob: ochish, to'lov qabul qilish (qisman ham), bekor qilish.
@@ -48,7 +48,7 @@ export default function InvoiceDialog({ appointment, invoice: initial, onClose, 
       <div className="stack">
         <p className="muted small">
           {appointment.doctorName}
-          {appointment.serviceName && `, ${appointment.serviceName}`}, {formatDateTime(appointment.startAt)}
+          {appointment.serviceName && `, ${td(appointment.serviceName)}`}, {formatDateTime(appointment.startAt)}
         </p>
         <Alert>{error}</Alert>
         {loading ? (
@@ -124,7 +124,7 @@ function InvoiceView({ invoice, busy, run }) {
   return (
     <>
       <dl className="invoice-sums">
-        <div><dt>{t("Xizmat")}</dt><dd>{invoice.description}</dd></div>
+        <div><dt>{t("Xizmat")}</dt><dd>{td(invoice.description)}</dd></div>
         <div><dt>{t("Summa")}</dt><dd>{formatSum(invoice.amount)}</dd></div>
         {Number(invoice.discount) > 0 && <div><dt>{t("Chegirma")}</dt><dd>−{formatSum(invoice.discount)}</dd></div>}
         <div><dt>{t("To'lanishi kerak")}</dt><dd><strong>{formatSum(invoice.payable)}</strong></dd></div>
@@ -220,41 +220,15 @@ function RefundForm({ invoice, busy, run, onDone }) {
   )
 }
 
-/** Paket yoki promo-kod orqali hisobni kamaytirish / yopish. */
+/** Promo-kod yoki bemor kuponi orqali hisobni kamaytirish. */
 function DiscountTools({ invoice, busy, run }) {
   const untouched = Number(invoice.paid) === 0 && invoice.status === 'UNPAID'
-  const viaPackage = invoice.payments?.some((p) => p.method === 'PACKAGE' && Number(p.amount) > 0)
-  const { data: packages } = useLoad(
-    () => (untouched ? packageApi.forInvoice(invoice.id).catch(() => []) : Promise.resolve([])), [invoice.id, invoice.status])
   const [code, setCode] = useState('')
 
-  if (viaPackage) {
-    return (
-      <div className="hint-box">
-        {t("Bu hisob paket hisobidan yopilgan.")}{' '}
-        <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
-          onClick={() => run(() => packageApi.release(invoice.id))}>{t("Paketni qaytarish")}</button>
-      </div>
-    )
-  }
   if (!untouched && !(Number(invoice.discount) > 0 && Number(invoice.paid) === 0)) return null
 
   return (
     <div className="stack">
-      {packages?.length > 0 && (
-        <div className="hint-box">
-          <strong>{t("Bemorda mos paket bor:")}</strong>
-          <ul className="plain-list">
-            {packages.map((p) => (
-              <li key={p.id} className="plain-row">
-                <span className="grow">{p.name} <span className="muted small">{t("({0} ta qoldi)", { 0: p.remaining })}</span></span>
-                <button type="button" className="btn btn-primary btn-sm" disabled={busy}
-                  onClick={() => run(() => packageApi.apply(invoice.id, p.id))}>{t("Paketdan yozish")}</button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       {untouched && Number(invoice.discount) === 0 && (
         <form className="inline-form" onSubmit={(e) => { e.preventDefault(); run(() => promoApi.apply(invoice.id, code.trim())).then((ok) => ok && setCode('')) }}>
           <input aria-label={t("Promo-kod")} placeholder={t("Promo-kod yoki kupon")} value={code} maxLength={30}

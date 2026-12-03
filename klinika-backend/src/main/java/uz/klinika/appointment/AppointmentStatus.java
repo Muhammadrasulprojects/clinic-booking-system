@@ -16,4 +16,14 @@ public enum AppointmentStatus {
     public boolean isActive() {
         return this == PENDING || this == CONFIRMED;
     }
+
+    /** Yopilgan qabul bilan biror amal qilib bo'lmasa, foydalanuvchiga tushunarli sabab (kod emas). */
+    public String whyClosed() {
+        return switch (this) {
+            case COMPLETED -> "Bu qabul allaqachon yakunlangan";
+            case CANCELLED -> "Bu qabul bekor qilingan";
+            case NO_SHOW -> "Bu qabulga bemor kelmagan deb belgilangan";
+            default -> "Bu qabul hali faol";
+        };
+    }
 }

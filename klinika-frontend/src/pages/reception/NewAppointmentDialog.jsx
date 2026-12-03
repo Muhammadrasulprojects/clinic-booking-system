@@ -7,11 +7,11 @@ import Field from '../../components/Field.jsx'
 import Loading from '../../components/Loading.jsx'
 import SlotPicker from '../../components/SlotPicker.jsx'
 import { formatDateTime, formatMoney } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 /** Registrator bemor nomidan yozadi: bemor (topish yoki yangi) -> shifokor -> xizmat -> vaqt. */
-export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
-  const [patient, setPatient] = useState(null)
+export default function NewAppointmentDialog({ doctors, initialPatient = null, onClose, onDone }) {
+  const [patient, setPatient] = useState(initialPatient)
   const [doctorId, setDoctorId] = useState('')
   const [serviceId, setServiceId] = useState(null)
   const [slot, setSlot] = useState(null)
@@ -95,7 +95,7 @@ export default function NewAppointmentDialog({ doctors, onClose, onDone }) {
               onChange={(e) => setServiceId(Number(e.target.value))}>
               {(services ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({formatMoney(s.price)})
+                  {td(s.name)} ({formatMoney(s.price)})
                 </option>
               ))}
             </Field>
@@ -134,14 +134,14 @@ export function PatientPicker({ onPick }) {
       return
     }
     let cancelled = false
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       receptionApi.searchPatients(q.trim())
         .then((list) => !cancelled && setResults(list))
         .catch(() => !cancelled && setResults([]))
     }, 300)
     return () => {
       cancelled = true
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [q])
 

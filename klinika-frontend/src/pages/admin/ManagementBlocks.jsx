@@ -70,8 +70,6 @@ export function MoneyBlock({ money }) {
           <Fragment key={k}><dt>{PAYMENT_METHODS[k] ?? k}</dt><dd>{formatSum(v)}</dd></Fragment>
         ))}
         <dt><strong>{t("Jami kassa")}</strong></dt><dd><strong>{formatSum(money.cashIn)}</strong></dd>
-        <dt>{t("Shundan paket sotuvi")}</dt><dd>{formatSum(money.packageSales)}</dd>
-        <dt>{t("Paket hisobidan xizmatlar")}</dt><dd>{formatSum(money.paidFromPackages)}</dd>
         <dt>{t("Qaytarilgan")}</dt><dd>{formatSum(money.refunds)}</dd>
         <dt>{t("Hisoblangan xizmatlar")}</dt><dd>{formatSum(money.billed)}</dd>
         <dt>{t("Chegirmalar")}</dt><dd>{t("{0} (promo: {1})", { 0: formatSum(money.discounts), 1: formatSum(money.promoDiscounts) })}</dd>
@@ -84,10 +82,8 @@ export function MoneyBlock({ money }) {
 export function MarketingBlock({ m }) {
   return (
     <section className="panel" aria-labelledby="mkt-title">
-      <h2 id="mkt-title" className="h3">{t("Paketlar, promo-kodlar, takliflar")}</h2>
+      <h2 id="mkt-title" className="h3">{t("Promo-kodlar va takliflar")}</h2>
       <dl className="dl-grid">
-        <dt>{t("Sotilgan paketlar")}</dt><dd>{t("{0} ta, {1}", { 0: m.packagesSold, 1: formatSum(m.packagesAmount) })}</dd>
-        <dt>{t("Paketdan ishlatilgan xizmatlar")}</dt><dd>{m.packageServicesUsed}</dd>
         <dt>{t("Promo-kod ishlatildi")}</dt><dd>{t("{0} marta, chegirma {1}", { 0: m.promoUses, 1: formatSum(m.promoDiscount) })}</dd>
         <dt>{t("Do'st taklifi bilan kelganlar")}</dt><dd>{t("{0} ro'yxatdan o'tdi, {1} to'ladi", { 0: m.invitedRegistered, 1: m.invitedPaid })}</dd>
       </dl>

@@ -56,6 +56,7 @@ export const AUDIT_ACTIONS = {
   CERTIFICATE_ISSUED: { label: t("Ma'lumotnoma berildi"), tone: 'confirmed' },
   CERTIFICATE_REVOKED: { label: t("Ma'lumotnoma bekor qilindi"), tone: 'danger' },
   REFERRAL_CREATED: { label: t("Yo'llanma berildi"), tone: 'muted' },
+  // Paketlar olib tashlangan: quyidagilar eski jurnal yozuvlari uchun
   PACKAGE_SOLD: { label: t("Paket sotildi"), tone: 'confirmed' },
   PACKAGE_USED: { label: t("Paketdan foydalanildi"), tone: 'muted' },
   PACKAGE_REFUNDED: { label: t("Paket qaytarildi"), tone: 'danger' },

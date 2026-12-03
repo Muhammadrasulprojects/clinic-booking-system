@@ -1,5 +1,6 @@
 package uz.klinika.telegram;
 
+import uz.klinika.common.DemoGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -52,6 +53,7 @@ public class TelegramService {
             throw new BadRequestException("Telegram bot hozircha sozlanmagan");
         }
         User user = load(userId);
+        DemoGuard.deny(user);
         byte[] bytes = new byte[16];
         RANDOM.nextBytes(bytes);
         String code = HexFormat.of().formatHex(bytes);
@@ -76,7 +78,8 @@ public class TelegramService {
                         && u.getTelegramLinkExpiresAt().isAfter(LocalDateTime.now(clock)));
         if (found.isEmpty()) {
             return "Havola eskirgan yoki noto'g'ri. Saytdagi profilingizdan yangi havola oling.\n\n"
-                    + "Ссылка устарела или неверна. Получите новую в профиле на сайте.";
+                    + "Ссылка устарела или неверна. Получите новую в профиле на сайте.\n\n"
+                    + "The link has expired or is invalid. Get a new one in your profile on the website.";
         }
         // Bu chat avval boshqa akkauntga ulangan bo'lsa, eski bog'lanish uziladi (ustun UNIQUE)
         userRepository.findByTelegramChatId(chatId).ifPresent(old -> old.setTelegramChatId(null));

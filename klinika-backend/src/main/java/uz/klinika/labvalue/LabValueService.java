@@ -38,7 +38,7 @@ public class LabValueService {
 
     @Transactional
     public OrderResponse save(Long laborantId, Long orderId, LabValueDtos.SaveRequest req) {
-        ClinicalOrder o = orderService.openLabOrder(orderId);
+        ClinicalOrder o = orderService.labOrderForValues(orderId);
         LocalDateTime now = LocalDateTime.now(clock);
         repository.deleteForOrder(orderId);
         int order = 0;

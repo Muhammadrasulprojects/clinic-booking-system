@@ -7,7 +7,7 @@ Backend: `klinika-backend` (Spring Boot).
 
 ## Ishga tushirish
 
-Kerak: Node.js 18 yoki undan yangi, ishlab turgan backend (`http://localhost:8080`).
+Kerak: Node.js 20 yoki undan yangi (22 LTS tavsiya qilinadi; 18.16 da ESLint ishlamaydi), ishlab turgan backend (`http://localhost:8080`).
 
 ```bash
 npm install
@@ -230,3 +230,71 @@ Sahifa va oynalar alohida fayllarga ajratildi, har bir fayl bitta ish qiladi:
 | `api/endpoints.js` (355) | `api/endpoints/` ichida mavzular bo'yicha: `account`, `public`, `patient`, `doctor`, `reception`, `admin`, `forms`. `endpoints.js` ularni qayta eksport qiladi, shuning uchun importlar o'zgarmadi. |
 
 Tekshiruv: eski va yangi build bir xil soxta API bilan ochilib, 99 ta holat (sahifalar, yorliqlar, 27 ta ochiq oyna, XKT-10 qidiruvi) matni solishtirildi — hammasi bir xil.
+
+## 13-bosqich: barcha rollar bo'yicha tekshiruv va soddalashtirish
+
+Har bir rol (mehmon, bemor, shifokor, registrator, laborant, admin) uchun 51 sahifa brauzerda ochilib, 343 tugma bosildi, 116 oyna tekshirildi. Backend javoblari Java DTO'laridan avtomatik yasalgan soxta ma'lumot edi. Frontend backendda yo'q birorta manzilga murojaat qilmadi.
+
+**Tuzatilgan xatolar (sahifa yiqilardi):**
+- Shifokor "Shablonlar" sahifasi: kamida bitta shablon bo'lsa ochilmasdi.
+- Tibbiy kartada "Shablondan to'ldirish" bosilganda oyna yiqilardi.
+- Shifokor ta'tillari ro'yxati (shifokor "Ish jadvali" va admin "Jadval" oynasi): birorta ta'til bo'lsa yiqilardi.
+  Uchalasining sababi bitta: o'zgaruvchi `t` deb nomlangan va tarjima funksiyasi `t()` ni yopib qo'ygan. Endi ESLint bunga yo'l qo'ymaydi (`no-restricted-syntax`).
+- Registraturada "12 kishi kutmoqda**false**": `t()` endi `false`/`null`ni bo'sh joy qiladi.
+- "10 balldan" tarjima qilinmasdi.
+
+**Soddalashtirildi:**
+- Bemor "Mening qabullarim": avval qabullar, keyin tavsiyalar, kutish ro'yxati va so'rovnoma (ilgari qabullar eng pastda edi).
+- So'rovnoma sarlavhasi savolning o'zi: "Klinikamizni do'stlaringizga tavsiya qilarmidingiz?".
+- "Kutilmoqda" holati endi "Tasdiq kutilmoqda".
+- "Shifokorga yozish" (qabulga yozilish bilan adashardi) endi "Shifokorga xabar".
+- Do'st taklif qilish va kuponlar "Tibbiy karta"dan "Profil"ga ko'chdi.
+- Shifokor: "Keyingi bemor" kartochkasidagi tugma ro'yxatdagi bilan bir xil ("Kartani to'ldirish" / "Tibbiy karta") va bemor kelmaguncha ko'rinmaydi.
+- Shifokor: izohsiz qizil raqam o'rniga "N ta yangi xabar" tugmasi.
+- Laborant: "Jadval kiritish" endi "Natijalarni kiritish".
+- "NPS" endi "Tavsiya indeksi (NPS)" va oddiy izoh bilan.
+
+## 14-bosqich: bemor va shifokor uchun soddaroq tibbiy karta
+
+**Bemor — "Tibbiy karta"** (4 yorliq, endi hech narsa takrorlanmaydi):
+- **Umumiy**: yuqorida allergiya; **"Hozir nima qilish kerak"** — bugun ichiladigan dorilar (vaqtlari bilan), topshirilmagan tahlillar, yo'llanmalar va qayta qabullar, har birida bitta tugma; **oxirgi tashrif** to'liq; sog'liq ma'lumotlari.
+- **Tashriflar**: har bir qabul bitta qator (sana, shifokor, tashxis), bosilsa xulosa ochiladi. Eng yangisi ochiq turadi.
+- **Tahlillar**: topshirilishi kerak bo'lganlar, ko'rsatkichlar jadvali va natija fayllari bir joyda.
+- **Dorilar**: ichish eslatmalari.
+- Dorilar endi jadval emas, bitta oddiy qator: "Paratsetamol — 500 mg · Kuniga 2 mahal · 5 kun · ovqatdan keyin" (telefonda ham o'qiladi).
+- Hisoblar, cheklar va paketlar tibbiy kartadan **Profil**ga ko'chdi.
+
+**Shifokor — qabul oynasi** (`RecordDialog`):
+- Bitta keng oyna: chapda bemor haqida (yoshi, qon guruhi, allergiya, doimiy dorilar, oldingi 5 tashrif tashxisi va retsepti bilan), o'ngda yozuv.
+- Dori uchun 5 maydon: nomi, doza, kuniga (1–6 mahal), necha kun, qanday ichish. "Kuniga" va "Necha kun" to'ldirilsa, bemorga eslatma o'zi yoqiladi (avval alohida "eslatma" maydonlari bor edi). Eski yozuvlardagi erkin matn saqlanadi va "Avval yozilgan" deb ko'rsatiladi.
+- **"Oldingi retseptni takrorlash"** — surunkali bemorlar uchun bir bosish.
+- Tahlil / qayta qabul, yo'llanma, ma'lumotnoma va to'liq tarix shu oynaning o'zidan ochiladi (ustma-ust oynalar: Esc faqat ustidagisini yopadi).
+- **"Saqlash va qabulni tugatish"** — bitta bosishda. Ctrl + Enter: saqlash. Saqlanmagan o'zgarish bilan yopishda ogohlantiradi.
+- Qabullar ro'yxatida har qatorda bitta asosiy tugma: "Tasdiqlash" → "Chaqirish" → "Qabulni boshlash" → "Tibbiy karta". "Kartasiz tugatish", "Bemor kelmadi" va boshqalar "Yana" ichida.
+
+## 15-bosqich: xizmat paketlari olib tashlandi
+
+- Registraturadagi "Paketlar" sahifasi, kassadagi "Paketdan yozish", bemor profilidagi "Mening paketlarim", ruxsatlardagi "Paket sotish" olib tashlandi.
+- Admin "Paket va promo-kodlar" endi faqat **"Promo-kodlar"**.
+- Rahbar hisobotida paket qatorlari yo'q.
+- Eski to'lovlarda "Paket" usuli va audit jurnalidagi eski paket yozuvlari ko'rinishda qoladi.
+- Backend kutilmoqda: **15.0 / schema 19**.
+
+## 15.0.1: xavfsizlik yangilanishi
+
+- `npm audit fix`: `cross-spawn` 7.1.2 ga yangilandi (critical; faqat ESLint ichida, brauzerga tushmaydi).
+- `react-router` 6.x dagi moderate zaiflik (teskari chiziq orqali boshqa saytga yo'naltirish) tuzatilgan versiyasi faqat React Router 7 da, u Node 20+ talab qiladi. Ilovada yo'naltirish manzili faqat ichki holatdan olinadi va `safeInternalPath` bilan tekshiriladi: endi istalgan joydagi teskari chiziq va boshqaruv belgilari rad etiladi, ro'yxatdan o'tish sahifasi ham shu tekshiruvdan o'tadi. React Router 7 ga o'tish Node 22 o'rnatilgandan keyin qilinadi.
+
+## 16-bosqich: baholash, mijozlar, laboratoriya, tizim, tarjima
+
+- **Bemor:** "Mening qabullarim"da har bir tugagan qabul uchun bitta kartochka: shifokorga yulduzcha baho (+ izoh). Klinikani tavsiya qilish savoli faqat bir marta, birinchi qabuldan keyin chiqadi. "Keyinroq" tugmasi kartochkani yashiradi.
+- **Registrator → Mijozlar:** 3 qadam (ro'yxat → bog'lanish → natija). Natija tugmalari: Gaplashildi / Javob bermadi / Qabulga yozildi / Rad etdi / Keyinroq bog'lanish. "Qabulga yozildi" shu yerning o'zida qabulga yozish oynasini ochadi va natijani o'zi saqlaydi. Natija yozilgan bemor ro'yxatdan chiqadi ("Bog'lanilganlarni ham ko'rsatish" belgisi bilan ko'rinadi).
+- **Laborant:** qatorda ikkita tugma — "Natija kiritish" va "Fayl biriktirish" (alohida "Boshlash" yo'q: ochilganda o'zi "jarayonda" bo'ladi). Qidiruv. "Bajarilganlar"da natijani ko'rish va 24 soat ichida tuzatish.
+- **Admin → Tizim:** "Hammasi joyida" yoki aniq muammo: oxirgi nusxa muvaffaqiyatsiz, 2 kundan eski yoki zaxira xizmati javob bermayapti — nima qilish kerakligi bilan.
+- **Til:** xizmat nomlari, shifokor haqida matn, ombor izohlari kabi ma'lumotlar lug'atda bo'lsa tarjima qilinadi (`td()`), yangi matnlarning hammasi rus va ingliz tilida.
+
+## 16.1: demo kirish va vaqtinchalik parol
+
+- Kirish sahifasida test parollari endi ko'rsatilmaydi. O'rniga "Demo sifatida kirish" tugmalari (Bemor, Shifokor, Registrator, Laborant) bor: ular server demo yoqilganini aytsa chiqadi.
+- Demo akkauntda tepada "Demo rejim" ogohlantirishi turadi. Profilda parol, 2FA, Telegram va ismni o'zgartirish yashirilgan.
+- Admin → Foydalanuvchilar → "Vaqtinchalik parol": yangi parol bir marta ko'rsatiladi (nusxalash tugmasi bilan). Shu parol bilan kirgan foydalanuvchi o'z parolini qo'ymaguncha boshqa sahifalarni ocha olmaydi.

@@ -7,11 +7,18 @@ import LabUploadForm from '../../components/LabUploadForm.jsx'
 import ValuesDialog from './ValuesDialog.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
+import Field from '../../components/Field.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
-import { ORDER_STATUS, formatDateTime } from '../../utils/format.js'
+import { ORDER_STATUS, formatDateTime, parseLocal } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
 
-/** Laborant: shifokorlar buyurgan tahlillar navbati. Natija faylini yuklaydi, bemorga xabar ketadi. */
+const FIX_HOURS = 24
+
+/**
+ * Laborant: shifokorlar buyurgan tahlillar navbati (eskisi tepada). Ish tartibi oddiy:
+ * "Natija kiritish" (qiymatlar jadvali) yoki "Fayl biriktirish" — saqlangach bemor va shifokorga xabar ketadi.
+ * Xato kiritilgan natijani 24 soat ichida "Bajarilganlar"dan tuzatish mumkin.
+ */
 export default function LabPage() {
   const [tab, setTab] = useState('queue')
   const [target, setTarget] = useState(null)
@@ -19,6 +26,7 @@ export default function LabPage() {
   const [finish, setFinish] = useState(true)
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
+  const [q, setQ] = useState('')
   const queue = useLoad(() => labApi.queue(), [], 'lab:queue')
   const done = useLoad(() => labApi.done(), [], 'lab:done')
   // Shifokor yangi tahlil buyursa, navbat o'zi yangilanadi
@@ -27,15 +35,16 @@ export default function LabPage() {
     done.reload()
   })
   const current = tab === 'queue' ? queue : done
+  const needle = q.trim().toLowerCase()
+  const list = (current.data ?? []).filter((o) => !needle
+    || [o.patientName, o.title, o.doctorName, `#${o.id}`].some((x) => x?.toLowerCase().includes(needle)))
+  const canFix = (o) => o.doneAt && parseLocal(o.doneAt).getTime() + FIX_HOURS * 3600000 > Date.now()
 
-  const start = async (order) => {
+  // Laborant ishni boshladi: buyurtma "jarayonda" bo'ladi (alohida tugma kerak emas)
+  const begin = (order, open) => {
     setActionError(null)
-    try {
-      await labApi.start(order.id)
-      queue.reload()
-    } catch (err) {
-      setActionError(err.message)
-    }
+    open(order)
+    if (order.status === 'ORDERED') labApi.start(order.id).then(() => queue.reload()).catch(() => {})
   }
 
   const close = () => {
@@ -60,17 +69,21 @@ export default function LabPage() {
       <Alert onClose={() => setActionError(null)}>{actionError}</Alert>
       <Alert>{current.error?.message}</Alert>
 
-      {current.loading && !current.data ? <Loading /> : current.data?.length === 0 ? (
-        <EmptyState title={tab === 'queue' ? t("Navbatda buyurtmalar yo'q") : t("Bajarilgan buyurtmalar yo'q")} />
+      {current.data?.length > 5 && (
+        <Field label={t("Qidirish (bemor, tahlil yoki raqam)")} name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+      )}
+
+      {current.loading && !current.data ? <Loading /> : list.length === 0 ? (
+        <EmptyState title={needle ? t("Hech narsa topilmadi") : tab === 'queue' ? t("Navbatda buyurtmalar yo'q") : t("Bajarilgan buyurtmalar yo'q")} />
       ) : (
         <ul className="appt-list">
-          {current.data?.map((o) => {
+          {list.map((o) => {
             const st = ORDER_STATUS[o.status]
             return (
               <li key={o.id} className="appt">
                 <div className="appt-time">
                   <span className="appt-hour">#{o.id}</span>
-                  <span className="appt-date">{formatDateTime(o.createdAt)}</span>
+                  <span className="appt-date">{formatDateTime(tab === 'done' && o.doneAt ? o.doneAt : o.createdAt)}</span>
                 </div>
                 <div className="appt-main">
                   <span className="appt-title">{o.patientName}</span>
@@ -79,13 +92,16 @@ export default function LabPage() {
                   <span className="muted small">{t("Shifokor: {0}", { 0: o.doctorName })}</span>
                 </div>
                 <span className="appt-badges"><span className={`badge badge-${st.tone}`}>{st.label}</span></span>
-                {tab === 'queue' && (
+                {tab === 'queue' ? (
                   <div className="appt-actions">
-                    {o.status === 'ORDERED' && (
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => start(o)}>{t("Boshlash")}</button>
-                    )}
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => setValuesFor(o)}>{t("Jadval kiritish")}</button>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTarget(o)}>{t("Fayl yuklash")}</button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => begin(o, setValuesFor)}>{t("Natija kiritish")}</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => begin(o, setTarget)}>{t("Fayl biriktirish")}</button>
+                  </div>
+                ) : (
+                  <div className="appt-actions">
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setValuesFor({ ...o, readOnly: !canFix(o) })}>
+                      {canFix(o) ? t("Ko'rish / tuzatish") : t("Ko'rish")}
+                    </button>
                   </div>
                 )}
               </li>
@@ -97,7 +113,9 @@ export default function LabPage() {
       {valuesFor && (
         <ValuesDialog order={valuesFor} onClose={() => setValuesFor(null)}
           onDone={(finished) => {
-            setNotice(finished ? t("{0}: natijalar saqlandi, bemorga xabar yuborildi", { 0: valuesFor.patientName }) : t("{0}: natijalar saqlandi, buyurtma ochiq", { 0: valuesFor.patientName }))
+            setNotice(valuesFor.status === 'DONE'
+              ? t("{0}: natija tuzatildi", { 0: valuesFor.patientName })
+              : finished ? t("{0}: natijalar saqlandi, bemorga xabar yuborildi", { 0: valuesFor.patientName }) : t("{0}: natijalar saqlandi, buyurtma ochiq", { 0: valuesFor.patientName }))
             setValuesFor(null)
             queue.reload()
             done.reload()
@@ -108,7 +126,7 @@ export default function LabPage() {
         <Modal title={t("Natija: {0}", { 0: target.patientName })} onClose={close}>
           <div className="stack">
             <p className="muted">
-              {t("{0}. Fayl bemorning tibbiy kartasiga qo'shiladi, shifokor ham ko'radi. Yuklangan faylni keyin ochib ko'rib bo'lmaydi.", { 0: target.title })}
+              {t("{0}. Fayl (PDF yoki rasm) bemorning tibbiy kartasiga qo'shiladi, shifokor ham ko'radi.", { 0: target.title })}
             </p>
             <label className="checkbox">
               <input type="checkbox" checked={finish} onChange={(e) => setFinish(e.target.checked)} />

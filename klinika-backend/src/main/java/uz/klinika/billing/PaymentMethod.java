@@ -4,5 +4,5 @@ public enum PaymentMethod {
     CASH,       // naqd
     CARD,       // terminal orqali karta
     TRANSFER,   // bank o'tkazmasi
-    PACKAGE     // xizmat paketidan hisobga olish (qo'lda tanlanmaydi, faqat paketni qo'llash orqali)
+    PACKAGE     // eski to'lovlar uchun: paketlar olib tashlangan, yangi to'lovda tanlab bo'lmaydi
 }

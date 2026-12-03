@@ -18,12 +18,12 @@ export default function TemplatesPage() {
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
 
-  const remove = async (t) => {
-    if (!window.confirm(t("\"{0}\" shablonini o'chirasizmi?", { 0: t.name }))) return
+  const remove = async (tpl) => {
+    if (!window.confirm(t("\"{0}\" shablonini o'chirasizmi?", { 0: tpl.name }))) return
     setActionError(null)
     try {
-      await doctorPanelApi.removeTemplate(t.id)
-      setNotice(t("\"{0}\" o'chirildi", { 0: t.name }))
+      await doctorPanelApi.removeTemplate(tpl.id)
+      setNotice(t("\"{0}\" o'chirildi", { 0: tpl.name }))
       reload()
     } catch (err) {
       setActionError(err.message)
@@ -46,18 +46,18 @@ export default function TemplatesPage() {
         <EmptyState title={t("Shablonlar yo'q")}>{t("Tibbiy kartani to'ldirib, \"Shablon sifatida saqlash\" tugmasini ham bosishingiz mumkin.")}</EmptyState>
       ) : data && (
         <ul className="template-list">
-          {data.map((t) => (
-            <li key={t.id} className="panel">
+          {data.map((tpl) => (
+            <li key={tpl.id} className="panel">
               <div className="template-head">
-                <h2 className="h4">{t.name}</h2>
+                <h2 className="h4">{tpl.name}</h2>
                 <div className="row-actions">
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(t)}>{t("Tahrirlash")}</button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(t)}>{t("O'chirish")}</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(tpl)}>{t("Tahrirlash")}</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(tpl)}>{t("O'chirish")}</button>
                 </div>
               </div>
-              {t.diagnosis && <p><strong>{t("Tashxis:")}</strong> {t.diagnosis}{t.icd10Code && ` (${t.icd10Code})`}</p>}
-              {t.items.length > 0 && (
-                <p className="muted small">{t("Retsept: {0}", { 0: t.items.map((i) => [i.drugName, i.dosage].filter(Boolean).join(' ')).join('; ') })}</p>
+              {tpl.diagnosis && <p><strong>{t("Tashxis:")}</strong> {tpl.diagnosis}{tpl.icd10Code && ` (${tpl.icd10Code})`}</p>}
+              {tpl.items.length > 0 && (
+                <p className="muted small">{t("Retsept: {0}", { 0: tpl.items.map((i) => [i.drugName, i.dosage].filter(Boolean).join(' ')).join('; ') })}</p>
               )}
             </li>
           ))}

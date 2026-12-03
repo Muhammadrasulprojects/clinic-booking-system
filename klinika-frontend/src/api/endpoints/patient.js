@@ -48,7 +48,6 @@ export const appointmentApi = {
   certificates: () => api('/api/appointments/certificates'),
   certificatePdf: (c) => downloadFile(`/api/appointments/certificates/${c.id}/pdf`, `malumotnoma-${c.number}.pdf`),
   referrals: () => api('/api/appointments/referrals'),
-  myPackages: () => api('/api/appointments/my-packages'),
   invite: () => api('/api/appointments/invite'),
   reschedule: (id, startAt) => api(`/api/appointments/${id}/reschedule`, { method: 'PATCH', body: { startAt } }),
 }

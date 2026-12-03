@@ -32,9 +32,9 @@ export default function MyMedicationsPage() {
   return (
     <div className="container page narrow">
       <RecordsTabs />
-      <div className="page-head"><h1>{t('Dori eslatmasi')}</h1></div>
+      <div className="page-head"><h1>{t('Dorilar')}</h1></div>
       <p className="muted measure">
-        {t("Shifokor retseptga dori ichish jadvalini kiritgan bo'lsa, ichish vaqtida Telegram'ga eslatma keladi. Xohlagan dori eslatmasini o'chirib qo'yishingiz mumkin.")}
+        {t("Shifokor yozgan dorilar va ichish vaqtlari. Vaqti kelganda Telegram'ga eslatma keladi, kerak bo'lmasa o'chirib qo'yishingiz mumkin.")}
       </p>
       {tg && tg.available && !tg.linked && (
         <Alert tone="info">

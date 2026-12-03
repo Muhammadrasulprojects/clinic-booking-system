@@ -11,6 +11,8 @@ import { RELATIONS, formatAge, relationLabel, toISODate } from '../utils/format.
 import { t } from '../i18n/index.js'
 import SecuritySection from './profile/SecuritySection.jsx'
 import CalendarSection from './profile/CalendarSection.jsx'
+import InviteSection from './profile/InviteSection.jsx'
+import PaymentsSection from './profile/PaymentsSection.jsx'
 
 export default function ProfilePage() {
   const { user, setUser } = useAuth()
@@ -53,20 +55,28 @@ export default function ProfilePage() {
           <span className="field-label">{t("Email")}</span>
           <p className="static-value">{user.email}</p>
         </div>
-        <Field label={t('Ism va familiya')} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
-        <Field label={t('Telefon')} name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />
+        <Field label={t('Ism va familiya')} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName}
+          disabled={user.demo} />
+        <Field label={t('Telefon')} name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone}
+          disabled={user.demo} />
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
-        <div>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? t('Saqlanmoqda') : t('Saqlash')}
-          </button>
-        </div>
+        {user.demo ? (
+          <p className="muted small">{t("Demo akkauntda ism, parol, ikki bosqichli kirish va Telegram o'zgartirilmaydi: unga boshqa mehmonlar ham kiradi.")}</p>
+        ) : (
+          <div>
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy ? t('Saqlanmoqda') : t('Saqlash')}
+            </button>
+          </div>
+        )}
       </form>
 
       {user.role === 'PATIENT' && <FamilySection />}
-      <SecuritySection />
+      {user.role === 'PATIENT' && <PaymentsSection />}
+      {user.role === 'PATIENT' && <InviteSection />}
+      {!user.demo && <SecuritySection />}
       {(user.role === 'PATIENT' || user.role === 'DOCTOR') && <CalendarSection />}
-      <TelegramSection />
+      {!user.demo && <TelegramSection />}
     </div>
   )
 }

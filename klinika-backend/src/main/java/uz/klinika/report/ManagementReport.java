@@ -40,14 +40,12 @@ public record ManagementReport(
                             Double rating, long reviews, double returningPercent) {
     }
 
-    /** byMethod: kassaga tushgan pul (qaytarishlar ayrilgan); PACKAGE alohida, chunki u oldindan to'langan. */
-    public record Money(BigDecimal cashIn, Map<String, BigDecimal> byMethod, BigDecimal packageSales,
-                        BigDecimal paidFromPackages, BigDecimal refunds, BigDecimal billed, BigDecimal discounts,
+    /** byMethod: kassaga tushgan pul, qaytarishlar ayrilgan. */
+    public record Money(BigDecimal cashIn, Map<String, BigDecimal> byMethod, BigDecimal refunds, BigDecimal billed, BigDecimal discounts,
                         BigDecimal promoDiscounts, BigDecimal outstandingDebt) {
     }
 
-    public record Marketing(long packagesSold, BigDecimal packagesAmount, long packageServicesUsed,
-                            long promoUses, BigDecimal promoDiscount, List<PromoRow> topPromos,
+    public record Marketing(long promoUses, BigDecimal promoDiscount, List<PromoRow> topPromos,
                             long invitedRegistered, long invitedPaid) {
     }
 

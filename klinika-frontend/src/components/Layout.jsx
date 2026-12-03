@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { requestApi } from '../api/endpoints.js'
 import BackendStatus from './BackendStatus.jsx'
+import ForcePasswordChange from './ForcePasswordChange.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { useLive } from '../hooks/useLive.js'
 import Loading from './Loading.jsx'
@@ -35,7 +36,7 @@ const NAV = {
     { to: '/admin/services', label: t("Xizmatlar"), more: true },
     { to: '/admin/stats', label: t("Statistika"), more: true },
     { to: '/admin/stock', label: t("Ombor"), more: true },
-    { to: '/admin/marketing', label: t("Paket va promo-kodlar"), more: true },
+    { to: '/admin/marketing', label: t("Promo-kodlar"), more: true },
     { to: '/admin/specialties', label: t("Sozlamalar"), more: true },
     { to: '/admin/users', label: t("Akkauntlar"), more: true },
     { to: '/admin/audit', label: t("Jurnal"), more: true },
@@ -45,7 +46,6 @@ const NAV = {
     { to: '/reception', label: t("Registratura"), end: true },
     { to: '/reception/cash', label: t("Kassa"), perm: 'CASH' },
     { to: '/reception/crm', label: t("Mijozlar"), perm: 'CRM' },
-    { to: '/reception/packages', label: t("Paketlar"), perm: 'PACKAGES' },
     { to: '/reception/stock', label: t("Ombor"), perm: 'STOCK' },
     { to: '/admin/management', label: t("Hisobot"), perm: 'REPORTS', more: true },
     { to: '/doctors', label: t("Shifokorlar"), more: true },
@@ -96,6 +96,14 @@ export default function Layout() {
         {t("Asosiy qismga o'tish")}
       </a>
       <BackendStatus />
+      {user?.demo && (
+        <div className="top-banner top-banner-demo" role="status">
+          <div className="container">
+            <strong>{t("Demo rejim.")}</strong>{' '}
+            {t("Bu namunaviy akkaunt: unga hamma kira oladi va kiritilgan ma'lumotlarni boshqa mehmonlar ham ko'radi. Haqiqiy shaxsiy ma'lumot yozmang.")}
+          </div>
+        </div>
+      )}
       {user?.role === 'ADMIN' && !user.twoFactorEnabled && location.pathname !== '/profile' && (
         <div className="top-banner" role="status">
           <div className="container">
@@ -183,7 +191,7 @@ export default function Layout() {
         {/* Sahifa yuklanayotganda menyu joyida qoladi, faqat kontent qismida kutish belgisi chiqadi */}
         <ErrorBoundary resetKey={location.pathname}>
         <Suspense fallback={<Loading />}>
-          <Outlet />
+          {user?.mustChangePassword ? <ForcePasswordChange /> : <Outlet />}
         </Suspense>
         </ErrorBoundary>
       </main>

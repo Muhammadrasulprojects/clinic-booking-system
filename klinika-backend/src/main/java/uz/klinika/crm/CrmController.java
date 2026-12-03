@@ -30,8 +30,9 @@ public class CrmController {
     }
 
     @GetMapping("/segments/{key}")
-    public List<CrmDtos.Row> segment(@PathVariable String key, @RequestParam(defaultValue = "180") int lapsedDays) {
-        return service.segment(key.toUpperCase(), clamp(lapsedDays));
+    public List<CrmDtos.Row> segment(@PathVariable String key, @RequestParam(defaultValue = "180") int lapsedDays,
+                                     @RequestParam(defaultValue = "false") boolean withDone) {
+        return service.segment(key.toUpperCase(), clamp(lapsedDays), withDone);
     }
 
     @GetMapping("/patients/{patientId}/contacts")

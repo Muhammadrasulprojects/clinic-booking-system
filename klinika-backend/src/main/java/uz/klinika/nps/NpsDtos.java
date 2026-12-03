@@ -21,8 +21,12 @@ public final class NpsDtos {
     }
 
     /** Baholanmagan, yaqinda tugagan qabul. */
+    /**
+     * Shifokorga hali baho qo'yilmagan tugagan qabul. askClinic: shu kartochkada "klinikani tavsiya qilasizmi"
+     * savoli ham bo'lsin (bemor hali hech qachon javob bermagan bo'lsa, faqat birinchi kartochkada).
+     */
     public record Pending(Long appointmentId, String doctorName, String specialtyName, String serviceName,
-                          String personName, LocalDateTime startAt) {
+                          String personName, LocalDateTime startAt, boolean askClinic) {
     }
 
     public record DoctorNps(Long doctorId, String doctorName, String specialty, long count, double average,

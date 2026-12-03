@@ -7,12 +7,13 @@ import java.util.List;
  * asl tekshiruv baribir backendda (SecurityConfig).
  */
 public record UserResponse(Long id, String email, String fullName, String phone, Role role, String lang,
-                           boolean telegramLinked, List<Permission> permissions, boolean twoFactorEnabled) {
+                           boolean telegramLinked, List<Permission> permissions, boolean twoFactorEnabled,
+                           boolean demo, boolean mustChangePassword) {
 
     public static UserResponse from(User u) {
         return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getLang(),
                 u.getTelegramChatId() != null,
                 Permission.effective(u.getRole(), u.getPermissions()).stream().sorted().toList(),
-                u.isTotpEnabled());
+                u.isTotpEnabled(), u.isDemo(), u.isMustChangePassword());
     }
 }

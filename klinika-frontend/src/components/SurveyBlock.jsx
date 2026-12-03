@@ -2,26 +2,52 @@ import { useState } from 'react'
 import { appointmentApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
 import Alert from './Alert.jsx'
+import StarPicker from './StarPicker.jsx'
 import { formatDateTime } from '../utils/format.js'
-import { t } from '../i18n/index.js'
+import { t, td } from '../i18n/index.js'
 
-/** Qabuldan keyin: "Klinikamizni tavsiya qilarmidingiz?" 0–10 baho. Eng ko'pi bilan 3 ta baholanmagan qabul ko'rsatiladi. */
-export default function SurveyBlock() {
-  const { data, reload } = useLoad(() => appointmentApi.surveys(), [])
+const HIDE_KEY = 'klinika.survey.later'
+
+function hiddenIds() {
+  try {
+    return JSON.parse(localStorage.getItem(HIDE_KEY) || '[]')
+  } catch {
+    return []
+  }
+}
+
+function hide(id) {
+  try {
+    localStorage.setItem(HIDE_KEY, JSON.stringify([...hiddenIds(), id].slice(-50)))
+  } catch { /* xususiy rejim: shu sahifa ochiq turguncha yashirinadi */ }
+}
+
+/**
+ * Qabuldan keyingi so'rov. Har bir tugagan qabul uchun: "Qabul qanday o'tdi?" (shifokorga 1–5 yulduz).
+ * "Klinikamizni do'stlaringizga tavsiya qilarmidingiz?" savoli esa bemorga faqat bir marta, birinchi
+ * qabulidan keyin beriladi (server askClinic bilan belgilaydi). Bir vaqtda eng ko'pi bilan 2 ta kartochka.
+ */
+export default function SurveyBlock({ refreshKey, onReviewed }) {
+  const { data, reload } = useLoad(() => appointmentApi.surveys(), [refreshKey])
   const [thanks, setThanks] = useState(false)
-  if (!data?.length && !thanks) return null
+  const [later, setLater] = useState(hiddenIds)
+  const items = (data ?? []).filter((s) => !later.includes(s.appointmentId)).slice(0, 2)
+  if (!items.length && !thanks) return null
 
   return (
-    <section className="waitlist survey" aria-labelledby="survey-title">
+    <section className="waitlist survey" aria-label={t("Qabulni baholash")}>
       {thanks && <Alert tone="success" onClose={() => setThanks(false)}>{t('Rahmat! Fikringiz bizga yordam beradi.')}</Alert>}
-      {data?.slice(0, 3).map((s) => (
-        <SurveyItem key={s.appointmentId} item={s} onDone={() => { setThanks(true); reload() }} />
+      {items.map((s) => (
+        <SurveyItem key={s.appointmentId} item={s}
+          onLater={() => { hide(s.appointmentId); setLater((ids) => [...ids, s.appointmentId]) }}
+          onDone={() => { setThanks(true); reload(); onReviewed?.() }} />
       ))}
     </section>
   )
 }
 
-function SurveyItem({ item, onDone }) {
+function SurveyItem({ item, onDone, onLater }) {
+  const [rating, setRating] = useState(0)
   const [score, setScore] = useState(null)
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,7 +57,11 @@ function SurveyItem({ item, onDone }) {
     setBusy(true)
     setError(null)
     try {
-      await appointmentApi.submitSurvey(item.appointmentId, score, comment.trim() || null)
+      await appointmentApi.review(item.appointmentId, rating, comment.trim() || null)
+      // Klinika haqidagi savol ixtiyoriy: javob berilmasa ham shifokorga baho saqlanadi
+      if (item.askClinic && score !== null) {
+        await appointmentApi.submitSurvey(item.appointmentId, score, null).catch(() => {})
+      }
       onDone()
     } catch (err) {
       setError(err.message)
@@ -41,25 +71,41 @@ function SurveyItem({ item, onDone }) {
 
   return (
     <div className="survey-item">
-      <h2 id="survey-title" className="h3">{t('Qabul qanday o\'tdi?')}</h2>
-      <p className="muted small">
-        {item.doctorName}, {formatDateTime(item.startAt)}. {t("Klinikamizni do'stlaringizga tavsiya qilarmidingiz? (0 — aslo, 10 — albatta)")}
-      </p>
-      <div className="score-row" role="radiogroup" aria-label={t('Baho')}>
-        {Array.from({ length: 11 }, (_, n) => (
-          <button key={n} type="button" role="radio" aria-checked={score === n}
-            className={`score-btn${score === n ? ' is-active' : ''}`} onClick={() => setScore(n)}>{n}</button>
-        ))}
+      <div>
+        <h2 className="h3">{t("{0} qabuli qanday o'tdi?", { 0: item.doctorName })}</h2>
+        <p className="muted small">
+          {[t(item.specialtyName), td(item.serviceName), formatDateTime(item.startAt), item.personName].filter(Boolean).join(' · ')}
+        </p>
       </div>
-      {score !== null && (
-        <>
-          <textarea rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)}
-            placeholder={score <= 6 ? t('Nima yoqmadi? Nimani yaxshilashimiz mumkin?') : t('Izoh (ixtiyoriy)')}
-            aria-label={t('Izoh')} />
-          <Alert>{error}</Alert>
-          <div><button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={submit}>{t('Yuborish')}</button></div>
-        </>
+
+      <StarPicker value={rating} onChange={setRating} legend={t('Shifokorga baho')} />
+
+      {rating > 0 && (
+        <textarea rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)}
+          placeholder={rating <= 3 ? t('Nima yoqmadi? Nimani yaxshilashimiz mumkin?') : t('Izoh (ixtiyoriy)')}
+          aria-label={t('Izoh')} />
       )}
+
+      {item.askClinic && (
+        <div className="survey-clinic">
+          <p className="field-label">{t("Klinikamizni do'stlaringizga tavsiya qilarmidingiz?")}</p>
+          <p className="muted small">{t("0 — aslo, 10 — albatta. Bu savol faqat bir marta beriladi.")}</p>
+          <div className="score-row" role="radiogroup" aria-label={t("Klinikani tavsiya qilish")}>
+            {Array.from({ length: 11 }, (_, n) => (
+              <button key={n} type="button" role="radio" aria-checked={score === n}
+                className={`score-btn${score === n ? ' is-active' : ''}`} onClick={() => setScore(score === n ? null : n)}>{n}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Alert>{error}</Alert>
+      <div className="row-actions">
+        <button type="button" className="btn btn-primary btn-sm" disabled={!rating || busy} onClick={submit}>
+          {busy ? t('Yuborilmoqda') : t('Yuborish')}
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={onLater}>{t('Keyinroq')}</button>
+      </div>
     </div>
   )
 }

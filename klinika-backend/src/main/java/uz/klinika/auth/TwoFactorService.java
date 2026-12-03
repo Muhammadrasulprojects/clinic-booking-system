@@ -1,5 +1,6 @@
 package uz.klinika.auth;
 
+import uz.klinika.common.DemoGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -59,6 +60,7 @@ public class TwoFactorService {
     @Transactional
     public Setup setup(Long userId) {
         User user = load(userId);
+        DemoGuard.deny(user);
         if (user.isTotpEnabled()) {
             throw new ConflictException("Ikki bosqichli kirish allaqachon yoqilgan");
         }

@@ -1,13 +1,16 @@
 import { formatDateTime, formatLongDate, formatTime } from '../utils/format.js'
-import { t } from '../i18n/index.js'
+import { t, td } from '../i18n/index.js'
+import { drugDetails } from '../utils/rx.js'
 
 /**
  * Bitta tibbiy yozuvni o'qish uchun ko'rsatadi: bemor kabinetida va shifokor ko'radigan tarixda.
  * showPerson: yozuv kimga tegishli ekanini ko'rsatish (bemor kabinetida oila a'zolari aralash bo'lganda).
+ * bare: sana va shifokor yuqorida allaqachon ko'rsatilgan bo'lsa (yig'iladigan ro'yxatda), takrorlanmaydi.
  */
-export default function RecordView({ record, actions, showPerson = false }) {
+export default function RecordView({ record, actions, showPerson = false, bare = false }) {
   return (
     <article className="record" id={`visit-${record.appointmentId}`}>
+      {bare ? (actions && <header className="record-head is-bare">{actions}</header>) : (
       <header className="record-head">
         <div>
           <h2 className="record-date">
@@ -16,11 +19,12 @@ export default function RecordView({ record, actions, showPerson = false }) {
           <p className="muted">
             {showPerson && <strong className="record-person">{record.patientName}. </strong>}
             {record.doctorName}, {t(record.specialtyName)}
-            {record.serviceName && `, ${record.serviceName}`}
+            {record.serviceName && `, ${td(record.serviceName)}`}
           </p>
         </div>
         {actions}
       </header>
+      )}
 
       <dl className="record-body">
         {record.complaints && (
@@ -47,30 +51,16 @@ export default function RecordView({ record, actions, showPerson = false }) {
       </dl>
 
       {record.items.length > 0 && (
-        <div className="table-wrap rx-table">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{t('Dori')}</th>
-                <th>{t('Doza')}</th>
-                <th>{t('Qabul qilish tartibi')}</th>
-                <th>{t('Muddat')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {record.items.map((item, i) => (
-                <tr key={i}>
-                  <td>
-                    <strong>{item.drugName}</strong>
-                    {item.note && <div className="muted small">{item.note}</div>}
-                  </td>
-                  <td>{item.dosage ?? '—'}</td>
-                  <td>{item.frequency ?? '—'}</td>
-                  <td>{item.duration ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rx-list">
+          <p className="rx-list-title">{t('Dorilar')}</p>
+          <ul>
+            {record.items.map((item, i) => (
+              <li key={i}>
+                <strong>{item.drugName}</strong>
+                {drugDetails(item) && <span className="muted">{drugDetails(item)}</span>}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

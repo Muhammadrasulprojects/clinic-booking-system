@@ -10,8 +10,7 @@ import { t } from '../../i18n/index.js'
 const PERMISSIONS = {
   APPOINTMENTS: { label: t("Qabullar"), hint: t("Qabulga yozish, bekor qilish, \"Keldi\" belgilash, yangi bemor qo'shish, tahlil faylini yuklash") },
   CASH: { label: t("Kassa"), hint: t("Hisob ochish, to'lov qabul qilish, smena va kunlik kassa hisoboti") },
-  REFUNDS: { label: t("Pulni qaytarish"), hint: t("To'lovni va sotilgan paketni qaytarish") },
-  PACKAGES: { label: t("Paket sotish"), hint: t("Davolash paketlarini sotish") },
+  REFUNDS: { label: t("Pulni qaytarish"), hint: t("Bemorga to'lovni qaytarish") },
   CRM: { label: t("Mijozlar (CRM)"), hint: t("Bemorlarga qo'ng'iroq va xabarlar") },
   STOCK: { label: t("Ombor"), hint: t("Registrator: to'liq boshqaruv. Shifokor: bemorga dori berish") },
   REPORTS: { label: t("Hisobotlar"), hint: t("Rahbar hisoboti, statistika va moliyaviy hisobotlar (ish haqisiz)") },

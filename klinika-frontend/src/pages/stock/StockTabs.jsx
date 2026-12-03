@@ -5,7 +5,7 @@ import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import { formatDateTime, formatMoney } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 import { MOVEMENT, qty } from './stockLabels.js'
 
 /** Ombor sahifasidagi yorliqlar: harakatlar tarixi, berish navbati, buyurtma tavsiyasi, ombor qiymati. */
@@ -23,7 +23,7 @@ export function History() {
               {data.map((m) => (
                 <tr key={m.id}>
                   <td>{formatDateTime(m.createdAt)}</td>
-                  <td>{m.itemName}{m.reason && <div className="muted small">{m.reason}</div>}</td>
+                  <td>{m.itemName}{m.reason && <div className="muted small">{td(m.reason)}</div>}</td>
                   <td>{MOVEMENT[m.type]}</td>
                   <td className="num"><strong className={Number(m.quantity) < 0 ? 'amount-neg' : ''}>{Number(m.quantity) > 0 ? '+' : ''}{qty(m.quantity)}</strong> {m.unit}</td>
                   <td className="muted">{m.createdByName}</td>

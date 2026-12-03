@@ -95,7 +95,7 @@ public class BillingService {
             throw new BadRequestException("Bekor qilingan hisobga to'lov qabul qilib bo'lmaydi");
         }
         if (req.method() == PaymentMethod.PACKAGE) {
-            throw new BadRequestException("Paketdan hisobga olish uchun \"Paketdan qo'llash\" tugmasidan foydalaning");
+            throw new BadRequestException("Bu to'lov usuli endi ishlatilmaydi");
         }
         BigDecimal amount = req.amount().setScale(2, RoundingMode.HALF_UP);
         if (amount.signum() <= 0) {
@@ -138,7 +138,7 @@ public class BillingService {
         Invoice invoice = invoiceRepository.lockById(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
         if (req.method() == PaymentMethod.PACKAGE) {
-            throw new BadRequestException("Paket orqali to'langanni qaytarish: \"Paketni bekor qilish\" tugmasi");
+            throw new BadRequestException("Bu to'lov usuli endi ishlatilmaydi");
         }
         BigDecimal amount = req.amount().setScale(2, RoundingMode.HALF_UP);
         if (amount.compareTo(invoice.getPaid()) > 0) {

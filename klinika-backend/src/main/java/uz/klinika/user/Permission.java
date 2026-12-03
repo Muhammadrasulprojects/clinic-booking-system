@@ -23,8 +23,6 @@ public enum Permission {
     CASH(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
     /** To'lovni va paketni qaytarish (pul qaytadi, shuning uchun alohida). */
     REFUNDS(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
-    /** Davolash paketlarini sotish. */
-    PACKAGES(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
     /** Mijozlar bilan ishlash (CRM): qo'ng'iroqlar, xabarlar. */
     CRM(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
     /** Ombor: registrator uchun to'liq boshqaruv, shifokor uchun dori berish. */

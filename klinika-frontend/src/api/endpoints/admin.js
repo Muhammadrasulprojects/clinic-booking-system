@@ -25,6 +25,7 @@ export const adminApi = {
   setPermissions: (userId, permissions) =>
     api(`/api/admin/users/${userId}/permissions`, { method: 'PUT', body: { permissions } }),
   resetTwoFactor: (userId) => api(`/api/admin/users/${userId}/2fa/reset`, { method: 'POST' }),
+  tempPassword: (userId) => api(`/api/admin/users/${userId}/temp-password`, { method: 'POST' }),
   logoutUserEverywhere: (userId) => api(`/api/admin/users/${userId}/logout-all`, { method: 'POST' }),
   rooms: () => api('/api/admin/rooms'),
   createRoom: (data) => api('/api/admin/rooms', { method: 'POST', body: data }),

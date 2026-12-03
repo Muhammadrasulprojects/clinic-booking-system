@@ -14,7 +14,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import NewAppointmentDialog from './NewAppointmentDialog.jsx'
 import InvoiceDialog from './InvoiceDialog.jsx'
 import { INVOICE_STATUS, formatDateTime, formatLongDate, formatMoney, formatTime, isActiveStatus, toISODate } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 export default function ReceptionPage() {
   const { user } = useAuth()
@@ -108,7 +108,7 @@ export default function ReceptionPage() {
           {waits.map((w) => (
             <li key={w.doctorId}>
               <strong>{w.doctorName}</strong>
-              <span>{t("{0} kishi kutmoqda{1}", { 0: w.waiting, 1: w.inService && ", qabulda" })}</span>
+              <span>{w.inService ? t("{0} kishi kutmoqda, bittasi qabulda", { 0: w.waiting }) : t("{0} kishi kutmoqda", { 0: w.waiting })}</span>
               <span className="muted small">{t("yangi kelgan ≈ {0} daqiqa", { 0: w.estimatedMinutes })}</span>
             </li>
           ))}
@@ -141,7 +141,7 @@ export default function ReceptionPage() {
                   </span>
                   <span className="muted small">
                     {a.doctorName}
-                    {a.serviceName && `, ${a.serviceName}`}
+                    {a.serviceName && `, ${td(a.serviceName)}`}
                     {a.price != null && `, ${formatMoney(a.price)}`}
                   </span>
                 </div>

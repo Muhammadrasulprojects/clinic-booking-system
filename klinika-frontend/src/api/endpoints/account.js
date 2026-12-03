@@ -5,6 +5,8 @@ export const authApi = {
   login: (email, password, remember = true) =>
     api('/api/auth/login', { method: 'POST', body: { email, password, remember } }),
   twoFactor: (challenge, code) => api('/api/auth/2fa', { method: 'POST', body: { challenge, code } }),
+  demoInfo: () => api('/api/auth/demo'),
+  demoLogin: (role) => api('/api/auth/demo', { method: 'POST', body: { role } }),
   register: (data) => api('/api/auth/register', { method: 'POST', body: data }),
   logout: () => api('/api/auth/logout', { method: 'POST' }),
   forgotPassword: (email) => api('/api/auth/forgot-password', { method: 'POST', body: { email } }),

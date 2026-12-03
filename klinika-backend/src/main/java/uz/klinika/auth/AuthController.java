@@ -7,7 +7,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import uz.klinika.user.Role;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -34,6 +36,24 @@ public class AuthController {
     public AuthResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest http,
                               HttpServletResponse response) {
         return cookies.apply(authService.login(req, ClientInfo.of(http)), response);
+    }
+
+    /** Kirish sahifasidagi "Demo sifatida kirish" tugmalari: qaysi rollar bor. */
+    @GetMapping("/demo")
+    public DemoInfo demo() {
+        var roles = authService.demoRoles();
+        return new DemoInfo(!roles.isEmpty(), roles);
+    }
+
+    public record DemoInfo(boolean enabled, java.util.List<Role> roles) {
+    }
+
+    @PostMapping("/demo")
+    public AuthResponse demoLogin(@RequestBody DemoRequest req, HttpServletRequest http, HttpServletResponse response) {
+        return cookies.apply(authService.demoLogin(req.role(), ClientInfo.of(http)), response);
+    }
+
+    public record DemoRequest(Role role) {
     }
 
     @PostMapping("/2fa")

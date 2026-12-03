@@ -15,6 +15,8 @@ import uz.klinika.user.Role;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -39,6 +41,13 @@ public class CrmService {
     public static final List<String> SEGMENTS = List.of("LAPSED", "FOLLOWUP", "NOSHOW", "DEBT", "BIRTHDAY", "NEW");
     private static final int LIMIT = 300;
     private static final DateTimeFormatter MD = DateTimeFormatter.ofPattern("MM-dd");
+    private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter DM = DateTimeFormatter.ofPattern("dd.MM");
+    /** "Yangi bemorlar": birinchi qabuli shu kunlar ichida bo'lganlar. */
+    static final int NEW_DAYS = 30;
+    /** Kelmay qolganlar va qayta qabul muddati o'tganlar shu kunlar ichida qidiriladi (eski yozuvlar ro'yxatni to'ldirmaydi). */
+    static final int NOSHOW_DAYS = 30;
+    static final int FOLLOWUP_DAYS = 90;
 
     private final JdbcTemplate jdbc;
     private final UserRepository userRepository;
@@ -50,112 +59,205 @@ public class CrmService {
     public CrmDtos.Summary summary(int lapsedDays) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (String s : SEGMENTS) {
-            counts.put(s, segment(s, lapsedDays).size());
+            counts.put(s, segment(s, lapsedDays, false).size());
         }
         return new CrmDtos.Summary(counts);
     }
 
+    /** Faqat hali ishlanmagan bemorlar. */
     @Transactional(readOnly = true)
     public List<CrmDtos.Row> segment(String key, int lapsedDays) {
+        return segment(key, lapsedDays, false);
+    }
+
+    /**
+     * Ro'yxat qoidasi (oddiy): bemor ro'yxatga sabab paydo bo'lganda tushadi va shu sabab bo'yicha natija
+     * yozilgach yo'qoladi. "Javob bermadi" bo'lsa ro'yxatda qoladi. "Qachon qayta bog'lanish" sanasi
+     * berilgan bo'lsa, o'sha kuni yana chiqadi. Yangi sabab (yangi qarz, yangi kelmay qolish) — yana ro'yxatda.
+     * withDone=true: ishlanganlar ham (done=true belgisi bilan) qaytadi.
+     */
+    @Transactional(readOnly = true)
+    public List<CrmDtos.Row> segment(String key, int lapsedDays, boolean withDone) {
         LocalDate today = LocalDate.now(clock);
-        return switch (key) {
-            case "LAPSED" -> rows("""
+        // Har bir ichki so'rov ustunlari: id, full_name, phone, tg, last_visit, visits,
+        // ev_date (sabab sanasi), ev_num (son: qarz), ev_who (shifokor yoki oila a'zosi), trigger_at, sort_key
+        String inner;
+        Object[] args;
+        switch (key) {
+            case "LAPSED" -> {
+                inner = """
                     SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit, v.visits,
-                           'Oxirgi qabul ' || (CAST(? AS date) - CAST(v.last_visit AS date)) || ' kun oldin' AS detail
+                           CAST(v.last_visit AS date) AS ev_date, NULL::numeric AS ev_num, NULL AS ev_who,
+                           v.last_visit AS trigger_at, -extract(epoch FROM v.last_visit) AS sort_key
                       FROM users u
-                      JOIN (SELECT patient_id, max(start_at) AS last_visit, count(*) AS visits FROM appointments
-                             WHERE status = 'COMPLETED' GROUP BY patient_id) v ON v.patient_id = u.id
+                      JOIN (%s) v ON v.patient_id = u.id
                      WHERE u.role = 'PATIENT' AND u.enabled AND v.last_visit < ?
                        AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = u.id
                                           AND a.status IN ('PENDING', 'CONFIRMED') AND a.start_at >= ?)
-                     ORDER BY v.last_visit DESC
-                    """, Date.valueOf(today), Timestamp.valueOf(today.minusDays(lapsedDays).atStartOfDay()),
-                    Timestamp.valueOf(LocalDateTime.now(clock)));
-            case "NEW" -> rows("""
+                    """.formatted(VISITS);
+                args = new Object[]{Timestamp.valueOf(today.minusDays(lapsedDays).atStartOfDay()), Timestamp.valueOf(LocalDateTime.now(clock))};
+            }
+            case "NEW" -> {
+                inner = """
                     SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit, v.visits,
-                           'Birinchi qabul: ' || to_char(v.last_visit, 'DD.MM.YYYY') AS detail
+                           CAST(v.last_visit AS date) AS ev_date, NULL::numeric AS ev_num, NULL AS ev_who,
+                           v.last_visit AS trigger_at, -extract(epoch FROM v.last_visit) AS sort_key
                       FROM users u
-                      JOIN (SELECT patient_id, max(start_at) AS last_visit, count(*) AS visits FROM appointments
-                             WHERE status = 'COMPLETED' GROUP BY patient_id) v ON v.patient_id = u.id
+                      JOIN (%s) v ON v.patient_id = u.id
                      WHERE u.role = 'PATIENT' AND u.enabled AND v.visits = 1 AND v.last_visit >= ?
-                     ORDER BY v.last_visit DESC
-                    """, Timestamp.valueOf(today.minusDays(30).atStartOfDay()));
-            case "FOLLOWUP" -> rows("""
-                    SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit, v.visits,
-                           'Qayta qabul muddati: ' || to_char(f.due_date, 'DD.MM.YYYY') || ' (' || du.full_name || ')' AS detail
+                    """.formatted(VISITS);
+                args = new Object[]{Timestamp.valueOf(today.minusDays(NEW_DAYS).atStartOfDay())};
+            }
+            case "FOLLOWUP" -> {
+                // Bir bemorda bir nechta tavsiya bo'lsa — eng so'nggisi (ro'yxatda bemor bir marta chiqadi)
+                inner = """
+                    SELECT DISTINCT ON (u.id) u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit,
+                           COALESCE(v.visits, 0) AS visits, f.due_date AS ev_date, NULL::numeric AS ev_num,
+                           du.full_name || COALESCE(' · ' || fm.full_name, '') AS ev_who,
+                           f.created_at AS trigger_at, -extract(epoch FROM f.due_date) AS sort_key
                       FROM follow_ups f
                       JOIN users u ON u.id = f.patient_id
                       JOIN doctors d ON d.id = f.doctor_id JOIN users du ON du.id = d.user_id
-                      LEFT JOIN (SELECT patient_id, max(start_at) AS last_visit, count(*) AS visits FROM appointments
-                                  WHERE status = 'COMPLETED' GROUP BY patient_id) v ON v.patient_id = u.id
-                     WHERE f.due_date < ? AND u.enabled
+                      LEFT JOIN family_members fm ON fm.id = f.family_member_id
+                      LEFT JOIN (%s) v ON v.patient_id = u.id
+                     WHERE f.due_date < ? AND f.due_date >= ? AND u.enabled
                        AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = f.patient_id
                                           AND a.family_member_id IS NOT DISTINCT FROM f.family_member_id
                                           AND a.created_at > f.created_at AND a.status NOT IN ('CANCELLED', 'NO_SHOW'))
-                     ORDER BY f.due_date DESC
-                    """, Date.valueOf(today));
-            case "NOSHOW" -> rows("""
+                     ORDER BY u.id, f.due_date DESC
+                    """.formatted(VISITS);
+                args = new Object[]{Date.valueOf(today), Date.valueOf(today.minusDays(FOLLOWUP_DAYS))};
+            }
+            case "NOSHOW" -> {
+                inner = """
                     SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit, COALESCE(v.visits, 0) AS visits,
-                           'Kelmagan: ' || to_char(m.missed_at, 'DD.MM.YYYY') AS detail
+                           CAST(m.missed_at AS date) AS ev_date, NULL::numeric AS ev_num, NULL AS ev_who,
+                           m.missed_at AS trigger_at, -extract(epoch FROM m.missed_at) AS sort_key
                       FROM (SELECT patient_id, max(start_at) AS missed_at FROM appointments
                              WHERE status = 'NO_SHOW' AND start_at >= ? GROUP BY patient_id) m
                       JOIN users u ON u.id = m.patient_id
-                      LEFT JOIN (SELECT patient_id, max(start_at) AS last_visit, count(*) AS visits FROM appointments
-                                  WHERE status = 'COMPLETED' GROUP BY patient_id) v ON v.patient_id = u.id
+                      LEFT JOIN (%s) v ON v.patient_id = u.id
                      WHERE u.enabled AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = m.patient_id
                                                        AND a.start_at > m.missed_at AND a.status NOT IN ('CANCELLED', 'NO_SHOW'))
-                     ORDER BY m.missed_at DESC
-                    """, Timestamp.valueOf(today.minusDays(30).atStartOfDay()));
-            case "DEBT" -> rows("""
+                    """.formatted(VISITS);
+                args = new Object[]{Timestamp.valueOf(today.minusDays(NOSHOW_DAYS).atStartOfDay())};
+            }
+            case "DEBT" -> {
+                inner = """
                     SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit, COALESCE(v.visits, 0) AS visits,
-                           'Qarz: ' || replace(to_char(d.debt, 'FM999G999G999G999'), ',', ' ') || ' so''m' AS detail
-                      FROM (SELECT patient_id, sum(amount - discount - paid) AS debt FROM invoices
+                           CAST(d.since AS date) AS ev_date, d.debt AS ev_num, NULL AS ev_who,
+                           d.latest AS trigger_at, -d.debt AS sort_key
+                      FROM (SELECT patient_id, sum(amount - discount - paid) AS debt, min(created_at) AS since,
+                                   max(created_at) AS latest FROM invoices
                              WHERE status IN ('UNPAID', 'PARTIAL') AND created_at < ? GROUP BY patient_id
                             HAVING sum(amount - discount - paid) > 0) d
                       JOIN users u ON u.id = d.patient_id
-                      LEFT JOIN (SELECT patient_id, max(start_at) AS last_visit, count(*) AS visits FROM appointments
-                                  WHERE status = 'COMPLETED' GROUP BY patient_id) v ON v.patient_id = u.id
-                     WHERE u.enabled ORDER BY d.debt DESC
-                    """, Timestamp.valueOf(today.atStartOfDay()));
-            case "BIRTHDAY" -> birthdays(today);
+                      LEFT JOIN (%s) v ON v.patient_id = u.id
+                     WHERE u.enabled
+                    """.formatted(VISITS);
+                args = new Object[]{Timestamp.valueOf(today.atStartOfDay())};
+            }
+            case "BIRTHDAY" -> {
+                List<Object> list = new ArrayList<>();
+                for (int i = 0; i < 8; i++) {
+                    list.add(today.plusDays(i).format(MD));
+                }
+                String in = String.join(",", Collections.nCopies(list.size(), "?"));
+                // Tartib: bugundan boshlab (yil oxiridan yanvarga o'tsa ham to'g'ri)
+                inner = """
+                    SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit, COALESCE(v.visits, 0) AS visits,
+                           b.birth_date AS ev_date, NULL::numeric AS ev_num, CASE WHEN b.own THEN NULL ELSE b.person END AS ev_who,
+                           CAST(? AS timestamp) AS trigger_at,
+                           CASE WHEN to_char(b.birth_date, 'MM-DD') >= ? THEN 0 ELSE 10000 END
+                             + CAST(to_char(b.birth_date, 'MMDD') AS int) AS sort_key
+                      FROM (SELECT hp.owner_id AS pid, o.full_name AS person, hp.birth_date, TRUE AS own FROM health_profiles hp
+                              JOIN users o ON o.id = hp.owner_id WHERE hp.family_member_id IS NULL AND hp.birth_date IS NOT NULL
+                            UNION ALL
+                            SELECT fm.owner_id, fm.full_name, fm.birth_date, FALSE FROM family_members fm WHERE fm.birth_date IS NOT NULL) b
+                      JOIN users u ON u.id = b.pid
+                      LEFT JOIN (%s) v ON v.patient_id = u.id
+                     WHERE u.enabled AND u.role = 'PATIENT' AND to_char(b.birth_date, 'MM-DD') IN (%s)
+                    """.formatted(VISITS, in);
+                list.add(0, today.format(MD));
+                list.add(0, Timestamp.valueOf(today.minusDays(8).atStartOfDay()));
+                args = list.toArray();
+            }
             default -> throw new BadRequestException("Noma'lum ro'yxat");
-        };
-    }
-
-    private List<CrmDtos.Row> birthdays(LocalDate today) {
-        List<String> days = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            days.add(today.plusDays(i).format(MD));
         }
-        String in = String.join(",", Collections.nCopies(days.size(), "?"));
-        return rows("""
-                SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit, COALESCE(v.visits, 0) AS visits,
-                       b.person || ': tug''ilgan kun ' || to_char(b.birth_date, 'DD.MM') AS detail
-                  FROM (SELECT hp.owner_id AS pid, o.full_name AS person, hp.birth_date FROM health_profiles hp
-                          JOIN users o ON o.id = hp.owner_id WHERE hp.family_member_id IS NULL AND hp.birth_date IS NOT NULL
-                        UNION ALL
-                        SELECT fm.owner_id, fm.full_name, fm.birth_date FROM family_members fm WHERE fm.birth_date IS NOT NULL) b
-                  JOIN users u ON u.id = b.pid
-                  LEFT JOIN (SELECT patient_id, max(start_at) AS last_visit, count(*) AS visits FROM appointments
-                              WHERE status = 'COMPLETED' GROUP BY patient_id) v ON v.patient_id = u.id
-                 WHERE u.enabled AND u.role = 'PATIENT' AND to_char(b.birth_date, 'MM-DD') IN (""" + in + """
-                ) ORDER BY to_char(b.birth_date, 'MM-DD')
-                """, days.toArray());
+        return rows(key, inner, args, withDone, today);
     }
 
-    /** Ichki so'rovni oxirgi aloqa ma'lumoti bilan o'rab, qatorlarga aylantiradi. */
-    private List<CrmDtos.Row> rows(String inner, Object... args) {
-        String sql = "SELECT s.*, lc.created_at AS lc_at, lc.outcome AS lc_outcome, lc.next_contact_on AS lc_next FROM (" + inner
-                + ") s LEFT JOIN LATERAL (SELECT created_at, outcome, next_contact_on FROM crm_contacts c WHERE c.patient_id = s.id "
-                + "ORDER BY created_at DESC LIMIT 1) lc ON TRUE LIMIT " + LIMIT;
+    private static final String VISITS = """
+            SELECT patient_id, max(start_at) AS last_visit, count(*) AS visits FROM appointments
+             WHERE status = 'COMPLETED' GROUP BY patient_id""";
+
+    /**
+     * Ichki so'rovni shu ro'yxat bo'yicha oxirgi aloqa bilan o'raydi. Ishlangan (done) bemor: sabab paydo bo'lgandan
+     * keyin shu ro'yxat bo'yicha natija yozilgan, natija "Javob bermadi" emas va qayta bog'lanish kuni hali kelmagan.
+     */
+    private List<CrmDtos.Row> rows(String key, String inner, Object[] args, boolean withDone, LocalDate today) {
+        String sql = """
+                SELECT * FROM (
+                  SELECT s.*, lc.created_at AS lc_at, lc.outcome AS lc_outcome, lc.next_contact_on AS lc_next,
+                         (h.outcome IS NOT NULL AND h.outcome <> 'NO_ANSWER'
+                            AND (h.next_contact_on IS NULL OR h.next_contact_on > ?)) AS done
+                    FROM (%s) s
+                    LEFT JOIN LATERAL (SELECT created_at, outcome, next_contact_on FROM crm_contacts c
+                                        WHERE c.patient_id = s.id ORDER BY created_at DESC LIMIT 1) lc ON TRUE
+                    LEFT JOIN LATERAL (SELECT outcome, next_contact_on FROM crm_contacts c
+                                        WHERE c.patient_id = s.id AND c.reason = ? AND c.created_at >= s.trigger_at
+                                        ORDER BY created_at DESC LIMIT 1) h ON TRUE
+                ) x %s
+                ORDER BY x.done, x.sort_key LIMIT %d
+                """.formatted(inner, withDone ? "" : "WHERE NOT x.done", LIMIT);
+        Object[] all = new Object[args.length + 2];
+        all[0] = Date.valueOf(today);
+        System.arraycopy(args, 0, all, 1, args.length);
+        all[all.length - 1] = key;
+        String lang = I18n.lang();
         return jdbc.query(sql, (rs, n) -> {
             Timestamp last = rs.getTimestamp("last_visit");
             Timestamp lc = rs.getTimestamp("lc_at");
             Date next = rs.getDate("lc_next");
+            Date ev = rs.getDate("ev_date");
+            String detail = detail(key, lang, ev == null ? null : ev.toLocalDate(), rs.getBigDecimal("ev_num"),
+                    rs.getString("ev_who"), today);
             return new CrmDtos.Row(rs.getLong("id"), rs.getString("full_name"), rs.getString("phone"), rs.getBoolean("tg"),
-                    I18n.tr(rs.getString("detail")), last == null ? null : last.toLocalDateTime().toLocalDate(), rs.getInt("visits"),
-                    lc == null ? null : lc.toLocalDateTime(), rs.getString("lc_outcome"), next == null ? null : next.toLocalDate());
-        }, args);
+                    detail, last == null ? null : last.toLocalDateTime().toLocalDate(), rs.getInt("visits"),
+                    lc == null ? null : lc.toLocalDateTime(), rs.getString("lc_outcome"), next == null ? null : next.toLocalDate(),
+                    rs.getBoolean("done"));
+        }, all);
+    }
+
+    /** Ro'yxatdagi sabab matni, so'rov tilida. */
+    static String detail(String key, String lang, LocalDate ev, BigDecimal num, String who, LocalDate today) {
+        String date = ev == null ? "" : ev.format(DMY);
+        return switch (key) {
+            case "LAPSED" -> {
+                long days = ev == null ? 0 : ChronoUnit.DAYS.between(ev, today);
+                yield I18n.pick(lang, "Oxirgi qabul " + days + " kun oldin", "Последний приём " + days + " дн. назад",
+                        "Last visit " + days + " days ago");
+            }
+            case "NEW" -> I18n.pick(lang, "Birinchi qabul: ", "Первый приём: ", "First visit: ") + date;
+            case "FOLLOWUP" -> I18n.pick(lang, "Qayta qabul muddati: ", "Срок повторного приёма: ", "Follow-up due: ") + date
+                    + (who == null ? "" : " (" + who + ")");
+            case "NOSHOW" -> I18n.pick(lang, "Kelmagan: ", "Не пришёл: ", "Missed: ") + date;
+            case "DEBT" -> I18n.pick(lang, "Qarz: ", "Долг: ", "Debt: ") + money(num, lang)
+                    + I18n.pick(lang, " (" + date + " dan beri)", " (с " + date + ")", " (since " + date + ")");
+            case "BIRTHDAY" -> (who == null ? "" : who + ": ")
+                    + I18n.pick(lang, "tug'ilgan kun ", "день рождения ", "birthday ") + (ev == null ? "" : ev.format(DM));
+            default -> "";
+        };
+    }
+
+    private static String money(BigDecimal v, String lang) {
+        String digits = v == null ? "0" : v.setScale(0, RoundingMode.HALF_UP).toPlainString();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < digits.length(); i++) {
+            if (i > 0 && (digits.length() - i) % 3 == 0 && digits.charAt(i - 1) != '-') sb.append(' ');
+            sb.append(digits.charAt(i));
+        }
+        return sb + I18n.pick(lang, " so'm", " сум", " UZS");
     }
 
     // ---------- Aloqa jurnali ----------

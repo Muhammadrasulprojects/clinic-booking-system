@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.audit.AuditAction;
 import uz.klinika.audit.AuditService;
 import uz.klinika.common.BadRequestException;
+import uz.klinika.common.DemoGuard;
+import uz.klinika.config.DemoAccounts;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.I18n;
 import uz.klinika.common.NotFoundException;
@@ -29,6 +31,8 @@ import uz.klinika.user.UserResponse;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Map;
+import java.util.List;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
@@ -113,6 +117,29 @@ public class AuthService {
         return issue(user, client, req.rememberMe());
     }
 
+    /** "Demo sifatida kirish": parolsiz, faqat demo ma'lumotlar yoqilgan bo'lsa va faqat demo akkauntlarga. */
+    @Transactional
+    public Result demoLogin(Role role, ClientInfo client) {
+        String email = role == null ? null : DemoAccounts.BY_ROLE.get(role);
+        if (!props.init().demoData() || email == null) {
+            throw new NotFoundException("Demo kirish mavjud emas");
+        }
+        User user = userRepository.findByEmail(email)
+                .filter(u -> u.isDemo() && u.isEnabled())
+                .orElseThrow(() -> new NotFoundException("Demo kirish mavjud emas"));
+        auditService.record(user, AuditAction.LOGIN_SUCCESS, "demo");
+        return issue(user, client, false);
+    }
+
+    /** Kirish sahifasi uchun: qaysi demo rollar bor (demo o'chiq bo'lsa, bo'sh ro'yxat). */
+    @Transactional(readOnly = true)
+    public List<Role> demoRoles() {
+        if (!props.init().demoData()) return List.of();
+        return DemoAccounts.BY_ROLE.entrySet().stream()
+                .filter(e -> userRepository.findByEmail(e.getValue()).filter(u -> u.isDemo() && u.isEnabled()).isPresent())
+                .map(Map.Entry::getKey).toList();
+    }
+
     /** Eski chaqiruvlar uchun (testlar). */
     @Transactional
     public AuthResponse login(LoginRequest req, String clientIp) {
@@ -160,6 +187,7 @@ public class AuthService {
     @Transactional
     public void logoutEverywhere(Long userId) {
         User user = load(userId);
+        DemoGuard.deny(user); // demo akkauntda boshqa mehmonlarni ham chiqarib yuborardi
         sessionService.revokeAll(userId);
         auditService.log(AuditAction.LOGOUT_ALL, "user", userId, null);
         mailService.sendSecurityNotice(user.getEmail(), user.getFullName(), user.getLang(), I18n.pick(user.getLang(),
@@ -175,6 +203,7 @@ public class AuthService {
     @Transactional
     public Result changePassword(Long userId, AuthDtos.ChangePasswordRequest req, ClientInfo client) {
         User user = load(userId);
+        DemoGuard.deny(user);
         String key = "pwd|" + userId;
         rateLimiter.checkAllowed(key);
         if (!passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
@@ -242,6 +271,7 @@ public class AuthService {
     /** Yangi parol: hamma seanslar yopiladi, eski access tokenlar ham ishlamay qoladi. */
     private void setPassword(User user, String password) {
         user.setPasswordHash(passwordEncoder.encode(password));
+        user.setMustChangePassword(false); // admin bergan vaqtinchalik parol endi almashtirildi
         user.setPasswordChangedAt(LocalDateTime.now(clock));
         sessionService.revokeAll(user.getId());
     }

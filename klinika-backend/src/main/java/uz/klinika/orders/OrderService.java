@@ -144,6 +144,11 @@ public class OrderService {
     /** Natija yuklangandan yoki qiymatlar kiritilgandan keyin: buyurtmani yopadi yoki "jarayonda" qoldiradi. */
     @Transactional
     public OrderResponse settle(Long laborantId, ClinicalOrder o, boolean finish) {
+        if (o.getStatus() == OrderStatus.DONE) {
+            // Yopilgan buyurtma natijasi tuzatildi: holat o'zgarmaydi, bemorga qayta xabar ketmaydi
+            auditService.log(AuditAction.ORDER_COMPLETED, "order", o.getId(), "natijalar tuzatildi");
+            return OrderResponse.from(o);
+        }
         o.setHandledBy(laborantId);
         if (finish) {
             o.setStatus(OrderStatus.DONE);
@@ -170,6 +175,28 @@ public class OrderService {
         }
         return o;
     }
+
+    /**
+     * Qiymatlar jadvali uchun: ochiq buyurtma yoki yopilganiga {@value #FIX_HOURS} soat bo'lmagan buyurtma
+     * (laborant xato kiritgan bo'lsa tuzatishi uchun).
+     */
+    @Transactional(readOnly = true)
+    public ClinicalOrder labOrderForValues(Long orderId) {
+        ClinicalOrder o = orderRepository.findDetailedById(orderId)
+                .filter(x -> x.getKind() == OrderKind.LAB)
+                .orElseThrow(() -> new NotFoundException("Buyurtma topilmadi"));
+        if (o.getStatus() == OrderStatus.CANCELLED) {
+            throw new BadRequestException("Bu buyurtma bekor qilingan");
+        }
+        if (o.getStatus() == OrderStatus.DONE
+                && (o.getDoneAt() == null || o.getDoneAt().plusHours(FIX_HOURS).isBefore(LocalDateTime.now(clock)))) {
+            throw new BadRequestException("Natijani faqat 24 soat ichida tuzatish mumkin");
+        }
+        return o;
+    }
+
+    /** Yopilgan tahlil natijasini laborant shu vaqt ichida tuzata oladi. */
+    public static final int FIX_HOURS = 24;
 
     private Doctor doctorByUser(Long userId) {
         return doctorRepository.findByUserId(userId)

@@ -44,7 +44,7 @@ public class QueueService {
         LocalDate today = LocalDate.now(clock);
 
         if (!a.getStatus().isActive()) {
-            throw new BadRequestException("Bu qabul faol emas (holati: " + a.getStatus() + ")");
+            throw new BadRequestException(a.getStatus().whyClosed());
         }
         if (!a.getStartAt().toLocalDate().equals(today)) {
             throw new BadRequestException("Faqat bugungi qabulga kelganini belgilash mumkin");

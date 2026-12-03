@@ -17,7 +17,7 @@ class PermissionTest {
     @Test
     void defaultsKeepPreviousBehaviourAndReportsAreOptIn() {
         assertThat(Permission.effective(Role.RECEPTIONIST, null)).containsExactlyInAnyOrder(
-                Permission.APPOINTMENTS, Permission.CASH, Permission.REFUNDS, Permission.PACKAGES, Permission.CRM,
+                Permission.APPOINTMENTS, Permission.CASH, Permission.REFUNDS, Permission.CRM,
                 Permission.STOCK);
         assertThat(Permission.effective(Role.DOCTOR, null)).containsExactly(Permission.STOCK);
         assertThat(Permission.effective(Role.LABORANT, null)).isEmpty();

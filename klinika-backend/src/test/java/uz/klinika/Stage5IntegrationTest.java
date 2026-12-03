@@ -37,6 +37,8 @@ import uz.klinika.labvalue.LabFlag;
 import uz.klinika.labvalue.LabValueDtos;
 import uz.klinika.labvalue.LabValueService;
 import uz.klinika.medication.MedicationPlanService;
+import uz.klinika.review.ReviewRequest;
+import uz.klinika.review.ReviewService;
 import uz.klinika.nps.NpsDtos;
 import uz.klinika.nps.NpsService;
 import uz.klinika.orders.OrderKind;
@@ -95,6 +97,7 @@ class Stage5IntegrationTest {
     @Autowired LabValueService labValueService;
     @Autowired OrderService orderService;
     @Autowired NpsService npsService;
+    @Autowired ReviewService reviewService;
     @Autowired RecordService recordService;
     @Autowired MedicationPlanService medicationPlanService;
     @Autowired TemplateService templateService;
@@ -248,6 +251,12 @@ class Stage5IntegrationTest {
         assertThat(flagOf(mine, "Leykotsit")).isEqualTo(LabFlag.HIGH);
         assertThat(flagOf(mine, "Qon guruhi")).isNull();
 
+        // Laborant xatoni 24 soat ichida tuzata oladi: buyurtma yopiqligicha qoladi
+        OrderResponse fixed = labValueService.save(laborant.getId(), order.id(), new LabValueDtos.SaveRequest(List.of(
+                new LabValueDtos.Row("Gemoglobin", new BigDecimal("125"), null, "g/l", new BigDecimal("120"), new BigDecimal("160"))), true));
+        assertThat(fixed.status()).isEqualTo(OrderStatus.DONE);
+        assertThat(flagOf(labValueService.mine(patient.getId()), "Gemoglobin")).isEqualTo(LabFlag.NORMAL);
+
         // Qiymatsiz qator rad etiladi
         OrderResponse second = orderService.create(doctorUser.getId(), appointmentId,
                 new OrderRequest(OrderKind.LAB, "Yana", null, null));
@@ -259,7 +268,11 @@ class Stage5IntegrationTest {
     @Test
     void surveyIsAcceptedOnceAndSummarised() {
         Long done = completedAt(LocalDate.now(clock).minusDays(1).atTime(10, 0));
-        assertThat(npsService.pending(patient.getId())).anyMatch(p -> p.appointmentId().equals(done));
+        Long later = completedAt(LocalDate.now(clock).minusDays(1).atTime(15, 0));
+        var before = npsService.pending(patient.getId());
+        assertThat(before).anyMatch(p -> p.appointmentId().equals(done));
+        // Klinika haqidagi savol faqat bitta kartochkada
+        assertThat(before.stream().filter(NpsDtos.Pending::askClinic)).hasSize(1);
 
         // Hali o'tmagan (bo'lajak) qabulni baholab bo'lmaydi
         Long future = bookTomorrow(13);
@@ -267,9 +280,16 @@ class Stage5IntegrationTest {
                 .isInstanceOf(BadRequestException.class);
 
         npsService.submit(patient.getId(), done, new NpsDtos.SubmitRequest(9, "Yaxshi shifokor"));
-        assertThatThrownBy(() -> npsService.submit(patient.getId(), done, new NpsDtos.SubmitRequest(3, null)))
+        // Klinikani bemor faqat bir marta baholaydi (keyingi qabulda ham qayta so'ralmaydi)
+        assertThatThrownBy(() -> npsService.submit(patient.getId(), later, new NpsDtos.SubmitRequest(3, null)))
                 .isInstanceOf(ConflictException.class);
-        assertThat(npsService.pending(patient.getId())).noneMatch(p -> p.appointmentId().equals(done));
+        assertThat(npsService.pending(patient.getId())).noneMatch(NpsDtos.Pending::askClinic);
+
+        // Shifokorga baho esa har bir qabul uchun so'raladi; baho qo'yilgach kartochka yo'qoladi
+        assertThat(npsService.pending(patient.getId())).anyMatch(p -> p.appointmentId().equals(later));
+        reviewService.create(patient.getId(), done, new ReviewRequest(5, null));
+        assertThat(npsService.pending(patient.getId())).noneMatch(p -> p.appointmentId().equals(done))
+                .anyMatch(p -> p.appointmentId().equals(later));
 
         var mine = npsService.doctorSummary(doctorUser.getId(), null, null);
         assertThat(mine.count()).isEqualTo(1);

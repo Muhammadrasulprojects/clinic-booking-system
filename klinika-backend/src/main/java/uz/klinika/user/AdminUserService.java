@@ -1,5 +1,6 @@
 package uz.klinika.user;
 
+import uz.klinika.common.DemoGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,6 +13,7 @@ import uz.klinika.auth.AuthService;
 import uz.klinika.auth.TwoFactorService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
+import uz.klinika.common.ForbiddenException;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.common.PageRequests;
 import uz.klinika.common.PageResponse;
@@ -137,6 +139,33 @@ public class AdminUserService {
         }
         twoFactorService.resetByAdmin(userId);
         return AdminUserResponse.from(userRepository.findById(userId).orElseThrow());
+    }
+
+    /**
+     * Foydalanuvchi parolini unutdi. Parollar bazada faqat xesh ko'rinishida saqlanadi (BCrypt), ularni hech kim,
+     * admin ham ko'ra olmaydi. Shuning uchun admin yangi vaqtinchalik parol beradi: u faqat shu javobda bir marta
+     * ko'rinadi, eski seanslar yopiladi va foydalanuvchi birinchi kirishda o'z parolini qo'yadi.
+     */
+    @Transactional
+    public TempPassword issueTemporaryPassword(Long adminId, Long userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Foydalanuvchi topilmadi"));
+        if (adminId.equals(userId)) {
+            throw new BadRequestException("O'z parolingizni profil sahifasida almashtiring");
+        }
+        if (user.getRole() == Role.ADMIN) {
+            throw new ForbiddenException("Boshqa adminning parolini almashtirib bo'lmaydi");
+        }
+        DemoGuard.deny(user);
+        String password = TempPasswords.generate();
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setPasswordChangedAt(LocalDateTime.now(clock));
+        user.setMustChangePassword(true);
+        sessionService.revokeAll(user.getId());
+        auditService.log(AuditAction.TEMP_PASSWORD_ISSUED, "user", user.getId(), user.getEmail());
+        return new TempPassword(user.getEmail(), password);
+    }
+
+    public record TempPassword(String email, String password) {
     }
 
     /** Akkaunt o'g'irlangan bo'lishi mumkin: uning barcha qurilmalari darhol chiqariladi. */

@@ -13,6 +13,7 @@ import uz.klinika.common.ConflictException;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.report.Period;
+import uz.klinika.review.ReviewRepository;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -34,21 +35,36 @@ public class NpsService {
     private static final int COMMENT_LIMIT = 20;
 
     private final NpsRepository repository;
+    private final ReviewRepository reviewRepository;
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final AuditService auditService;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
+    /**
+     * Qabuldan keyingi so'rov: har bir tugagan qabul uchun shifokorga baho (1–5), oxirgi 30 kun ichida va hali
+     * baholanmaganlar. Klinikani tavsiya qilish savoli (0–10) bemorga faqat bir marta beriladi:
+     * hali javob bermagan bo'lsa, birinchi kartochkada.
+     */
     @Transactional(readOnly = true)
     public List<NpsDtos.Pending> pending(Long patientId) {
         LocalDateTime since = LocalDateTime.now(clock).minusDays(SURVEY_DAYS);
-        var rated = new HashSet<>(repository.ratedAppointmentIds(patientId));
-        return appointmentRepository.findCompletedForPatientSince(patientId, since).stream()
-                .filter(a -> !rated.contains(a.getId()))
-                .map(a -> new NpsDtos.Pending(a.getId(), a.getDoctor().getUser().getFullName(),
-                        a.getDoctor().getSpecialty().getName(), a.getServiceName(), a.getPersonName(), a.getStartAt()))
-                .toList();
+        var visits = appointmentRepository.findCompletedForPatientSince(patientId, since);
+        if (visits.isEmpty()) return List.of();
+        var reviewed = new HashSet<Long>();
+        for (Object[] row : reviewRepository.ratingsFor(visits.stream().map(a -> a.getId()).toList())) {
+            reviewed.add((Long) row[0]);
+        }
+        boolean askClinic = !repository.existsForPatient(patientId);
+        var result = new ArrayList<NpsDtos.Pending>();
+        for (var a : visits) {
+            if (reviewed.contains(a.getId())) continue;
+            result.add(new NpsDtos.Pending(a.getId(), a.getDoctor().getUser().getFullName(),
+                    a.getDoctor().getSpecialty().getName(), a.getServiceName(), a.getPersonName(), a.getStartAt(),
+                    askClinic && result.isEmpty()));
+        }
+        return result;
     }
 
     @Transactional
@@ -62,8 +78,8 @@ public class NpsService {
         if (a.getStartAt().isBefore(LocalDateTime.now(clock).minusDays(SURVEY_DAYS))) {
             throw new BadRequestException("Baholash muddati o'tgan (" + SURVEY_DAYS + " kun)");
         }
-        if (repository.existsForAppointment(appointmentId)) {
-            throw new ConflictException("Bu qabul allaqachon baholangan");
+        if (repository.existsForPatient(patientId)) {
+            throw new ConflictException("Siz klinikani allaqachon baholagansiz. Rahmat!");
         }
         NpsResponse n = new NpsResponse();
         n.setAppointmentId(appointmentId);

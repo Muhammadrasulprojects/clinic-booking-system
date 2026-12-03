@@ -14,9 +14,13 @@ public final class CrmDtos {
     private CrmDtos() {
     }
 
-    /** detail: ro'yxatdagi sabab (masalan, "Oxirgi qabul 8 oy oldin"). lastContact*: oxirgi aloqa. */
+    /**
+     * detail: ro'yxatdagi sabab (so'rov tilida, masalan "Oxirgi qabul 200 kun oldin"). lastContact*: oxirgi aloqa.
+     * done: shu ro'yxat bo'yicha ish bajarilgan (natija yozilgan) — faqat "ishlanganlar ham" so'ralganda keladi.
+     */
     public record Row(Long patientId, String name, String phone, boolean telegram, String detail, LocalDate lastVisit,
-                      int visits, LocalDateTime lastContactAt, String lastContactOutcome, LocalDate nextContactOn) {
+                      int visits, LocalDateTime lastContactAt, String lastContactOutcome, LocalDate nextContactOn,
+                      boolean done) {
     }
 
     public record Summary(Map<String, Integer> counts) {

@@ -31,7 +31,7 @@ public record RecordRequest(
             @Size(max = 100) String frequency,
             @Size(max = 100) String duration,
             @Size(max = 200) String note,
-            // Ixtiyoriy: ikkalasi ham to'ldirilsa bemorga dori ichish eslatmasi yoqiladi
+            // Ixtiyoriy: kuniga necha mahal va necha kun. Ikkalasi ham to'ldirilsa bemorga ichish eslatmasi yoqiladi
             @Min(1) @Max(6) Integer timesPerDay,
             @Min(1) @Max(365) Integer days,
             // Ixtiyoriy: ombordagi mahsulot va beriladigan miqdor (bo'sh bo'lsa kuniga × kun, yoki 1)

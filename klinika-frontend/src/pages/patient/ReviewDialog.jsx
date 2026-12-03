@@ -4,17 +4,14 @@ import { appointmentApi } from '../../api/endpoints.js'
 import Modal from '../../components/Modal.jsx'
 import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
+import StarPicker from '../../components/StarPicker.jsx'
 import { formatDateTime } from '../../utils/format.js'
-
-const LABELS = { 1: t("Juda yomon"), 2: t("Yomon"), 3: t("O'rtacha"), 4: t("Yaxshi"), 5: t("A'lo") }
 
 export default function ReviewDialog({ appointment, onClose, onDone }) {
   const [rating, setRating] = useState(0)
-  const [hover, setHover] = useState(0)
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
-  const shown = hover || rating
 
   const submit = async (e) => {
     e.preventDefault()
@@ -51,20 +48,7 @@ export default function ReviewDialog({ appointment, onClose, onDone }) {
         </p>
         <Alert>{error}</Alert>
 
-        <fieldset className="star-picker" onMouseLeave={() => setHover(0)}>
-          <legend>{t('Baho')}</legend>
-          <div className="star-picker-row">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <label key={i} className={i <= shown ? 'is-on' : ''} onMouseEnter={() => setHover(i)}>
-                <input type="radio" name="rating" value={i} checked={rating === i} onChange={() => setRating(i)}
-                  className="visually-hidden" />
-                <span aria-hidden="true">★</span>
-                <span className="visually-hidden">{i} — {t(LABELS[i])}</span>
-              </label>
-            ))}
-            <span className="star-picker-label">{shown ? t(LABELS[shown]) : t('Yulduzchani tanlang')}</span>
-          </div>
-        </fieldset>
+        <StarPicker value={rating} onChange={setRating} />
 
         <Field label={t('Izoh (ixtiyoriy)')} name="comment" as="textarea" maxLength={1000} value={comment}
           onChange={(e) => setComment(e.target.value)} placeholder={t("Qabul qanday o'tdi?")} />

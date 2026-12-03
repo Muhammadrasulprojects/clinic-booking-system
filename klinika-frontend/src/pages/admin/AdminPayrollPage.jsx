@@ -36,7 +36,7 @@ export default function AdminPayrollPage() {
       <p className="muted measure">
         {t("Ish haqi = davrda qabul qilingan to'lovlar x foiz. Foiz shifokorning umumiy foizi yoki (belgilangan bo'lsa) xizmatning alohida foizi. Qaytarilgan pul ayriladi. Qarz bo'lib qolgan qabulning ulushi to'lov kelgan davrda hisoblanadi.")}
       </p>
-      <PeriodFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+      <PeriodFilter from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until) }} />
       <Alert tone="success" onClose={() => setNotice(null)}>{notice}</Alert>
       <Alert onClose={() => setActionError(null)}>{actionError}</Alert>
       <Alert>{error?.message}</Alert>

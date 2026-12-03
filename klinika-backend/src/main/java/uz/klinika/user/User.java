@@ -70,6 +70,14 @@ public class User {
     private LocalDateTime passwordChangedAt;
 
     /** Ikki bosqichli kirish (TOTP) kaliti, shifrlangan. */
+    /** Namunaviy akkaunt: hamma kira oladi, shuning uchun parol, email, 2FA va Telegram o'zgartirilmaydi. */
+    @Column(nullable = false)
+    private boolean demo;
+
+    /** Admin vaqtinchalik parol bergan: foydalanuvchi o'z parolini qo'ymaguncha boshqa sahifalar ochilmaydi. */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
     @Column(name = "totp_secret")
     private String totpSecret;
 

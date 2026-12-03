@@ -43,21 +43,39 @@ public class BackupStatusService {
     public record BackupFile(String name, String kind, long sizeBytes, LocalDateTime createdAt) {
     }
 
-    /** available=false: backup konteyneri ulanmagan (papka yo'q). last: oxirgi urinish natijasi. */
+    /**
+     * available=false: backup konteyneri ulanmagan (papka yo'q). last: oxirgi urinish natijasi.
+     * alive: xizmat oxirgi {@value #ALIVE_MINUTES} daqiqada signal bergan (null: eski versiya, signal yozmaydi).
+     * requestedAt: "Hozir nusxa olish" bosilgan, lekin xizmat hali olmagan vaqt.
+     */
     public record Overview(boolean available, boolean requested, Map<String, Object> last, List<BackupFile> files,
-                           long totalBytes) {
+                           long totalBytes, Boolean alive, LocalDateTime heartbeatAt, LocalDateTime requestedAt) {
     }
+
+    static final int ALIVE_MINUTES = 5;
 
     public Overview overview() {
         if (!Files.isDirectory(dir)) {
-            return new Overview(false, false, null, List.of(), 0);
+            return new Overview(false, false, null, List.of(), 0, null, null, null);
         }
         List<BackupFile> files = new ArrayList<>();
         files.addAll(list("daily"));
         files.addAll(list("weekly"));
         files.sort(Comparator.comparing(BackupFile::createdAt).reversed());
         long total = files.stream().mapToLong(BackupFile::sizeBytes).sum();
-        return new Overview(true, Files.exists(dir.resolve("request")), readStatus(), files, total);
+        LocalDateTime heartbeat = modified(dir.resolve("heartbeat"));
+        LocalDateTime requested = modified(dir.resolve("request"));
+        Boolean alive = heartbeat == null ? null
+                : heartbeat.isAfter(LocalDateTime.now(zone).minusMinutes(ALIVE_MINUTES));
+        return new Overview(true, requested != null, readStatus(), files, total, alive, heartbeat, requested);
+    }
+
+    private LocalDateTime modified(Path p) {
+        try {
+            return Files.exists(p) ? LocalDateTime.ofInstant(Files.getLastModifiedTime(p).toInstant(), zone) : null;
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     public void requestBackup() {

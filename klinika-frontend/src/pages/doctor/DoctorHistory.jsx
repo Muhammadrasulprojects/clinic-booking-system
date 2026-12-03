@@ -9,7 +9,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import { STATUS, formatDayMonth, formatTime } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 const EMPTY = { status: '', q: '', from: '', to: '' }
 
@@ -91,7 +91,7 @@ export default function DoctorHistory({ onRecord, onPatient, onDocs }) {
                     </button>
                     {a.patientPhone && <div className="muted small">{a.patientPhone}</div>}
                   </td>
-                  <td className="muted">{a.serviceName ?? '—'}</td>
+                  <td className="muted">{td(a.serviceName) ?? '—'}</td>
                   <td><StatusBadge status={a.status} /></td>
                   <td className="table-actions">
                     {(a.status === 'COMPLETED' || a.hasRecord) && (

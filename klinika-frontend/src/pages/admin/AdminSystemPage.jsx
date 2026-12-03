@@ -5,10 +5,20 @@ import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import Kpi from '../../components/Kpi.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
-import { formatDate, formatDateTime, formatSize } from '../../utils/format.js'
+import { formatDate, formatDateTime, formatSize, parseLocal } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
 
-/** Tizim holati: kundalik zaxira nusxalar va audit jurnali arxivi. */
+// Tiklash sinovi natijasi (backup konteyneri kod bilan yozadi; matni shu yerda tarjima qilinadi)
+const RESTORE = {
+  failed: t("nusxani tiklab bo'lmadi"),
+  mismatch: t("tiklangan bazadagi ma'lumot asl bazaga mos kelmadi"),
+}
+const DAY = 86400000
+
+/**
+ * Tizim holati, oddiy tilda: 1) zaxira nusxa bormi va yangimi, 2) zaxira xizmati ishlayaptimi,
+ * 3) audit jurnali arxivi. Muammo bo'lsa, tepada qizil ogohlantirish va nima qilish kerakligi chiqadi.
+ */
 export default function AdminSystemPage() {
   const { data, error, loading, reload } = useLoad(() => adminApi.system(), [], 'admin:system')
   const [notice, setNotice] = useState(null)
@@ -68,13 +78,17 @@ export default function AdminSystemPage() {
 function BackupPanel({ backups, busy, onRun }) {
   const last = backups.last
   const lastOk = last?.ok === true
+  const age = last?.time ? Date.now() - parseLocal(last.time).getTime() : null
+  const old = age !== null && age > 2 * DAY
+  const stopped = backups.alive === false
+  const stuck = backups.requested && backups.requestedAt && Date.now() - parseLocal(backups.requestedAt).getTime() > 5 * 60000
   return (
     <section className="panel stack">
       <div className="page-head">
         <h2>{t("Zaxira nusxalar")}</h2>
         {backups.available && (
-          <button type="button" className="btn btn-primary" onClick={onRun} disabled={busy || backups.requested}>
-            {backups.requested ? t("Navbatda…") : t("Hozir nusxa olish")}
+          <button type="button" className="btn btn-primary" onClick={onRun} disabled={busy || (backups.requested && !stuck)}>
+            {backups.requested && !stuck ? t("Navbatda…") : t("Hozir nusxa olish")}
           </button>
         )}
       </div>
@@ -88,15 +102,21 @@ function BackupPanel({ backups, busy, onRun }) {
           <p className="muted measure">
             {t("Har kuni 02:30 da avtomatik: oxirgi 7 kunlik va 4 haftalik nusxa saqlanadi. Har bir nusxa vaqtinchalik bazaga tiklab tekshiriladi. Nusxalarni vaqti-vaqti bilan boshqa diskka (yoki fleshkaga) ham ko'chirib qo'ying.")}
           </p>
+          {(stopped || stuck) && (
+            <Alert>
+              {t("Zaxira xizmati javob bermayapti (oxirgi signal: {0}). Serverda buyruqni bajaring: docker compose up -d backup", { 0: backups.heartbeatAt ? formatDateTime(backups.heartbeatAt) : '—' })}
+            </Alert>
+          )}
           {last ? (
             <>
-              <Alert tone={lastOk && last.restoreCheck === 'ok' ? 'success' : 'error'}>
-                {lastOk
-                  ? last.restoreCheck === 'ok'
-                    ? t("Oxirgi nusxa muvaffaqiyatli va tiklash sinovidan o'tdi.")
-                    : t("Nusxa olindi, lekin tiklash sinovi muvaffaqiyatsiz: {0}", { 0: last.message ?? last.restoreCheck })
-                  : t("Oxirgi urinish muvaffaqiyatsiz: {0}", { 0: last.message ?? '—' })}
+              <Alert tone={lastOk && last.restoreCheck === 'ok' && !old ? 'success' : 'error'}>
+                {!lastOk || last.restoreCheck !== 'ok'
+                  ? t("Oxirgi nusxa muvaffaqiyatsiz: {0}. Texnik ma'lumot pastda.", { 0: RESTORE[last.restoreCheck] ?? t("nusxa olinmadi (baza ishlayaptimi?)") })
+                  : old
+                    ? t("Oxirgi muvaffaqiyatli nusxa {0} kun oldin olingan. Zaxira xizmatini tekshiring.", { 0: Math.floor(age / DAY) })
+                    : t("Hammasi joyida: oxirgi nusxa olindi va tiklash sinovidan o'tdi.")}
               </Alert>
+              {last.message && (!lastOk || last.restoreCheck !== 'ok') && <p className="muted small mono">{last.message}</p>}
               <dl className="kpis">
                 <Kpi label={t("Oxirgi nusxa")} value={formatDateTime(last.time)} />
                 <Kpi label={t("Hajmi")} value={formatSize(last.sizeBytes ?? 0)} hint={t("{0} soniyada", { 0: last.durationSeconds ?? '—' })} />

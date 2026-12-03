@@ -22,7 +22,7 @@ export default function EarningsPage() {
       <div className="page-head">
         <h1>{t("Daromad")}</h1>
       </div>
-      <PeriodFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+      <PeriodFilter from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until) }} />
       <Alert>{error?.message}</Alert>
       {loading && !data ? <Loading /> : data && (
         <div className={loading ? 'is-refreshing' : ''}>

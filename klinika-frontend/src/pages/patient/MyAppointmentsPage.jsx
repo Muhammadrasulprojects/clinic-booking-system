@@ -18,7 +18,7 @@ import { FollowUpsBlock } from '../../components/PatientBlocks.jsx'
 import {
   formatDateTime, formatLongDate, formatMoney, formatTime, isActiveStatus, parseLocal,
 } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 const CHAT_DAYS = 7 // backenddagi ChatService.WINDOW_DAYS bilan bir xil
 const CANCEL_MIN_HOURS = 2 // backenddagi app.booking.cancel-min-hours bilan bir xil
@@ -34,6 +34,7 @@ export default function MyAppointmentsPage() {
   const [toCancel, setToCancel] = useState(null)
   const [toMove, setToMove] = useState(null)
   const [toReview, setToReview] = useState(null)
+  const [reviewTick, setReviewTick] = useState(0)
   const [chatFor, setChatFor] = useState(null)
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
@@ -76,6 +77,9 @@ export default function MyAppointmentsPage() {
         </Link>
       </div>
 
+      {/* Baholanmagan tugagan qabul bo'lsa, qaysi tab ochiq bo'lishidan qat'i nazar, sahifa boshida so'raladi */}
+      <SurveyBlock refreshKey={reviewTick} onReviewed={reload} />
+
       <div className="tabs" role="tablist">
         {TABS.map((tab) => (
           <button
@@ -94,31 +98,6 @@ export default function MyAppointmentsPage() {
       <Alert tone="success" onClose={() => setNotice(null)}>{notice}</Alert>
       <Alert>{error?.message}</Alert>
       <Alert onClose={() => setActionError(null)}>{actionError}</Alert>
-
-      {/* Baholanmagan tugagan qabul bo'lsa, qaysi tab ochiq bo'lishidan qat'i nazar so'raladi */}
-      <SurveyBlock />
-      {scope === 'upcoming' && <FollowUpsBlock />}
-
-      {scope === 'upcoming' && waitlist?.length > 0 && (
-        <section className="waitlist" aria-labelledby="waitlist-title">
-          <h2 id="waitlist-title" className="h3">{t("Kutish ro'yxati")}</h2>
-          <p className="muted small">{t("Bu kunlarda vaqt bo'shasa, sizga email va Telegram orqali xabar beramiz.")}</p>
-          <ul className="waitlist-list">
-            {waitlist.map((w) => (
-              <li key={w.id}>
-                <div>
-                  <Link to={`/doctors/${w.doctorId}`} className="appt-title">{w.doctorName}</Link>
-                  <span className="muted"> · {t(w.specialtyName)} · {formatLongDate(w.date)}</span>
-                  {w.notifiedAt && <span className="badge badge-confirmed waitlist-flag">{t("Vaqt bo'shagan edi")}</span>}
-                </div>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => leaveWaitlist(w)}>
-                  {t('Kutishdan chiqish')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {loading && !data ? (
         <Loading />
@@ -139,7 +118,7 @@ export default function MyAppointmentsPage() {
                   {a.doctorName}
                 </Link>
                 <span className="muted">
-                  {a.serviceName ?? t(a.specialtyName)}
+                  {td(a.serviceName) ?? t(a.specialtyName)}
                   {a.price != null && `, ${formatMoney(a.price)}`}
                 </span>
                 {a.familyMemberId && <span className="person-chip">{t('Bemor')}: {a.patientName}</span>}
@@ -167,7 +146,7 @@ export default function MyAppointmentsPage() {
                 {isActiveStatus(a.status) && <CalendarMenu appointment={a} />}
                 {(canChat(a) || unread[a.id] > 0) && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChatFor(a)}>
-                    {t('Shifokorga yozish')}
+                    {t('Shifokorga xabar')}
                     {unread[a.id] > 0 && <span className="unread-dot" aria-label={t('yangi xabarlar')}>{unread[a.id]}</span>}
                   </button>
                 )}
@@ -198,6 +177,30 @@ export default function MyAppointmentsPage() {
         </p>
       )}
 
+      {scope === 'upcoming' && <FollowUpsBlock />}
+
+      {scope === 'upcoming' && waitlist?.length > 0 && (
+        <section className="waitlist" aria-labelledby="waitlist-title">
+          <h2 id="waitlist-title" className="h3">{t("Kutish ro'yxati")}</h2>
+          <p className="muted small">{t("Bu kunlarda vaqt bo'shasa, sizga email va Telegram orqali xabar beramiz.")}</p>
+          <ul className="waitlist-list">
+            {waitlist.map((w) => (
+              <li key={w.id}>
+                <div>
+                  <Link to={`/doctors/${w.doctorId}`} className="appt-title">{w.doctorName}</Link>
+                  <span className="muted"> · {t(w.specialtyName)} · {formatLongDate(w.date)}</span>
+                  {w.notifiedAt && <span className="badge badge-confirmed waitlist-flag">{t("Vaqt bo'shagan edi")}</span>}
+                </div>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => leaveWaitlist(w)}>
+                  {t('Kutishdan chiqish')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+
       {chatFor && (
         <ChatDialog appointment={chatFor} api={{ chat: appointmentApi.chat, sendChat: appointmentApi.sendChat }}
           onClose={() => { setChatFor(null); reloadUnread() }} onRead={reloadUnread} />
@@ -210,6 +213,7 @@ export default function MyAppointmentsPage() {
           onDone={() => {
             setToReview(null)
             setNotice(t('Rahmat! Bahoingiz qabul qilindi'))
+            setReviewTick((n) => n + 1)
             reload()
           }}
         />

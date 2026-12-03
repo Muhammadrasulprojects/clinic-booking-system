@@ -22,7 +22,7 @@ export default function AdminNpsPage() {
       <p className="muted measure">
         {t("\"Klinikamizni do'stlaringizga tavsiya qilarmidingiz?\" savoliga 0–10 baho. NPS = tavsiya qiluvchilar (9–10) ulushi minus norozilar (0–6) ulushi. Bu — shifokor reytingidagi yulduzchalardan alohida, ichki ko'rsatkich.")}
       </p>
-      <PeriodFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+      <PeriodFilter from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until) }} />
       <Alert>{error?.message}</Alert>
       {loading && !data ? <Loading /> : data && (
         <div className={loading ? 'is-refreshing' : ''}><NpsPanel data={data} showDoctors /></div>

@@ -20,8 +20,7 @@ import static uz.klinika.common.I18n.pick;
  * shuning uchun ma'lumot yuz minglab qatorga yetsa ham bir necha o'nlab so'rov bilan tez ishlaydi.
  *
  * Atamalar:
- * - "Kassa tushumi" = haqiqiy pul: naqd/karta/o'tkazma to'lovlari + paket sotuvi, qaytarishlar ayrilgan.
- *   Paket hisobidan yopilgan xizmatlar (PACKAGE) kassa tushumiga qo'shilmaydi: pul paket sotilganda olingan.
+ * - "Kassa tushumi" = haqiqiy pul: naqd/karta/o'tkazma to'lovlari, qaytarishlar ayrilgan.
  * - "Xizmatlar tushumi" (shifokor kesimida) = shu shifokor xizmatlari uchun to'lovlar, paket hisobidan
  *   yopilganlari ham (xizmat qiymati sifatida).
  */

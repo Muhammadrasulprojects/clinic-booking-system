@@ -41,6 +41,9 @@ export function AuthProvider({ children }) {
     return accept(res)
   }, [accept])
 
+  /** "Demo sifatida kirish": parolsiz, faqat namunaviy akkauntlarga. */
+  const demoLogin = useCallback(async (role) => accept(await authApi.demoLogin(role)), [accept])
+
   const verifyTwoFactor = useCallback(async (challenge, code) => accept(await authApi.twoFactor(challenge, code)), [accept])
 
   const register = useCallback(async (data) => accept(await authApi.register({ ...data, lang: getLang() })), [accept])
@@ -56,8 +59,8 @@ export function AuthProvider({ children }) {
 
   /** Parol almashganda yoki boshqa holatlarda server yangi token va foydalanuvchini qaytaradi. */
   const value = useMemo(
-    () => ({ user, ready, login, verifyTwoFactor, register, logout, setUser, accept, clear }),
-    [user, ready, login, verifyTwoFactor, register, logout, accept, clear],
+    () => ({ user, ready, login, demoLogin, verifyTwoFactor, register, logout, setUser, accept, clear }),
+    [user, ready, login, demoLogin, verifyTwoFactor, register, logout, accept, clear],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

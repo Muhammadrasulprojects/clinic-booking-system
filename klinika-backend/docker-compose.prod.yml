@@ -1,0 +1,157 @@
+# BaxaMed: internetga chiqarish uchun (https://baxamed.uz). Ikki usul:
+#   Uy kompyuteri + Cloudflare Tunnel (bepul):   docker compose -f docker-compose.prod.yml --profile tunnel up -d --build
+#   O'z serveri (VPS), HTTPS Caddy orqali:       docker compose -f docker-compose.prod.yml --profile vps up -d --build
+# Qo'llanmalar: deploy/HOME-TUNNEL.md va deploy/DEPLOY.md
+# Lokal kompyuterdagi docker-compose.yml dan farqi:
+#   - baza, Redis va API faqat ichki tarmoqda (tashqariga hech qaysi port ochilmaydi, VPS'da faqat 80/443);
+#   - HTTPS: Cloudflare (tunnel) yoki Caddy (VPS, Let's Encrypt);
+#   - lokal ishlab chiqish bazasidan alohida: loyiha nomi "baxamed", o'z hajmlari bilan;
+#   - parollar va kalitlar .env faylidan (deploy/gen-env.sh yaratadi);
+#   - Mailpit yo'q: xatlar haqiqiy SMTP orqali (yoki o'chiq);
+#   - konteynerlar server qayta yonganda o'zi ishga tushadi.
+
+# Lokal docker-compose.yml bilan bir xil papkada turadi: alohida loyiha nomi bo'lmasa, ikkalasi bitta
+# baza hajmini ishlatib qo'yardi (va production paroli eski bazaga mos kelmay, API ishga tushmasdi).
+name: baxamed
+
+x-restart: &restart
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }   # loglar diskni to'ldirmasin
+
+services:
+  db:
+    <<: *restart
+    image: postgres:16-alpine
+    container_name: baxamed-db
+    environment:
+      POSTGRES_DB: klinika
+      POSTGRES_USER: klinika
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env faylida DB_PASSWORD yo'q}
+      TZ: Asia/Tashkent
+    volumes:
+      - klinika-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klinika -d klinika"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    container_name: baxamed-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *restart
+    build: .
+    container_name: baxamed-api
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      APP_ENV: production
+      DB_URL: jdbc:postgresql://db:5432/klinika
+      DB_USERNAME: klinika
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?.env faylida JWT_SECRET yo'q}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?.env faylida ADMIN_EMAIL yo'q}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env faylida ADMIN_PASSWORD yo'q}
+      DEMO_DATA: ${DEMO_DATA:-true}
+      SWAGGER_ENABLED: "false"
+      SITE_URL: https://${DOMAIN:?.env faylida DOMAIN yo'q}
+      CORS_ORIGINS: https://${DOMAIN},https://www.${DOMAIN}
+      REDIS_HOST: redis
+      STORAGE_TYPE: local
+      STORAGE_DIR: /app/files
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-BaxaMed klinikasi <no-reply@baxamed.uz>}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      RATE_LIMIT_ENABLED: "true"
+      # Server xotirasining ko'pi bilan 60% Java uchun (qolgani baza va boshqalarga)
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+      TZ: Asia/Tashkent
+    volumes:
+      - klinika-files:/app/files
+      - ./backups:/backups
+
+  backup:
+    <<: *restart
+    image: postgres:16-alpine
+    container_name: baxamed-backup
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: klinika
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: klinika
+      TZ: UZT-5
+      BACKUP_CRON: "30 2 * * *"
+      KEEP_DAILY: 7
+      KEEP_WEEKLY: 4
+    volumes:
+      - ./backup:/backup:ro
+      - ./backups:/backups
+      - klinika-files:/files:ro
+    entrypoint: ["sh", "/backup/entrypoint.sh"]
+
+  # Tayyor React ilovasi + /api ni backendga uzatish (klinika-frontend shu papka yonida bo'lishi kerak)
+  web:
+    <<: *restart
+    build: ../klinika-frontend
+    container_name: baxamed-web
+    depends_on:
+      - api
+
+  # 1-usul: uy kompyuteri. Cloudflare tunneli: port ochish va doimiy IP kerak emas, HTTPS'ni Cloudflare beradi.
+  # Token: Cloudflare Zero Trust -> Networks -> Tunnels (deploy/HOME-TUNNEL.md)
+  cloudflared:
+    <<: *restart
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    container_name: baxamed-tunnel
+    depends_on:
+      - web
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+  # 2-usul: o'z serveri (VPS). Internetga chiquvchi yagona eshik: HTTPS, sertifikat, www -> asosiy domen
+  caddy:
+    <<: *restart
+    profiles: ["vps"]
+    image: caddy:2-alpine
+    container_name: baxamed-caddy
+    depends_on:
+      - web
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@baxamed.uz}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  klinika-data:
+  klinika-files:
+  caddy-data:
+  caddy-config:

@@ -63,7 +63,9 @@ export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false 
     <section className="panel timeoff">
       <h2 className="h3">{t("Ta'til va dam olish kunlari")}</h2>
       <p className="muted small">
-        {t("Bu kunlarda bemorlar {0} yozila olmaydi. Haftalik jadval o'zgarmaydi.", { 0: forAdmin ? 'shifokorga' : 'sizga' })}
+        {forAdmin
+          ? t("Bu kunlarda bemorlar shifokorga yozila olmaydi. Haftalik jadval o'zgarmaydi.")
+          : t("Bu kunlarda bemorlar sizga yozila olmaydi. Haftalik jadval o'zgarmaydi.")}
       </p>
 
       <form className="timeoff-form" onSubmit={submit}>
@@ -80,13 +82,13 @@ export default function TimeOffSection({ api = doctorPanelApi, forAdmin = false 
 
       {data?.length > 0 && (
         <ul className="plain-list timeoff-list">
-          {data.map((t) => (
-            <li key={t.id} className="plain-row">
+          {data.map((off) => (
+            <li key={off.id} className="plain-row">
               <span className="grow">
-                <strong>{formatRange(t.startDate, t.endDate)}</strong>
-                {t.reason && <span className="muted">, {t.reason}</span>}
+                <strong>{formatRange(off.startDate, off.endDate)}</strong>
+                {off.reason && <span className="muted">, {off.reason}</span>}
               </span>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(t.id)}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(off.id)}>
                 {t("Olib tashlash")}
               </button>
             </li>

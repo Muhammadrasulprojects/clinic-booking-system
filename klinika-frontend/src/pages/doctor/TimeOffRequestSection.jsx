@@ -57,10 +57,12 @@ export default function TimeOffRequestSection({ onSent }) {
         <>
           <h3 className="h4">{t("Tasdiqlangan ta'tillar")}</h3>
           <ul className="plain-list">
-            {data.map((t) => (
-              <li key={t.id} className="plain-row">
-                <strong>{formatRange(t.startDate, t.endDate)}</strong>
-                {t.reason && <span className="muted">, {t.reason}</span>}
+            {data.map((off) => (
+              <li key={off.id} className="plain-row">
+                <span className="grow">
+                  <strong>{formatRange(off.startDate, off.endDate)}</strong>
+                  {off.reason && <span className="muted">, {off.reason}</span>}
+                </span>
               </li>
             ))}
           </ul>

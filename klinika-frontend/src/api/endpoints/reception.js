@@ -1,27 +1,13 @@
 import { api, downloadFile } from '../client.js'
 import { labForm } from './forms.js'
 
-/** Registratura, kassa, CRM, paketlar, promo-kodlar, ombor, o'zgartirish so'rovlari. */
+/** Registratura, kassa, CRM, promo-kodlar, ombor, o'zgartirish so'rovlari. */
 export const requestApi = {
   list: (status) => api('/api/admin/requests', { params: { status } }),
   count: () => api('/api/admin/requests/count'),
   approve: (id, cancelExisting, note) =>
     api(`/api/admin/requests/${id}/approve`, { method: 'POST', body: { cancelExisting, note: note || null } }),
   reject: (id, note) => api(`/api/admin/requests/${id}/reject`, { method: 'POST', body: { note } }),
-}
-
-export const packageApi = {
-  adminList: () => api('/api/admin/packages'),
-  create: (data) => api('/api/admin/packages', { method: 'POST', body: data }),
-  update: (id, data) => api(`/api/admin/packages/${id}`, { method: 'PUT', body: data }),
-  catalog: () => api('/api/reception/packages'),
-  sell: (data) => api('/api/reception/packages/sell', { method: 'POST', body: data }),
-  ofPatient: (patientId) => api(`/api/reception/patients/${patientId}/packages`),
-  refund: (id, reason) => api(`/api/reception/patient-packages/${id}/refund`, { method: 'POST', body: { reason } }),
-  forInvoice: (invoiceId) => api(`/api/reception/invoices/${invoiceId}/packages`),
-  apply: (invoiceId, patientPackageId) =>
-    api(`/api/reception/invoices/${invoiceId}/package`, { method: 'POST', body: { patientPackageId } }),
-  release: (invoiceId) => api(`/api/reception/invoices/${invoiceId}/package/release`, { method: 'POST' }),
 }
 
 export const promoApi = {
@@ -34,7 +20,7 @@ export const promoApi = {
 
 export const crmApi = {
   summary: (lapsedDays) => api('/api/reception/crm/summary', { params: { lapsedDays } }),
-  segment: (key, lapsedDays) => api(`/api/reception/crm/segments/${key}`, { params: { lapsedDays } }),
+  segment: (key, lapsedDays, withDone = false) => api(`/api/reception/crm/segments/${key}`, { params: { lapsedDays, withDone } }),
   contacts: (patientId) => api(`/api/reception/crm/patients/${patientId}/contacts`),
   log: (data) => api('/api/reception/crm/contacts', { method: 'POST', body: data }),
   message: (data) => api('/api/reception/crm/messages', { method: 'POST', body: data }),

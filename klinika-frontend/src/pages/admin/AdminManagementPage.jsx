@@ -24,9 +24,9 @@ export default function AdminManagementPage() {
     }
   }
 
-  const setPeriod = (f, t) => {
+  const setPeriod = (f, until) => {
     setFrom(f)
-    setTo(t)
+    setTo(until)
   }
   const now = new Date()
   const prevMonthStart = toISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1))
@@ -59,7 +59,7 @@ export default function AdminManagementPage() {
           <section className="panel mgmt-insights" aria-labelledby="ins-title">
             <h2 id="ins-title" className="h3">{t("Asosiy xulosalar")}</h2>
             <ul>
-              {data.insights.map((t) => <li key={t}>{t}</li>)}
+              {data.insights.map((line) => <li key={line}>{line}</li>)}
             </ul>
           </section>
 

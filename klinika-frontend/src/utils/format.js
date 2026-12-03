@@ -101,7 +101,7 @@ export function initials(fullName = '') {
 }
 
 export const STATUS = {
-  PENDING: { label: t('Kutilmoqda'), tone: 'pending' },
+  PENDING: { label: t('Tasdiq kutilmoqda'), tone: 'pending' },
   CONFIRMED: { label: t('Tasdiqlangan'), tone: 'confirmed' },
   COMPLETED: { label: t("O'tkazildi"), tone: 'done' },
   CANCELLED: { label: t('Bekor qilingan'), tone: 'muted' },
@@ -194,7 +194,7 @@ export function formatSum(value) {
 }
 
 export const PAYMENT_METHODS = { CASH: t('Naqd'), CARD: t('Karta'), TRANSFER: t("O'tkazma"), PACKAGE: t('Paket') }
-/** Kassada qo'lda tanlanadigan usullar: paket orqali to'lov alohida tugma bilan amalga oshadi. */
+/** Kassada tanlanadigan usullar. "Paket" faqat eski to'lovlarni ko'rsatish uchun qolgan. */
 export const MANUAL_METHODS = Object.entries(PAYMENT_METHODS).filter(([k]) => k !== 'PACKAGE')
 
 export const INVOICE_STATUS = {

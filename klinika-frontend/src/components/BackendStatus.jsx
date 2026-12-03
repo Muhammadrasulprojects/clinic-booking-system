@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { t } from '../i18n/index.js'
 
 /** Backend shu versiyada bo'lishi kerak (klinika-backend: config/VersionController.VERSION). */
-export const EXPECTED_VERSION = '11.0'
-export const EXPECTED_SCHEMA = 18
+export const EXPECTED_VERSION = '16.1'
+export const EXPECTED_SCHEMA = 20
 
 /**
  * Backend ishlamasa yoki eski versiya ishlayotgan bo'lsa (yangi kod yuklangan, lekin Docker qayta yig'ilmagan),

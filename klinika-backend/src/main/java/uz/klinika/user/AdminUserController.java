@@ -71,6 +71,12 @@ public class AdminUserController {
     public record PermissionsRequest(List<Permission> permissions) {
     }
 
+    /** Parolni unutgan foydalanuvchiga vaqtinchalik parol (faqat shu javobda ko'rinadi). */
+    @PostMapping("/{id}/temp-password")
+    public AdminUserService.TempPassword tempPassword(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
+        return adminUserService.issueTemporaryPassword(current.id(), id);
+    }
+
     @PostMapping("/{id}/2fa/reset")
     public AdminUserResponse resetTwoFactor(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
         return adminUserService.resetTwoFactor(current.id(), id);

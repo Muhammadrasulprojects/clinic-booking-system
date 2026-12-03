@@ -7,6 +7,7 @@ import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
+import Modal from '../../components/Modal.jsx'
 import { formatDayMonth } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
@@ -29,7 +30,8 @@ export default function AdminUsersPage() {
   const { user: me } = useAuth()
   const [role, setRole] = useState('PATIENT')
   const [permsFor, setPermsFor] = useState(null)
-  const [confirm, setConfirm] = useState(null) // { type: '2fa' | 'logout', user }
+  const [confirm, setConfirm] = useState(null) // { type: '2fa' | 'logout' | 'temp', user }
+  const [issued, setIssued] = useState(null) // { user, password }: vaqtinchalik parol faqat shu oynada bir marta ko'rinadi
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
@@ -38,15 +40,15 @@ export default function AdminUsersPage() {
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
   const { data, error, loading, reload } = useLoad(() => adminApi.users({ role, q, page, size: 20 }), [role, q, page], 'admin:users')
-  const tab = TABS.find((t) => t.role === role)
+  const tab = TABS.find((x) => x.role === role)
   const isPatients = role === 'PATIENT'
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setQ(search.trim())
       setPage(0)
     }, 300)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [search])
 
   const switchTab = (next) => {
@@ -78,10 +80,10 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.role} type="button" role="tab" aria-selected={role === t.role}
-            className={`tab${role === t.role ? ' is-active' : ''}`} onClick={() => switchTab(t.role)}>
-            {t.label}
+        {TABS.map((x) => (
+          <button key={x.role} type="button" role="tab" aria-selected={role === x.role}
+            className={`tab${role === x.role ? ' is-active' : ''}`} onClick={() => switchTab(x.role)}>
+            {x.label}
           </button>
         ))}
       </div>
@@ -117,7 +119,9 @@ export default function AdminUsersPage() {
                 <tr key={u.id} className={u.enabled ? '' : 'is-off'}>
                   <td>
                     {u.fullName}
+                    {u.demo && <> <span className="badge badge-pending">{t("Demo")}</span></>}
                     <div className="muted small">{shownEmail(u.email)}</div>
+                    {u.mustChangePassword && <div className="small">{t("Vaqtinchalik parol berilgan, hali almashtirilmagan")}</div>}
                   </td>
                   <td>{u.phone ?? '—'}</td>
                   <td>{formatDayMonth(u.createdAt)}</td>
@@ -139,6 +143,11 @@ export default function AdminUsersPage() {
                     {u.twoFactorEnabled && u.id !== me.id && (
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirm({ type: '2fa', user: u })}>
                         {t("2FA'ni o'chirish")}
+                      </button>
+                    )}
+                    {u.id !== me.id && u.role !== 'ADMIN' && !u.demo && (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirm({ type: 'temp', user: u })}>
+                        {t("Vaqtinchalik parol")}
                       </button>
                     )}
                     {u.id !== me.id && (
@@ -178,12 +187,16 @@ export default function AdminUsersPage() {
 
       {confirm && (
         <ConfirmDialog
-          title={confirm.type === '2fa' ? t("Ikki bosqichli kirishni o'chirish") : t("Barcha seanslarni yopish")}
-          confirmText={confirm.type === '2fa' ? t("O'chirish") : t("Yopish")}
-          danger
+          title={confirm.type === '2fa' ? t("Ikki bosqichli kirishni o'chirish")
+            : confirm.type === 'temp' ? t("Vaqtinchalik parol berish") : t("Barcha seanslarni yopish")}
+          confirmText={confirm.type === '2fa' ? t("O'chirish") : confirm.type === 'temp' ? t("Parol yaratish") : t("Yopish")}
+          danger={confirm.type !== 'temp'}
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
-            if (confirm.type === '2fa') {
+            if (confirm.type === 'temp') {
+              const res = await adminApi.tempPassword(confirm.user.id)
+              setIssued({ user: confirm.user, password: res.password })
+            } else if (confirm.type === '2fa') {
               await adminApi.resetTwoFactor(confirm.user.id)
               setNotice(t("{0}: ikki bosqichli kirish o'chirildi. Xodim uni profilida qaytadan yoqishi kerak.", { 0: confirm.user.fullName }))
             } else {
@@ -193,7 +206,9 @@ export default function AdminUsersPage() {
             reload()
           }}
         >
-          {confirm.type === '2fa'
+          {confirm.type === 'temp'
+            ? t("{0} parolini unutganmi? Parollar shifrlangan holda saqlanadi, ularni hech kim, admin ham ko'ra olmaydi. Shuning uchun yangi vaqtinchalik parol yaratiladi: eski parol va ochiq seanslar darhol ishlamay qoladi, u birinchi kirishda o'z parolini qo'yadi. Avval bu haqiqatan o'sha odam ekaniga ishonch hosil qiling.", { 0: confirm.user.fullName })
+            : confirm.type === '2fa'
             ? t("Faqat xodim telefonini yo'qotgan bo'lsa va bu haqiqatan u ekaniga ishonch hosil qilgan bo'lsangiz. Keyin u faqat parol bilan kiradi.")
             : t("{0} barcha qurilmalarda tizimdan chiqariladi. Akkaunt o'g'irlangan deb gumon qilsangiz, ishlating.", { 0: confirm.user.fullName })}
         </ConfirmDialog>
@@ -212,6 +227,8 @@ export default function AdminUsersPage() {
         />
       )}
 
+      {issued && <TempPasswordDialog issued={issued} onClose={() => setIssued(null)} />}
+
       {toBlock && (
         <ConfirmDialog
           title={t("{0}ni bloklash", { 0: tab.one })}
@@ -224,9 +241,36 @@ export default function AdminUsersPage() {
             reload()
           }}
         >
-          {t("{0} tizimga kira olmaydi va hozir ochiq turgan sessiyasi ham darhol to'xtaydi.{1} Keyinroq blokdan chiqarish mumkin.", { 0: toBlock.fullName, 1: isPatients && ' Uning kelgusi barcha qabullari bekor qilinadi.' })}
+          {t("{0} tizimga kira olmaydi va hozir ochiq turgan sessiyasi ham darhol to'xtaydi.{1} Keyinroq blokdan chiqarish mumkin.", { 0: toBlock.fullName, 1: isPatients && ` ${t("Uning kelgusi barcha qabullari bekor qilinadi.")}` })}
         </ConfirmDialog>
       )}
     </div>
+  )
+}
+
+/** Vaqtinchalik parol: faqat shu oynada bir marta ko'rinadi (yopilgach qayta ko'rib bo'lmaydi). */
+function TempPasswordDialog({ issued, onClose }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(issued.password)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <Modal title={t("Vaqtinchalik parol")} onClose={onClose}
+      footer={<button type="button" className="btn btn-primary" onClick={onClose}>{t("Tayyor")}</button>}>
+      <div className="stack">
+        <p>{t("{0} uchun yangi parol:", { 0: issued.user.fullName })}</p>
+        <div className="temp-password">
+          <code>{issued.password}</code>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>{copied ? t("Nusxalandi") : t("Nusxalash")}</button>
+        </div>
+        <p className="muted small">{t("Kirish uchun: {0}", { 0: issued.user.email })}</p>
+        <Alert tone="info">{t("Parolni faqat o'sha odamga, shaxsan yoki telefonda ayting. Bu oyna yopilgach, parolni qayta ko'rib bo'lmaydi. Birinchi kirishda u o'z parolini qo'yadi.")}</Alert>
+      </div>
+    </Modal>
   )
 }

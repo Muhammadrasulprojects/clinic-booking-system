@@ -7,62 +7,42 @@ import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import RecordView from '../../components/RecordView.jsx'
 import RecordsTabs from '../../components/RecordsTabs.jsx'
-import LabResultList from '../../components/LabResultList.jsx'
-import { InvoicesBlock, OrdersBlock } from '../../components/PatientBlocks.jsx'
-import { plural, t } from '../../i18n/index.js'
+import { formatLongDate } from '../../utils/format.js'
+import { t } from '../../i18n/index.js'
 
 const ALL = 'all'
 const SELF = 'self'
 
-/** Bemorning tibbiy kartasi: o'zi va oila a'zolari bo'yicha xulosalar, retseptlar va tahlil natijalari. */
+/**
+ * Tashriflar: har bir qabul bitta qisqa qator (sana, shifokor, tashxis). Bosilganda shifokorning
+ * to'liq xulosasi ochiladi. Oila a'zolari bo'lsa, kim bo'yicha ko'rishni tanlash mumkin.
+ */
 export default function MyRecordsPage() {
   const { data, error, loading } = useLoad(() => appointmentApi.records(), [], 'my:records')
-  const { data: labs, error: labError } = useLoad(() => appointmentApi.labResults(), [], 'my:labs')
   const { hash } = useLocation()
-  const [downloading, setDownloading] = useState(null)
   const [downloadError, setDownloadError] = useState(null)
   const [person, setPerson] = useState(ALL)
+  const target = hash.startsWith('#visit-') ? hash.slice(1) : null
 
-  // "Mening qabullarim"dan kelganda kerakli tashrifga o'tkazamiz
+  // "Mening qabullarim"dan kelganda kerakli tashrif ochiq turadi va ko'rinadi
   useEffect(() => {
-    if (data && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
-  }, [data, hash])
+    if (data && target) document.getElementById(target)?.scrollIntoView({ block: 'start' })
+  }, [data, target])
 
-  // Filtr: yozuvlarda uchragan kishilar. Oila a'zolari bo'lmasa, filtr ko'rsatilmaydi.
   const people = useMemo(() => {
     const map = new Map()
-    ;[...(data ?? []), ...(labs ?? [])].forEach((x) => {
-      if (x.familyMemberId) map.set(String(x.familyMemberId), x.patientName)
-    })
+    ;(data ?? []).forEach((x) => x.familyMemberId && map.set(String(x.familyMemberId), x.patientName))
     return [...map.entries()]
-  }, [data, labs])
+  }, [data])
+  const records = (data ?? []).filter((x) => person === ALL || (person === SELF ? !x.familyMemberId : String(x.familyMemberId) === person))
 
-  const matches = (x) => person === ALL || (person === SELF ? !x.familyMemberId : String(x.familyMemberId) === person)
-  const records = (data ?? []).filter(matches)
-  const results = (labs ?? []).filter(matches)
-
-  const download = async (record) => {
-    setDownloading(record.appointmentId)
-    setDownloadError(null)
-    try {
-      await appointmentApi.recordPdf(record.appointmentId)
-    } catch (err) {
-      setDownloadError(err.message)
-    } finally {
-      setDownloading(null)
-    }
-  }
+  const download = (record) => appointmentApi.recordPdf(record.appointmentId).catch((err) => setDownloadError(err.message))
 
   return (
     <div className="container page narrow">
       <RecordsTabs />
-      <div className="page-head">
-        <h1>{t('Tibbiy karta')}</h1>
-        {data?.length > 0 && <p className="muted">{plural(records.length, 'ta tashrif', ['визит', 'визита', 'визитов'], ['visit', 'visits'])}</p>}
-      </div>
-      <p className="muted measure">
-        {t("Shifokorlar qabuldan keyin yozgan xulosa va retseptlar. Bu ma'lumotni faqat siz va sizni qabul qilgan shifokorlar ko'radi.")}
-      </p>
+      <div className="page-head"><h1>{t('Tashriflar')}</h1></div>
+      <p className="muted measure">{t("Har bir qabuldan keyin shifokor yozgan xulosa. Ochish uchun tashrifni bosing.")}</p>
 
       {people.length > 0 && (
         <div className="tabs" role="tablist" aria-label={t('Kimning kartasi')}>
@@ -75,43 +55,35 @@ export default function MyRecordsPage() {
         </div>
       )}
 
-      <Alert>{error?.message || labError?.message}</Alert>
+      <Alert>{error?.message}</Alert>
       <Alert onClose={() => setDownloadError(null)}>{downloadError}</Alert>
 
-      {results.length > 0 && (
-        <section className="lab-section" aria-labelledby="lab-title">
-          <h2 id="lab-title" className="h3">{t('Tahlil natijalari')}</h2>
-          <LabResultList results={results} download={appointmentApi.labFile} showPerson={person === ALL && people.length > 0} />
-        </section>
-      )}
-
-      <OrdersBlock />
-      <InvoicesBlock />
-
-      {loading ? (
+      {loading && !data ? (
         <Loading />
       ) : records.length === 0 ? (
-        <EmptyState title={t("Tibbiy yozuvlar hali yo'q")}>
+        <EmptyState title={t("Tashriflar hali yo'q")}>
           {t("Qabuldan keyin shifokor xulosasi shu yerda paydo bo'ladi.")}{' '}
           <Link to="/doctors">{t('Qabulga yozilish')}</Link>
         </EmptyState>
       ) : (
-        <div className="record-list">
-          {results.length > 0 && <h2 className="h3">{t('Xulosa va retseptlar')}</h2>}
-          {records.map((record) => (
-            <RecordView
-              key={record.id}
-              record={record}
-              showPerson={people.length > 0}
-              actions={
-                <button type="button" className="btn btn-ghost btn-sm" disabled={downloading === record.appointmentId}
-                  onClick={() => download(record)}>
-                  {downloading === record.appointmentId ? t('Tayyorlanmoqda') : t('PDF yuklab olish')}
-                </button>
-              }
-            />
+        <ul className="visit-list">
+          {records.map((record, i) => (
+            <li key={record.id}>
+              <details className="visit" open={target ? target === `visit-${record.appointmentId}` : i === 0}>
+                <summary>
+                  <span className="visit-date">{formatLongDate(record.visitAt)}</span>
+                  <span className="visit-who">
+                    {people.length > 0 && <strong>{record.patientName} · </strong>}
+                    {record.doctorName}, {t(record.specialtyName)}
+                  </span>
+                  <span className="visit-diag">{record.diagnosis || t("Tashxis yozilmagan")}</span>
+                </summary>
+                <RecordView record={record} bare
+                  actions={<button type="button" className="btn btn-ghost btn-sm" onClick={() => download(record)}>{t('PDF yuklab olish')}</button>} />
+              </details>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   )

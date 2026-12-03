@@ -111,9 +111,10 @@ public class RecordService {
             p.setFrequency(blankToNull(item.frequency()));
             p.setDuration(blankToNull(item.duration()));
             p.setNote(blankToNull(item.note()));
+            // Har biri alohida saqlanadi ("kuniga 2 mahal" kunsiz ham ma'noli). Eslatma faqat ikkalasi bo'lsa yoqiladi.
             boolean scheduled = item.timesPerDay() != null && item.days() != null;
-            p.setTimesPerDay(scheduled ? item.timesPerDay() : null);
-            p.setDays(scheduled ? item.days() : null);
+            p.setTimesPerDay(item.timesPerDay());
+            p.setDays(item.days());
             if (item.stockItemId() != null) {
                 if (!stockService.itemExists(item.stockItemId())) {
                     throw new BadRequestException("Ombordagi mahsulot topilmadi: " + item.drugName());

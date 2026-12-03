@@ -25,6 +25,10 @@ export default [
       'react/jsx-uses-react': 'off',
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
       'react-refresh/only-export-components': 'off',
+      // t() — tarjima funksiyasi. O'zgaruvchini ham "t" deb atash uni yopib qo'yadi va sahifa yiqiladi.
+      'no-restricted-syntax': ['error',
+        { selector: "VariableDeclarator > Identifier.id[name='t']", message: "'t' tarjima funksiyasi: o'zgaruvchiga boshqa nom bering" },
+        { selector: ":function > Identifier.params[name='t']", message: "'t' tarjima funksiyasi: parametrga boshqa nom bering" }],
     },
   },
   {

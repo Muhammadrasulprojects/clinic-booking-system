@@ -62,9 +62,18 @@ export function applyLang(value, remember = true) {
 export function t(text, vars) {
   let out = lang === 'uz' ? text : (dict[text] ?? text)
   if (vars) {
-    for (const [key, value] of Object.entries(vars)) out = out.replaceAll(`{${key}}`, value ?? '')
+    // false/null/undefined bo'sh joy bo'ladi: { 1: shart && ', qabulda' } matnga "false" qo'shib yubormaydi
+    for (const [key, value] of Object.entries(vars)) out = out.replaceAll(`{${key}}`, value === false || value == null ? '' : value)
   }
   return out
+}
+
+/**
+ * Ma'lumot nomlari (xizmat, mutaxassislik, shifokor haqida matn, tizim yozgan izohlar) uchun: lug'atda shu
+ * matnning tarjimasi bo'lsa (masalan, demo xizmatlar), tarjimasi; bo'lmasa o'zi. Bo'sh qiymat o'zgarmaydi.
+ */
+export function td(text) {
+  return text == null || text === '' ? text : t(text)
 }
 
 /**

@@ -115,7 +115,7 @@ class MedicalSummaryPdf {
                     for (RecordResponse.Item i : r.items()) {
                         if (!drugs.isEmpty()) drugs.append('\n');
                         drugs.append("• ").append(i.drugName());
-                        for (String part : new String[]{i.dosage(), i.frequency(), i.duration()}) {
+                        for (String part : new String[]{i.dosage(), i.howOften(lang), i.howLong(lang)}) {
                             if (part != null && !part.isBlank()) drugs.append(", ").append(part);
                         }
                     }

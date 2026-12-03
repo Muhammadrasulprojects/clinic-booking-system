@@ -172,7 +172,7 @@ public class AppointmentService {
     private AppointmentResponse finish(Long doctorUserId, Long appointmentId, AppointmentStatus target) {
         Appointment a = loadForDoctor(doctorUserId, appointmentId);
         if (!a.getStatus().isActive()) {
-            throw new BadRequestException("Bu qabulning holatini o'zgartirib bo'lmaydi (holati: " + a.getStatus() + ")");
+            throw new BadRequestException(a.getStatus().whyClosed());
         }
         // Bemor erta kelib navbatga qo'shilgan bo'lsa, shifokor uni belgilangan vaqtdan oldin ham qabul qila oladi
         if (a.getCheckedInAt() == null && a.getStartAt().isAfter(LocalDateTime.now(clock))) {
@@ -206,7 +206,7 @@ public class AppointmentService {
     public AppointmentResponse cancelByStaff(Long appointmentId) {
         Appointment a = load(appointmentId);
         if (!a.getStatus().isActive()) {
-            throw new BadRequestException("Bu qabulni bekor qilib bo'lmaydi (holati: " + a.getStatus() + ")");
+            throw new BadRequestException(a.getStatus().whyClosed());
         }
         a.setStatus(AppointmentStatus.CANCELLED);
         events.publishEvent(AppointmentMailEvent.of(MailType.CANCELLED, a));

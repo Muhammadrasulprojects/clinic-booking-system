@@ -43,12 +43,15 @@ Ilovani IDE'dan ishga tushirsangiz, pochtani ham ko'taring: `docker compose up -
 
 | Rol    | Email                       | Parol        |
 |--------|-----------------------------|--------------|
-| Admin  | admin@klinika.uz            | Admin12345   |
-| Registrator | registrator@klinika.uz | Reception12345 |
-| Laborant | laborant@klinika.uz | Laborant12345 |
-| Doctor | aziz.karimov@klinika.uz     | Doctor12345  |
-| Doctor | malika.yusupova@klinika.uz  | Doctor12345  |
-| Doctor | bobur.rahimov@klinika.uz    | Doctor12345  |
+| Admin  | admin@baxamed.uz            | Admin12345 (lokal; serverda `.env` dagi `ADMIN_PASSWORD`) |
+| Registrator (demo) | registrator@baxamed.uz | Reception12345 |
+| Laborant (demo) | laborant@baxamed.uz | Laborant12345 |
+| Shifokor (demo) | aziz.karimov@baxamed.uz | Doctor12345 |
+| Shifokor | malika.yusupova@baxamed.uz, bobur.rahimov@baxamed.uz | Doctor12345 |
+| Bemor (demo) | bemor@baxamed.uz | Patient12345 |
+
+Saytda bular kirish sahifasidagi **"Demo sifatida kirish"** tugmalari bilan parolsiz ochiladi (admin demo yo'q).
+Eski `@klinika.uz` manzillari V20 migratsiyasida avtomatik `@baxamed.uz` ga o'zgaradi.
 
 Bemor akkauntini `POST /api/auth/register` orqali yarating. Swagger'da `login` qilib, olingan tokenni
 **Authorize** tugmasiga qo'ying.
@@ -493,3 +496,64 @@ Har bir sinf bitta vazifa bajaradi; SQL so'rovlari va xabar matnlari aynan o'zi 
 | `portal/MedicalSummaryService` (363) | `MedicalSummaryService` (ma'lumot yig'ish, ruxsat, ilovalar) + `MedicalSummaryPdf` (PDF chizish) + `MedicalSummaryData` + `PdfMerge` |
 
 Yordamchi sinflar (`ReportMetrics`, `StockLedger`, `MedicalSummaryPdf` va h.k.) package-private: paketdan tashqarida faqat ochiq servislar ko'rinadi.
+
+## 13-bosqich: tushunarli xato xabarlari
+
+Yopilgan qabul bilan amal qilinganda xabarda kod ("holati: CANCELLED") o'rniga oddiy jumla chiqadi: "Bu qabul bekor qilingan", "Bu qabul allaqachon yakunlangan", "Bu qabulga bemor kelmagan deb belgilangan" (`AppointmentStatus.whyClosed()`, uz/ru/en). API o'zgarmadi, versiya 11.0 / schema 18.
+
+## 14-bosqich: dori qabul tartibi
+
+- Retseptdagi "kuniga necha mahal" va "necha kun" endi bir-biridan mustaqil saqlanadi ("kuniga 2 mahal" kun sonisiz ham yo'qolmaydi). Ichish eslatmasi avvalgidek faqat ikkalasi ham to'ldirilganda yoqiladi.
+- PDF'larda (retsept, tibbiy ko'chirma) "Qabul qilish tartibi" va "Muddat" shifokor matn yozmagan bo'lsa, shu qiymatlardan tanlangan tilda yoziladi: "Kuniga 2 mahal / 2 раз(а) в день / 2 times a day", "5 kun / 5 дн. / 5 days" (`RecordResponse.Item.howOften/howLong`).
+- API o'zgarmadi: versiya 11.0 / schema 18.
+
+## 15-bosqich: xizmat paketlari olib tashlandi (migratsiya V19)
+
+- `servicepackage` moduli, `/api/admin/packages`, `/api/reception/packages*`, `/api/reception/patient-packages/*`, `/api/appointments/my-packages` manzillari va `PACKAGES` ruxsati olib tashlandi.
+- V19: paket jadvallari (`service_packages`, `service_package_items`, `patient_packages`, `patient_package_items`, `package_payments`, `package_usages`) o'chiriladi. Xodimlarning saqlangan ruxsatlaridan `PACKAGES` olinadi (faqat shu ruxsati bo'lgan xodim ruxsatsiz qoladi, rol bo'yicha standartga qaytmaydi).
+- Tarix saqlanadi: eski hisoblardagi `PACKAGE` usulidagi to'lovlar va chekdagi "Paket" yozuvi, audit jurnalidagi `PACKAGE_*` yozuvlari, yopilgan smenalarning kutilgan summasi o'zgarmaydi. Yangi to'lovda `PACKAGE` usulini tanlab bo'lmaydi.
+- Rahbar hisobotidan paket sotuvi va paketdan ishlatilgan xizmatlar olib tashlandi. Kassa tushumi endi faqat naqd/karta/o'tkazma to'lovlari (o'chirilgan paket sotuvlari tarixiy hisobotlarda ko'rinmaydi).
+- Versiya: `{"version":"15.0","schema":19}`.
+
+> V19'dan oldin zaxira nusxa olingan bo'lsa (Admin → Tizim), paket ma'lumotlari o'sha nusxada qoladi.
+
+## 16-bosqich: baholash, mijozlar, laboratoriya, tizim holati va tarjima
+
+- **Baholash.** Har bir tugagan qabuldan keyin bemordan shifokorga 1–5 yulduz baho so'raladi (oxirgi 30 kun, baho qo'yilmagan qabullar). "Klinikamizni do'stlaringizga tavsiya qilarmidingiz?" (0–10) savoli bemorga **faqat bir marta** — birinchi baholash kartochkasida beriladi: `GET /api/appointments/surveys` javobida `askClinic`. Ikkinchi marta klinika bahosi yuborilsa — 409.
+- **Mijozlar (CRM).** Ro'yxat qoidasi: bemor sabab paydo bo'lganda ro'yxatga tushadi va shu ro'yxat bo'yicha natija yozilgach chiqadi. "Javob bermadi" — ro'yxatda qoladi; "Qachon qayta bog'lanish" sanasi berilsa — o'sha kuni yana chiqadi; yangi sabab (yangi qarz, yangi kelmay qolish) — yana ro'yxatda. `GET /api/reception/crm/segments/{key}?withDone=true` — bog'lanilganlar ham (`done=true`). Qayta ko'rik ro'yxatida bemor bir marta chiqadi (eng so'nggi tavsiya, oxirgi 90 kun). Sabab matni (`detail`) so'rov tilida.
+- **Laboratoriya.** Yopilgan buyurtma natijalarini laborant 24 soat ichida tuzata oladi (`POST /api/lab/orders/{id}/values`): holat o'zgarmaydi, bemorga qayta xabar ketmaydi, jurnalga yoziladi.
+- **Tizim.** `backup` konteyneri har daqiqada `/backups/heartbeat` yozadi. `GET /api/admin/system` javobida `backups.alive`, `heartbeatAt`, `requestedAt`: xizmat to'xtab qolsa admin sahifasida ogohlantirish chiqadi.
+- **Tarjima.** Audit jurnali tafsilotlari, CSV sarlavhalari va Telegram javoblari ham tanlangan tilda.
+- Migratsiya yo'q. Versiya: `{"version":"16.0","schema":19}`.
+
+## Internetga chiqarish (baxamed.uz)
+
+Alohida fayl: `docker-compose.prod.yml` (alohida loyiha nomi `baxamed` va o'z hajmlari, parollar `.env` dan). Ikki usul:
+
+- **Bepul, o'z kompyuteringizdan** (Cloudflare Tunnel): [`deploy/HOME-TUNNEL.md`](deploy/HOME-TUNNEL.md)
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File deploy\gen-env.ps1 baxamed.uz   # .env, keyin TUNNEL_TOKEN qo'shiladi
+  docker compose -f docker-compose.prod.yml --profile tunnel up -d --build
+  ```
+- **O'z serveri (VPS)**, HTTPS Caddy orqali: [`deploy/DEPLOY.md`](deploy/DEPLOY.md)
+  ```bash
+  sh deploy/setup-server.sh && sh deploy/gen-env.sh baxamed.uz siz@email.uz
+  docker compose -f docker-compose.prod.yml --profile vps up -d --build
+  ```
+
+Frontend nginx endi oldidagi proksidan (Caddy) kelgan haqiqiy foydalanuvchi IP manzili va `https` belgisini backendga uzatadi
+(faqat ichki tarmoq manzillariga ishoniladi).
+
+## 16.1-versiya: demo kirish va vaqtinchalik parol (migratsiya V20)
+
+- **Kirish sahifasi:** "Sinov uchun akkauntlar" bloki olib tashlandi. O'rniga **"Demo sifatida kirish"** tugmalari bor: Bemor, Shifokor, Registrator, Laborant
+  (`GET /api/auth/demo`, `POST /api/auth/demo {"role":"DOCTOR"}`). Ular faqat `DEMO_DATA=true` bo'lsa ishlaydi.
+  Admin demo yo'q: u boshqa foydalanuvchilarni bloklashi va sozlamalarni o'zgartirishi mumkin edi.
+- **Demo akkauntlar** (`users.demo`): unga hamma kiradi, shuning uchun parol, ism, 2FA, Telegram va "hamma qurilmalardan chiqish" taqiqlangan (403).
+  Saytda "Demo rejim" ogohlantirishi turadi.
+- **Parolni unutgan foydalanuvchi:** parollar BCrypt xeshi sifatida saqlanadi, ularni hech kim, admin ham ko'ra olmaydi va bu ataylab shunday.
+  Admin → Foydalanuvchilar → **"Vaqtinchalik parol"** (`POST /api/admin/users/{id}/temp-password`): yangi parol faqat shu javobda bir marta
+  ko'rinadi, eski parol va seanslar darhol ishlamay qoladi, foydalanuvchi birinchi kirishda o'z parolini qo'yadi (`must_change_password`).
+  Admin o'zi va boshqa adminlar uchun bu amalni bajara olmaydi. Amal jurnalga yoziladi (`TEMP_PASSWORD_ISSUED`).
+- `klinika.uz` → `baxamed.uz`: standart admin `admin@baxamed.uz`, demo akkauntlar yangi domenda.
+- Versiya: `{"version":"16.1","schema":20}`.

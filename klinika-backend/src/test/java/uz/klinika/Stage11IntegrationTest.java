@@ -68,6 +68,23 @@ class Stage11IntegrationTest {
     }
 
     @Test
+    void backupServiceHeartbeatAndRequestAreReported(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var service = new uz.klinika.system.BackupStatusService(dir.toString(), new com.fasterxml.jackson.databind.ObjectMapper(), "Asia/Tashkent");
+        assertThat(service.overview().alive()).isNull();
+        java.nio.file.Files.writeString(dir.resolve("heartbeat"), "x");
+        service.requestBackup();
+        var overview = service.overview();
+        assertThat(overview.available()).isTrue();
+        assertThat(overview.alive()).isTrue();
+        assertThat(overview.requested()).isTrue();
+        assertThat(overview.requestedAt()).isNotNull();
+        // Signal 10 daqiqa oldin bo'lsa: xizmat to'xtagan
+        java.nio.file.Files.setLastModifiedTime(dir.resolve("heartbeat"),
+                java.nio.file.attribute.FileTime.from(java.time.Instant.now().minusSeconds(600)));
+        assertThat(service.overview().alive()).isFalse();
+    }
+
+    @Test
     void specialtiesStillLoadThroughCache() {
         // Test profilida Redis bo'lmasa ham kesh yuklovchini chaqiradi va natija bir xil chiqadi
         var first = specialtyService.findAll();

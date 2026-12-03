@@ -14,8 +14,9 @@ export default function NpsPanel({ data, showDoctors }) {
   return (
     <>
       <dl className="kpis">
-        <Kpi label="NPS" value={data.nps > 0 ? `+${data.nps}` : data.nps} hint={t("tavsiya qiluvchilar − tanqidchilar, %")} wide />
-        <Kpi label={t("O'rtacha baho")} value={data.average.toFixed(1)} hint="10 balldan" />
+        <Kpi label={t("Tavsiya indeksi (NPS)")} value={data.nps > 0 ? `+${data.nps}` : data.nps}
+          hint={t("tavsiya qiladiganlar ulushi minus norozilar ulushi, %")} wide />
+        <Kpi label={t("O'rtacha baho")} value={data.average.toFixed(1)} hint={t("10 balldan")} />
         <Kpi label={t("Javoblar")} value={data.count} />
       </dl>
       <div className={`nps-split nps-${tone}`}>

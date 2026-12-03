@@ -4,7 +4,7 @@ import { useLoad } from '../../hooks/useLoad.js'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import { STATUS, addDays, formatDayMonth, formatMoney, toISODate } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 const PERIODS = [
   { days: 7, label: t("7 kun") },
@@ -81,7 +81,7 @@ export default function AdminStatsPage() {
 
             <section className="panel">
               <h2 className="h3">{t("Mutaxassisliklar bo'yicha")}</h2>
-              <HBars rows={data.bySpecialty.map((s) => ({ label: s.name, value: s.appointments }))} />
+              <HBars rows={data.bySpecialty.map((s) => ({ label: td(s.name), value: s.appointments }))} />
 
               <h2 className="h3 stats-sub">{t("Holatlar bo'yicha")}</h2>
               <HBars rows={Object.entries(data.byStatus).map(([k, v]) => ({ label: STATUS[k]?.label ?? k, value: v, tone: STATUS[k]?.tone }))} />

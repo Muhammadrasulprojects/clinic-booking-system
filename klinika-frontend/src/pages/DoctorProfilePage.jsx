@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { adminApi, appointmentApi, doctorApi, familyApi } from '../api/endpoints.js'
-import { t } from '../i18n/index.js'
+import { t, td } from '../i18n/index.js'
 import { useLoad } from '../hooks/useLoad.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Avatar from '../components/Avatar.jsx'
@@ -51,7 +51,7 @@ export default function DoctorProfilePage() {
             </div>
           </div>
 
-          {doctor.bio && <p className="measure">{doctor.bio}</p>}
+          {doctor.bio && <p className="measure">{td(doctor.bio)}</p>}
 
           <h2 className="h3">{t('Ish kunlari')}</h2>
           <table className="hours-table">
@@ -72,8 +72,8 @@ export default function DoctorProfilePage() {
             <>
               <h2 className="h3">{t('Ishlamaydigan kunlari')}</h2>
               <ul className="timeoff-public">
-                {doctor.timeOff.map((t) => (
-                  <li key={t.startDate}>{formatRange(t.startDate, t.endDate)}</li>
+                {doctor.timeOff.map((off) => (
+                  <li key={off.startDate}>{formatRange(off.startDate, off.endDate)}</li>
                 ))}
               </ul>
             </>
@@ -144,7 +144,7 @@ function BookingPanel({ doctor }) {
             <label key={s.id} className={`service-option${s.id === serviceId ? ' is-selected' : ''}`}>
               <input type="radio" name="service" checked={s.id === serviceId} onChange={() => setServiceId(s.id)} />
               <span className="service-name">
-                {s.name}
+                {td(s.name)}
                 <small>{formatDuration(s.durationMinutes)}</small>
               </span>
               <span className="service-price">{formatMoney(s.price)}</span>
@@ -188,7 +188,7 @@ function BookingPanel({ doctor }) {
           {result.appointment.familyMemberId
             ? t('{name} {when} ga yozildi', { name: result.appointment.patientName, when: formatDateTime(result.appointment.startAt) })
             : t('Siz {when} ga yozildingiz', { when: formatDateTime(result.appointment.startAt) })}
-          {result.appointment.serviceName && ` (${result.appointment.serviceName})`}.{' '}
+          {result.appointment.serviceName && ` (${td(result.appointment.serviceName)})`}.{' '}
           <Link to="/my/appointments">{t('Mening qabullarim')}</Link>
         </Alert>
       )}

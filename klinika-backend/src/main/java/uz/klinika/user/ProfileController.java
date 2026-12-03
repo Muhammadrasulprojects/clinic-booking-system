@@ -1,5 +1,6 @@
 package uz.klinika.user;
 
+import uz.klinika.common.DemoGuard;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -33,6 +34,7 @@ public class ProfileController {
     public UserResponse update(@AuthenticationPrincipal CurrentUser current,
                                @Valid @RequestBody UpdateProfileRequest req) {
         User user = load(current.id());
+        DemoGuard.deny(user); // demo shifokor ismini boshqa mehmonlar ham ko'radi
         user.setFullName(req.fullName().trim());
         user.setPhone(req.phone());
         doctorListCache.evict(); // shifokor o'z ismini o'zgartirsa, ochiq ro'yxat ham yangilansin

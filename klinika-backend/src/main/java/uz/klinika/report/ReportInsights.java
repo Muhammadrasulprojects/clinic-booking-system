@@ -86,15 +86,6 @@ final class ReportInsights {
                     "Скидки по промокодам превысили 10% выручки (" + d + "). Проверьте условия кодов.",
                     "Promo code discounts exceeded 10% of revenue (" + d + "). Review the code conditions."));
         }
-        if (marketing.packagesSold() > 0) {
-            long n = marketing.packagesSold();
-            String a = sum(marketing.packagesAmount(), l);
-            long used = marketing.packageServicesUsed();
-            out.add(pick(l,
-                    n + " ta paket sotildi (" + a + "), " + used + " ta xizmat paketdan ishlatildi.",
-                    "Продано пакетов: " + n + " (" + a + "), использовано услуг из пакетов: " + used + ".",
-                    n + " packages sold (" + a + "), " + used + " package services used."));
-        }
         if (crm.patientsContacted() > 0) {
             long c = crm.patientsContacted();
             long b = crm.bookedAfter();

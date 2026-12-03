@@ -49,8 +49,6 @@ import uz.klinika.schedule.ScheduleService;
 import uz.klinika.schedule.WorkingHours;
 import uz.klinika.schedule.WorkingHoursDto;
 import uz.klinika.schedule.WorkingHoursRepository;
-import uz.klinika.servicepackage.PackageDtos;
-import uz.klinika.servicepackage.PackageService;
 import uz.klinika.specialty.Specialty;
 import uz.klinika.specialty.SpecialtyRepository;
 import uz.klinika.timeoff.TimeOffRequest;
@@ -89,7 +87,6 @@ class Stage6IntegrationTest {
     @Autowired HealthProfileService healthService;
     @Autowired CertificateService certificateService;
     @Autowired ReferralService referralService;
-    @Autowired PackageService packageService;
     @Autowired PromoService promoService;
     @Autowired CrmService crmService;
     @Autowired DoctorRepository doctorRepository;
@@ -213,41 +210,18 @@ class Stage6IntegrationTest {
     }
 
     @Test
-    void packageSaleUseReleaseAndRefund() {
+    void removedPackageMethodCannotBeUsedForPaymentsOrRefunds() {
         MedicalService uzi = serviceRepository.save(new MedicalService(doctor, "UZI-" + UUID.randomUUID(), 30, new BigDecimal("100000")));
         shiftService.open(staff.getId(), new ShiftRequests.Open(BigDecimal.ZERO));
-        PackageDtos.Catalog pack = packageService.save(null, new PackageDtos.SaveRequest("Paket " + UUID.randomUUID(), null,
-                new BigDecimal("250000"), 90, true, List.of(new PackageDtos.ItemRequest(uzi.getId(), 3))));
-        assertThat(pack.regularPrice()).isEqualByComparingTo("300000");
-
-        PackageDtos.Owned owned = packageService.sell(staff.getId(), new PackageDtos.SellRequest(pack.id(), patient.getId(), null, PaymentMethod.CASH));
-        assertThat(owned.remaining()).isEqualTo(3);
-        // Paket sotuvi smena kassasiga kiradi
-        assertThat(shiftService.current(staff.getId()).orElseThrow().expectedCash()).isEqualByComparingTo("250000");
-
         Long appointmentId = appointmentService.book(patient.getId(),
                 new BookAppointmentRequest(doctor.getId(), uzi.getId(), null, LocalDate.now(clock).plusDays(1).atTime(12, 0))).id();
         InvoiceResponse invoice = billingService.create(staff.getId(), new CreateInvoiceRequest(appointmentId, null, null));
-        assertThat(packageService.applicableTo(invoice.id())).hasSize(1);
-        // PACKAGE usulini qo'lda tanlab bo'lmaydi
+        // Paketlar olib tashlangan: "PACKAGE" faqat eski to'lovlarni ko'rsatish uchun qolgan
         assertThatThrownBy(() -> billingService.pay(staff.getId(), invoice.id(), new PayRequest(BigDecimal.TEN, PaymentMethod.PACKAGE)))
                 .isInstanceOf(BadRequestException.class);
-
-        InvoiceResponse paid = packageService.apply(staff.getId(), invoice.id(), owned.id());
+        InvoiceResponse paid = billingService.pay(staff.getId(), invoice.id(), new PayRequest(new BigDecimal("100000"), PaymentMethod.CASH));
         assertThat(paid.status()).isEqualTo(InvoiceStatus.PAID);
-        assertThat(packageService.forPatient(patient.getId()).get(0).remaining()).isEqualTo(2);
-        // Paket orqali to'lov kassadagi naqd pulga ta'sir qilmaydi
-        assertThat(shiftService.current(staff.getId()).orElseThrow().expectedCash()).isEqualByComparingTo("250000");
-
-        InvoiceResponse back = packageService.release(staff.getId(), invoice.id());
-        assertThat(back.status()).isEqualTo(InvoiceStatus.UNPAID);
-        assertThat(packageService.forPatient(patient.getId()).get(0).remaining()).isEqualTo(3);
-
-        // Ishlatilmagan ulush qaytariladi: 250000 (hammasi qolgan)
-        var refund = packageService.refund(staff.getId(), owned.id(), "Fikri o'zgardi");
-        assertThat(refund.refunded()).isEqualByComparingTo("250000");
-        assertThat(refund.pack().status()).isEqualTo("REFUNDED");
-        assertThat(shiftService.current(staff.getId()).orElseThrow().expectedCash()).isEqualByComparingTo("0");
+        assertThat(shiftService.current(staff.getId()).orElseThrow().expectedCash()).isEqualByComparingTo("100000");
     }
 
     @Test
@@ -300,6 +274,13 @@ class Stage6IntegrationTest {
         assertThat(crmService.segment("LAPSED", 180)).filteredOn(r -> r.patientId().equals(patient.getId()))
                 .first().extracting(CrmDtos.Row::lastContactOutcome).isEqualTo("NO_ANSWER");
         assertThat(crmService.contacts(patient.getId())).hasSize(1);
+
+        // Natija yozilgach bemor ro'yxatdan chiqadi ("ishlanganlar" ko'rinishida done=true bilan qoladi)
+        crmService.log(staff.getId(), new CrmDtos.ContactRequest(patient.getId(), "CALL", "REACHED", "LAPSED", null, null));
+        assertThat(crmService.segment("LAPSED", 180)).noneMatch(r -> r.patientId().equals(patient.getId()));
+        assertThat(crmService.segment("LAPSED", 180, true)).filteredOn(r -> r.patientId().equals(patient.getId()))
+                .first().extracting(CrmDtos.Row::done).isEqualTo(true);
+        assertThat(crmService.contacts(patient.getId())).hasSize(2);
 
         // Telegram ulanmagan bemorga xabar yuborib bo'lmaydi
         assertThatThrownBy(() -> crmService.sendMessage(staff.getId(), new CrmDtos.MessageRequest(patient.getId(), "Salom", "LAPSED")))

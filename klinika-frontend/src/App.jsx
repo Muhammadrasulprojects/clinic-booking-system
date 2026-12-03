@@ -46,7 +46,6 @@ const MyHealthPage = lazy(() => import('./pages/patient/MyHealthPage.jsx'))
 const VerifyPage = lazy(() => import('./pages/VerifyPage.jsx'))
 const AdminRequestsPage = lazy(() => import('./pages/admin/AdminRequestsPage.jsx'))
 const AdminMarketingPage = lazy(() => import('./pages/admin/AdminMarketingPage.jsx'))
-const PackagesPage = lazy(() => import('./pages/reception/PackagesPage.jsx'))
 const CrmPage = lazy(() => import('./pages/reception/CrmPage.jsx'))
 const AdminManagementPage = lazy(() => import('./pages/admin/AdminManagementPage.jsx'))
 
@@ -90,7 +89,6 @@ export default function App() {
         <Route path="reception/cash" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']} need="CASH"><CashPage /></RequireRole>} />
 
         <Route path="reception/crm" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']} need="CRM"><CrmPage /></RequireRole>} />
-        <Route path="reception/packages" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']} need="PACKAGES"><PackagesPage /></RequireRole>} />
         <Route path="reception/stock" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']} need="STOCK"><StockPage /></RequireRole>} />
 
         {/* Laborant */}

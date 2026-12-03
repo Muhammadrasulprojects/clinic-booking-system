@@ -245,7 +245,7 @@ function CatalogDialog({ entry, doctors, onClose, onSaved }) {
             ))}
           </ul>
           <p className="muted small">
-            {t("Belgini olib tashlasangiz, xizmat shu shifokorda yashiriladi: eski qabullar va paketlar saqlanadi.")}
+            {t("Belgini olib tashlasangiz, xizmat shu shifokorda yashiriladi: eski qabullar saqlanadi.")}
           </p>
         </div>
 

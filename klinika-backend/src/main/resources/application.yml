@@ -110,7 +110,7 @@ app:
     per-minute: ${RATE_LIMIT_PER_MINUTE:300}          # bitta IP manzildan daqiqasiga jami so'rovlar
     auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:20} # kirish, ro'yxatdan o'tish, ma'lumotnoma tekshirish
   init:
-    admin-email: ${ADMIN_EMAIL:admin@klinika.uz}
+    admin-email: ${ADMIN_EMAIL:admin@baxamed.uz}
     admin-password: ${ADMIN_PASSWORD:Admin12345}
     demo-data: ${DEMO_DATA:true}  # Bo'sh bazaga 3 ta namunaviy shifokor qo'shadi
 

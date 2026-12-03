@@ -21,16 +21,16 @@ export default function TemplateBar({ form, onApply }) {
   const [message, setMessage] = useState(null)
 
   const apply = () => {
-    const t = templates?.find((x) => String(x.id) === picked)
-    if (!t) return
+    const tpl = templates?.find((x) => String(x.id) === picked)
+    if (!tpl) return
     onApply({
-      complaints: blank(form.complaints) ? (t.complaints ?? '') : form.complaints,
-      diagnosis: blank(form.diagnosis) ? (t.diagnosis ?? '') : form.diagnosis,
-      icd10Code: blank(form.icd10Code) ? (t.icd10Code ?? '') : form.icd10Code,
-      recommendations: blank(form.recommendations) ? (t.recommendations ?? '') : form.recommendations,
-      items: [...form.items.filter((i) => !blank(i.drugName)), ...t.items.map(toItem)].slice(0, 20),
+      complaints: blank(form.complaints) ? (tpl.complaints ?? '') : form.complaints,
+      diagnosis: blank(form.diagnosis) ? (tpl.diagnosis ?? '') : form.diagnosis,
+      icd10Code: blank(form.icd10Code) ? (tpl.icd10Code ?? '') : form.icd10Code,
+      recommendations: blank(form.recommendations) ? (tpl.recommendations ?? '') : form.recommendations,
+      items: [...form.items.filter((i) => !blank(i.drugName)), ...tpl.items.map(toItem)].slice(0, 20),
     })
-    setMessage({ ok: true, text: t("\"{0}\" shabloni qo'llandi. Tekshirib, kerak bo'lsa o'zgartiring.", { 0: t.name }) })
+    setMessage({ ok: true, text: t("\"{0}\" shabloni qo'llandi. Tekshirib, kerak bo'lsa o'zgartiring.", { 0: tpl.name }) })
     setPicked('')
   }
 
@@ -61,7 +61,7 @@ export default function TemplateBar({ form, onApply }) {
       <div className="template-row">
         <select aria-label={t("Shablonni tanlang")} value={picked} onChange={(e) => setPicked(e.target.value)}>
           <option value="">{t("Shablondan to'ldirish…")}</option>
-          {(templates ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          {(templates ?? []).map((tpl) => <option key={tpl.id} value={tpl.id}>{tpl.name}</option>)}
         </select>
         <button type="button" className="btn btn-ghost btn-sm" disabled={!picked} onClick={apply}>{t("Qo'llash")}</button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSaving((s) => !s)}>

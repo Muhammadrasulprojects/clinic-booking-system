@@ -26,6 +26,8 @@ export default function ValuesDialog({ order, onClose, onDone }) {
   const { data, loading, error: loadError } = useLoad(() => labApi.values(order.id), [order.id])
   const [rows, setRows] = useState(null)
   const [finish, setFinish] = useState(true)
+  const fixing = order.status === 'DONE'
+  const readOnly = Boolean(order.readOnly)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -54,7 +56,7 @@ export default function ValuesDialog({ order, onClose, onDone }) {
       await labApi.saveValues(order.id, filled.map((r) => ({
         name: r.name.trim(), value: num(r.value), textValue: r.textValue.trim() || null, unit: r.unit.trim() || null,
         refMin: num(r.refMin), refMax: num(r.refMax),
-      })), finish)
+      })), fixing || finish)
       onDone(finish)
     } catch (err) {
       setError(err.message)
@@ -63,12 +65,31 @@ export default function ValuesDialog({ order, onClose, onDone }) {
   }
 
   return (
-    <Modal title={t("Natijalar jadvali: {0}", { 0: order.patientName })} onClose={onClose}
-      footer={<button type="submit" form="values-form" className="btn btn-primary" disabled={busy || !ready}>{busy ? t("Saqlanmoqda") : t("Saqlash")}</button>}>
+    <Modal title={t("Natijalar jadvali: {0}", { 0: order.patientName })} onClose={onClose} wide
+      footer={readOnly ? null : <button type="submit" form="values-form" className="btn btn-primary" disabled={busy || !ready}>{busy ? t("Saqlanmoqda") : fixing ? t("Tuzatishni saqlash") : t("Saqlash")}</button>}>
       <form id="values-form" className="stack" onSubmit={submit}>
         <p className="muted small">{t("{0}. Qiymat va norma kiriting: \"past / normada / yuqori\" belgisi o'zi hisoblanadi. Bemor va shifokor natijalarni vaqt bo'yicha solishtira oladi.", { 0: order.title })}</p>
+        {fixing && (
+          <Alert tone="info">{readOnly
+            ? t("Natija yopilganiga 24 soatdan oshdi: faqat ko'rish mumkin.")
+            : t("Buyurtma yopilgan. Xato bo'lsa tuzating: bemorga qayta xabar ketmaydi, tuzatish jurnalga yoziladi.")}</Alert>
+        )}
         <Alert>{error || loadError?.message}</Alert>
-        {loading ? <Loading /> : (
+        {loading ? <Loading /> : readOnly ? (
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th>{t("Ko'rsatkich")}</th><th>{t("Qiymat")}</th><th>{t("Norma")}</th></tr></thead>
+            <tbody>
+              {(data ?? []).map((v, i) => (
+                <tr key={i}>
+                  <td>{v.name}</td>
+                  <td>{v.value == null ? v.textValue : `${Number(v.value)} ${v.unit ?? ''}`}</td>
+                  <td className="muted">{v.refMin == null && v.refMax == null ? '—' : `${v.refMin == null ? '' : Number(v.refMin)}–${v.refMax == null ? '' : Number(v.refMax)}`}</td>
+                </tr>
+              ))}
+              {data?.length === 0 && <tr><td colSpan={3} className="muted">{t("Jadval kiritilmagan (natija fayl ko'rinishida)")}</td></tr>}
+            </tbody>
+          </table></div>
+        ) : (
           <>
             <div className="row-actions">
               {Object.keys(PRESETS).map((k) => (
@@ -97,10 +118,12 @@ export default function ValuesDialog({ order, onClose, onDone }) {
             <div>
               <button type="button" className="btn btn-ghost btn-sm" disabled={current.length >= 60} onClick={() => setRows([...current, blank()])}>{t("Qator qo'shish")}</button>
             </div>
-            <label className="checkbox">
-              <input type="checkbox" checked={finish} onChange={(e) => setFinish(e.target.checked)} />
-              {t("Buyurtmani yopish va bemorga xabar yuborish")}
-            </label>
+            {!fixing && (
+              <label className="checkbox">
+                <input type="checkbox" checked={finish} onChange={(e) => setFinish(e.target.checked)} />
+                {t("Tayyor: buyurtmani yopish va bemorga xabar yuborish")}
+              </label>
+            )}
           </>
         )}
       </form>

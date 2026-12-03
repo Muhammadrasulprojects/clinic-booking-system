@@ -50,6 +50,7 @@ public enum AuditAction {
     CERTIFICATE_ISSUED(Category.MEDICAL),
     CERTIFICATE_REVOKED(Category.MEDICAL),
     REFERRAL_CREATED(Category.MEDICAL),
+    // Paketlar olib tashlangan (19-bosqich): quyidagi uchtasi faqat eski jurnal yozuvlarini o'qish uchun
     PACKAGE_SOLD(Category.MONEY),
     PACKAGE_USED(Category.MONEY),
     PACKAGE_REFUNDED(Category.MONEY),
@@ -73,6 +74,7 @@ public enum AuditAction {
     TWO_FACTOR_ENABLED(Category.SECURITY),
     TWO_FACTOR_DISABLED(Category.SECURITY),
     TWO_FACTOR_RESET(Category.SECURITY),    // admin xodimning 2FA'sini o'chirdi (telefon yo'qolgan)
+    TEMP_PASSWORD_ISSUED(Category.SECURITY),// admin parolini unutgan foydalanuvchiga vaqtinchalik parol berdi
     RECOVERY_CODE_USED(Category.SECURITY),
     PERMISSIONS_CHANGED(Category.SECURITY),
     BACKUP_REQUESTED(Category.SECURITY);     // admin qo'lda zaxira nusxa so'radi

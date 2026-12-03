@@ -9,7 +9,7 @@ import Field from '../../components/Field.jsx'
 import Kpi from '../../components/Kpi.jsx'
 import ShiftBar from '../../components/ShiftBar.jsx'
 import { INVOICE_STATUS, PAYMENT_METHODS, formatDateTime, formatLongDate, formatSum, formatTime, toISODate } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 /** Kassa: kunlik tushum va qarzdorlar. Hisob ochish va to'lov qabul qilish "Registratura" sahifasida, qabul qatorida. */
 export default function CashPage() {
@@ -119,7 +119,7 @@ function Debts() {
                   const st = INVOICE_STATUS[i.status]
                   return (
                     <tr key={i.id}>
-                      <td>{formatDateTime(i.appointmentAt)}<div className="muted small">{i.doctorName}, {i.description}</div></td>
+                      <td>{formatDateTime(i.appointmentAt)}<div className="muted small">{i.doctorName}, {td(i.description)}</div></td>
                       <td>{i.patientName}{i.accountName && i.accountName !== i.patientName && <div className="muted small">{t("Akkaunt: {0}", { 0: i.accountName })}</div>}</td>
                       <td><span className={`badge badge-${st.tone}`}>{st.label}</span></td>
                       <td className="num"><strong>{formatSum(i.debt)}</strong></td>

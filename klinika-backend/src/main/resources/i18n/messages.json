@@ -212,8 +212,12 @@
   "ru": "Этот приём уже оценён"
  },
  "Bu qabul allaqachon yakunlangan": {
-  "en": "This appointment is already finished",
+  "en": "This appointment has already been completed",
   "ru": "Этот приём уже завершён"
+ },
+ "Bu qabul bekor qilingan": {
+  "en": "This appointment has been cancelled",
+  "ru": "Этот приём отменён"
  },
  "Bu qabul bekor qilingan yoki o'tib ketgan": {
   "en": "This appointment was cancelled or has passed",
@@ -227,6 +231,10 @@
   "en": "This appointment is not active (status: {})",
   "ru": "Этот приём не активен (статус: {})"
  },
+ "Bu qabul hali faol": {
+  "en": "This appointment is still active",
+  "ru": "Этот приём ещё активен"
+ },
  "Bu qabul uchun hisob allaqachon ochilgan": {
   "en": "An invoice for this appointment is already open",
   "ru": "Счёт по этому приёму уже открыт"
@@ -234,6 +242,10 @@
  "Bu qabulga allaqachon baho qo'ygansiz": {
   "en": "You have already rated this appointment",
   "ru": "Вы уже оценили этот приём"
+ },
+ "Bu qabulga bemor kelmagan deb belgilangan": {
+  "en": "This appointment is marked as a no-show",
+  "ru": "Этот приём отмечен как неявка"
  },
  "Bu qabulni bekor qilib bo'lmaydi (holati: {})": {
   "en": "This appointment cannot be cancelled (status: {})",
@@ -262,6 +274,10 @@
  "Bu so'rov allaqachon ko'rib chiqilgan": {
   "en": "This request has already been reviewed",
   "ru": "Этот запрос уже рассмотрен"
+ },
+ "Bu to'lov usuli endi ishlatilmaydi": {
+  "en": "This payment method is no longer used",
+  "ru": "Этот способ оплаты больше не используется"
  },
  "Bu vaqt allaqachon band": {
   "en": "This time is already taken",
@@ -1286,5 +1302,53 @@
  "{}: tugash vaqti boshlanishidan keyin bo'lishi kerak": {
   "en": "{}: the end time must be after the start time",
   "ru": "{}: время окончания должно быть позже начала"
+ },
+ "Siz klinikani allaqachon baholagansiz. Rahmat!": {
+  "ru": "Вы уже оценили клинику. Спасибо!",
+  "en": "You have already rated the clinic. Thank you!"
+ },
+ "Natijani faqat 24 soat ichida tuzatish mumkin": {
+  "ru": "Исправить результат можно только в течение 24 часов",
+  "en": "Results can only be corrected within 24 hours"
+ },
+ "Bu buyurtma bekor qilingan": {
+  "ru": "Этот заказ отменён",
+  "en": "This order has been cancelled"
+ },
+ "Amal": {
+  "ru": "Действие",
+  "en": "Action"
+ },
+ "Kim": {
+  "ru": "Кто",
+  "en": "Who"
+ },
+ "Obyekt": {
+  "ru": "Объект",
+  "en": "Object"
+ },
+ "Rol": {
+  "ru": "Роль",
+  "en": "Role"
+ },
+ "Tafsilot": {
+  "ru": "Подробности",
+  "en": "Details"
+ },
+ "Demo akkauntda bu amal o'chirilgan. O'zingizning akkauntingiz bilan sinab ko'ring": {
+  "ru": "В демо-аккаунте это действие отключено. Попробуйте со своим аккаунтом",
+  "en": "This action is disabled for demo accounts. Try it with your own account"
+ },
+ "Demo kirish mavjud emas": {
+  "ru": "Демо-вход недоступен",
+  "en": "Demo sign-in is not available"
+ },
+ "O'z parolingizni profil sahifasida almashtiring": {
+  "ru": "Смените свой пароль на странице профиля",
+  "en": "Change your own password on the profile page"
+ },
+ "Boshqa adminning parolini almashtirib bo'lmaydi": {
+  "ru": "Нельзя сменить пароль другого администратора",
+  "en": "You cannot change another administrator's password"
  }
 }

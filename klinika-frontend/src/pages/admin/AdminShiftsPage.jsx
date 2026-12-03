@@ -23,7 +23,7 @@ export default function AdminShiftsPage() {
       <p className="muted measure">
         {t("Smena yopilganda kassir sanagan naqd pul tizim hisoblagan summa bilan solishtiriladi. Qizil farq — yetishmovchilik yoki ortiqcha.")}
       </p>
-      <PeriodFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+      <PeriodFilter from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until) }} />
       <Alert>{error?.message}</Alert>
       {loading && !data ? <Loading /> : data && (data.length === 0 ? (
         <EmptyState title={t("Bu davrda smenalar yo'q")} />

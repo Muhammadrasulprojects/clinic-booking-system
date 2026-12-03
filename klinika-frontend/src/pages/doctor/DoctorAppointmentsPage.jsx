@@ -13,7 +13,7 @@ import DocumentsDialog from './DocumentsDialog.jsx'
 import ChatDialog from '../../components/ChatDialog.jsx'
 import DoctorHistory from './DoctorHistory.jsx'
 import { addDays, formatLongDate, formatTime, isActiveStatus, parseLocal, startOfWeek, toISODate } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 const RANGES = [
   { key: 'today', label: t("Bugun") },
@@ -25,15 +25,15 @@ const RANGES = [
 function rangeFor(key) {
   const today = new Date()
   if (key === 'tomorrow') {
-    const t = toISODate(addDays(today, 1))
-    return { from: t, to: t }
+    const day = toISODate(addDays(today, 1))
+    return { from: day, to: day }
   }
   if (key === 'week') {
     const monday = startOfWeek(today)
     return { from: toISODate(monday), to: toISODate(addDays(monday, 6)) }
   }
-  const t = toISODate(today)
-  return { from: t, to: t }
+  const day = toISODate(today)
+  return { from: day, to: day }
 }
 
 export default function DoctorAppointmentsPage() {
@@ -126,7 +126,7 @@ export default function DoctorAppointmentsPage() {
             <span className="muted small">{next.calledAt ? t("Hozir qabulda") : next.checkedInAt ? t("Kutmoqda") : t("Keyingi bemor")}</span>
             <h2 className="h3">{next.patientName}</h2>
             <p className="muted">
-              {formatTime(next.startAt)}{next.serviceName && `, ${next.serviceName}`}
+              {formatTime(next.startAt)}{next.serviceName && `, ${td(next.serviceName)}`}
               {next.checkedInAt && t(" · registraturaga keldi")}
             </p>
           </div>
@@ -134,7 +134,11 @@ export default function DoctorAppointmentsPage() {
             {next.checkedInAt && !next.calledAt && (
               <button type="button" className="btn btn-primary" onClick={() => act(doctorPanelApi.call, next.id)}>{t("Chaqirish")}</button>
             )}
-            <button type="button" className="btn btn-primary" onClick={() => setRecordFor(next)}>{t("Kartani ochish")}</button>
+            {(next.checkedInAt || parseLocal(next.startAt) <= new Date()) && (
+              <button type="button" className={`btn ${next.checkedInAt && !next.calledAt ? 'btn-ghost' : 'btn-primary'}`} onClick={() => setRecordFor(next)}>
+                {next.hasRecord ? t("Tibbiy karta") : t("Qabulni boshlash")}
+              </button>
+            )}
             <button type="button" className="btn btn-ghost" onClick={() => setHistoryFor(next)}>{t("Bemor tarixi")}</button>
           </div>
         </section>
@@ -188,7 +192,7 @@ export default function DoctorAppointmentsPage() {
                       <StatusBadge status={a.status} />
                     </span>
                     <div className="appt-actions">
-                      {a.status === 'PENDING' && !started && (
+                      {a.status === 'PENDING' && !started && !arrived && (
                         <button type="button" className="btn btn-primary btn-sm" disabled={busy}
                           onClick={() => act(doctorPanelApi.confirm, a.id)}>
                           {t("Tasdiqlash")}
@@ -201,15 +205,10 @@ export default function DoctorAppointmentsPage() {
                         </button>
                       )}
                       {canWork && (
-                        <button type="button" className={`btn btn-sm ${a.hasRecord ? 'btn-ghost' : 'btn-primary'}`}
+                        <button type="button"
+                          className={`btn btn-sm ${a.hasRecord || (arrived && !a.calledAt) ? 'btn-ghost' : 'btn-primary'}`}
                           onClick={() => setRecordFor(a)}>
-                          {a.hasRecord ? t("Tibbiy karta") : t("Kartani to'ldirish")}
-                        </button>
-                      )}
-                      {isActiveStatus(a.status) && (started || arrived) && (
-                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
-                          onClick={() => act(doctorPanelApi.complete, a.id)}>
-                          {t("Qabulni tugatish")}
+                          {a.hasRecord ? t("Tibbiy karta") : a.status === 'COMPLETED' ? t("Kartani to'ldirish") : t("Qabulni boshlash")}
                         </button>
                       )}
                       <details className="more-menu">
@@ -221,15 +220,22 @@ export default function DoctorAppointmentsPage() {
                           {canWork && <button type="button" onClick={() => setOrdersFor(a)}>{t("Tahlil buyurtma / qayta qabul")}</button>}
                           {a.status !== 'CANCELLED' && a.status !== 'NO_SHOW' && (
                             <button type="button" onClick={() => setChatFor(a)}>
-                              {t("Bemor bilan yozishma{0}", { 0: unread[a.id] > 0 && ` (${unread[a.id]} yangi)` })}
+                              {t("Bemor bilan yozishma")}
                             </button>
+                          )}
+                          {isActiveStatus(a.status) && (started || arrived) && (
+                            <button type="button" onClick={() => act(doctorPanelApi.complete, a.id)}>{a.hasRecord ? t("Qabulni tugatish") : t("Kartasiz tugatish")}</button>
                           )}
                           {isActiveStatus(a.status) && (started || arrived) && (
                             <button type="button" onClick={() => act(doctorPanelApi.noShow, a.id)}>{t("Bemor kelmadi")}</button>
                           )}
                         </div>
                       </details>
-                      {unread[a.id] > 0 && <span className="unread-dot" aria-label={t("yangi xabarlar")}>{unread[a.id]}</span>}
+                      {unread[a.id] > 0 && (
+                        <button type="button" className="btn btn-ghost btn-sm unread-btn" onClick={() => setChatFor(a)}>
+                          {t("{0} ta yangi xabar", { 0: unread[a.id] })}
+                        </button>
+                      )}
                     </div>
                   </li>
                 )

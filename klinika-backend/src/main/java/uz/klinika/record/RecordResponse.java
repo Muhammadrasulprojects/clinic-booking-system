@@ -1,6 +1,7 @@
 package uz.klinika.record;
 
 import uz.klinika.appointment.Appointment;
+import uz.klinika.common.I18n;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -36,6 +37,21 @@ public record RecordResponse(
 
         public Item(String drugName, String dosage, String frequency, String duration, String note) {
             this(drugName, dosage, frequency, duration, note, null, null, null, null);
+        }
+
+        /** Qanday ichish: shifokor matn yozgan bo'lsa o'sha, bo'lmasa "kuniga N mahal" (tanlangan tilda). */
+        public String howOften(String lang) {
+            if (frequency != null && !frequency.isBlank()) return frequency;
+            if (timesPerDay == null) return null;
+            return I18n.pick(lang, "Kuniga " + timesPerDay + " mahal", timesPerDay + " раз(а) в день",
+                    timesPerDay + (timesPerDay == 1 ? " time a day" : " times a day"));
+        }
+
+        /** Necha kun: shifokor matn yozgan bo'lsa o'sha, bo'lmasa "N kun". */
+        public String howLong(String lang) {
+            if (duration != null && !duration.isBlank()) return duration;
+            if (days == null) return null;
+            return I18n.pick(lang, days + " kun", days + " дн.", days + (days == 1 ? " day" : " days"));
         }
     }
 

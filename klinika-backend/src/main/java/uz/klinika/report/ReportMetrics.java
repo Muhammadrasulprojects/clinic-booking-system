@@ -39,10 +39,9 @@ class ReportMetrics {
         LocalDateTime from = p.fromAt();
         LocalDateTime to = p.toAt();
         BigDecimal cashIn = money("""
-                SELECT (SELECT COALESCE(SUM(amount), 0) FROM payments
-                         WHERE method <> 'PACKAGE' AND paid_at >= ? AND paid_at < ?)
-                     + (SELECT COALESCE(SUM(amount), 0) FROM package_payments WHERE paid_at >= ? AND paid_at < ?)
-                """, from, to, from, to);
+                SELECT COALESCE(SUM(amount), 0) FROM payments
+                WHERE method <> 'PACKAGE' AND paid_at >= ? AND paid_at < ?
+                """, from, to);
 
         Map<String, Object> st = jdbc.queryForMap("""
                 SELECT COUNT(*) AS total,
@@ -97,11 +96,8 @@ class ReportMetrics {
                 WITH m AS (
                     SELECT CAST(generate_series(CAST(? AS date), CAST(? AS date), interval '1 month') AS date) AS month
                 ), cash AS (
-                    SELECT date_trunc('month', paid_at) AS month, SUM(amount) AS amount FROM (
-                        SELECT paid_at, amount FROM payments WHERE method <> 'PACKAGE' AND paid_at >= ? AND paid_at < ?
-                        UNION ALL
-                        SELECT paid_at, amount FROM package_payments WHERE paid_at >= ? AND paid_at < ?
-                    ) x GROUP BY 1
+                    SELECT date_trunc('month', paid_at) AS month, SUM(amount) AS amount FROM payments
+                    WHERE method <> 'PACKAGE' AND paid_at >= ? AND paid_at < ? GROUP BY 1
                 ), visits AS (
                     SELECT date_trunc('month', start_at) AS month, COUNT(*) AS cnt FROM appointments
                     WHERE status = 'COMPLETED' AND start_at >= ? AND start_at < ? GROUP BY 1
@@ -119,7 +115,7 @@ class ReportMetrics {
                 ORDER BY m.month
                 """, (rs, i) -> new ManagementReport.MonthRow(rs.getDate("month").toLocalDate(),
                         rs.getBigDecimal("revenue"), rs.getLong("visits"), rs.getLong("fresh")),
-                first, last, start, end, start, end, start, end);
+                first, last, start, end, start, end);
     }
 
     // ---------------- shifokorlar ----------------
@@ -194,50 +190,40 @@ class ReportMetrics {
         Map<String, BigDecimal> byMethod = new LinkedHashMap<>();
         for (String m : List.of("CASH", "CARD", "TRANSFER")) byMethod.put(m, ZERO);
         jdbc.query("""
-                SELECT method, SUM(amount) AS total FROM (
-                    SELECT method, amount FROM payments WHERE method <> 'PACKAGE' AND paid_at >= ? AND paid_at < ?
-                    UNION ALL
-                    SELECT method, amount FROM package_payments WHERE paid_at >= ? AND paid_at < ?
-                ) x GROUP BY method
+                SELECT method, SUM(amount) AS total FROM payments
+                WHERE method <> 'PACKAGE' AND paid_at >= ? AND paid_at < ? GROUP BY method
                 """, rs -> {
             byMethod.put(rs.getString("method"), rs.getBigDecimal("total"));
-        }, from, to, from, to);
+        }, from, to);
 
         Map<String, Object> m = jdbc.queryForMap("""
                 SELECT
-                  (SELECT COALESCE(SUM(amount), 0) FROM package_payments WHERE amount > 0 AND paid_at >= ? AND paid_at < ?) AS package_sales,
-                  (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE method = 'PACKAGE' AND paid_at >= ? AND paid_at < ?) AS from_packages,
-                  (SELECT COALESCE(-SUM(amount), 0) FROM payments WHERE amount < 0 AND paid_at >= ? AND paid_at < ?)
-                    + (SELECT COALESCE(-SUM(amount), 0) FROM package_payments WHERE amount < 0 AND paid_at >= ? AND paid_at < ?) AS refunds,
+                  (SELECT COALESCE(-SUM(amount), 0) FROM payments WHERE amount < 0 AND paid_at >= ? AND paid_at < ?) AS refunds,
                   (SELECT COALESCE(SUM(discount), 0) FROM promo_redemptions WHERE created_at >= ? AND created_at < ?) AS promo
-                """, from, to, from, to, from, to, from, to, from, to);
+                """, from, to, from, to);
         Map<String, Object> billing = jdbc.queryForMap("""
                 SELECT COALESCE(SUM(i.amount - i.discount), 0) AS billed, COALESCE(SUM(i.discount), 0) AS discounts
                 FROM invoices i JOIN appointments a ON a.id = i.appointment_id
                 WHERE i.status <> 'CANCELLED' AND a.start_at >= ? AND a.start_at < ?
                 """, from, to);
         BigDecimal cashIn = byMethod.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new ManagementReport.Money(cashIn, byMethod, (BigDecimal) m.get("package_sales"),
-                (BigDecimal) m.get("from_packages"), (BigDecimal) m.get("refunds"), (BigDecimal) billing.get("billed"),
+        return new ManagementReport.Money(cashIn, byMethod, (BigDecimal) m.get("refunds"), (BigDecimal) billing.get("billed"),
                 (BigDecimal) billing.get("discounts"), (BigDecimal) m.get("promo"), debt);
     }
 
-    // ---------------- marketing: paketlar, promo-kodlar, do'st taklifi ----------------
+    // ---------------- marketing: promo-kodlar, do'st taklifi ----------------
 
     ManagementReport.Marketing marketing(Period p) {
         LocalDateTime from = p.fromAt();
         LocalDateTime to = p.toAt();
         Map<String, Object> m = jdbc.queryForMap("""
                 SELECT
-                  (SELECT COUNT(*) FROM patient_packages WHERE purchased_at >= ? AND purchased_at < ?) AS sold,
-                  (SELECT COALESCE(SUM(price), 0) FROM patient_packages WHERE purchased_at >= ? AND purchased_at < ?) AS sold_amount,
-                  (SELECT COUNT(*) FROM package_usages WHERE used_at >= ? AND used_at < ?) AS used,
                   (SELECT COUNT(*) FROM promo_redemptions WHERE created_at >= ? AND created_at < ?) AS promo_uses,
                   (SELECT COALESCE(SUM(discount), 0) FROM promo_redemptions WHERE created_at >= ? AND created_at < ?) AS promo_discount,
                   (SELECT COUNT(*) FROM users WHERE referred_by IS NOT NULL AND created_at >= ? AND created_at < ?) AS invited,
                   (SELECT COUNT(*) FROM users u WHERE u.referred_by IS NOT NULL AND u.created_at >= ? AND u.created_at < ?
                       AND EXISTS (SELECT 1 FROM invoices i WHERE i.patient_id = u.id AND i.status = 'PAID')) AS invited_paid
-                """, from, to, from, to, from, to, from, to, from, to, from, to, from, to);
+                """, from, to, from, to, from, to, from, to);
         List<ManagementReport.PromoRow> top = jdbc.query("""
                 SELECT c.code, c.description, COUNT(*) AS uses, SUM(r.discount) AS discount,
                        COALESCE(SUM(i.amount - i.discount), 0) AS billed
@@ -249,8 +235,7 @@ class ReportMetrics {
                 ORDER BY uses DESC, discount DESC LIMIT 10
                 """, (rs, i) -> new ManagementReport.PromoRow(rs.getString("code"), rs.getString("description"),
                 rs.getLong("uses"), rs.getBigDecimal("discount"), rs.getBigDecimal("billed")), from, to);
-        return new ManagementReport.Marketing(num(m.get("sold")), (BigDecimal) m.get("sold_amount"), num(m.get("used")),
-                num(m.get("promo_uses")), (BigDecimal) m.get("promo_discount"), top, num(m.get("invited")),
+        return new ManagementReport.Marketing(num(m.get("promo_uses")), (BigDecimal) m.get("promo_discount"), top, num(m.get("invited")),
                 num(m.get("invited_paid")));
     }
 

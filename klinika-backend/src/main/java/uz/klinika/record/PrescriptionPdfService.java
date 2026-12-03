@@ -106,8 +106,8 @@ public class PrescriptionPdfService {
                     drugs.addCell(cell(String.valueOf(n++), text));
                     drugs.addCell(cell(item.note() == null ? item.drugName() : item.drugName() + "\n" + item.note(), text));
                     drugs.addCell(cell(orDash(item.dosage()), text));
-                    drugs.addCell(cell(orDash(item.frequency()), text));
-                    drugs.addCell(cell(orDash(item.duration()), text));
+                    drugs.addCell(cell(orDash(item.howOften(I18n.lang())), text));
+                    drugs.addCell(cell(orDash(item.howLong(I18n.lang())), text));
                 }
                 document.add(drugs);
             }

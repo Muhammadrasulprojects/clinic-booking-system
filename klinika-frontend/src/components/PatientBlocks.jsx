@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { appointmentApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
-import { INVOICE_STATUS, ORDER_STATUS, formatDateTime, formatLongDate, formatSum } from '../utils/format.js'
-import { t } from '../i18n/index.js'
+import { INVOICE_STATUS, formatDateTime, formatLongDate, formatSum } from '../utils/format.js'
+import { t, td } from '../i18n/index.js'
 
 /** Bemorga: shifokor tavsiya qilgan qayta qabullar (hali yozilmaganlari). */
 export function FollowUpsBlock() {
@@ -28,44 +28,12 @@ export function FollowUpsBlock() {
   )
 }
 
-/** Bemorga: tahlil buyurtmalari va boshqa mutaxassisga yo'llanmalar. */
-export function OrdersBlock() {
-  const { data } = useLoad(() => appointmentApi.orders(), [])
-  if (!data?.length) return null
-  return (
-    <section className="record-section" aria-labelledby="orders-title">
-      <h2 id="orders-title" className="h3">{t("Tahlil buyurtmalari va yo'llanmalar")}</h2>
-      <ul className="order-list">
-        {data.map((o) => {
-          const st = ORDER_STATUS[o.status]
-          return (
-            <li key={o.id}>
-              <div>
-                <strong>{o.kind === 'LAB' ? t('Tahlil') : t("Yo'llanma")}:</strong> {o.title}
-                {o.targetSpecialtyName && <span className="muted"> → {o.targetSpecialtyName}</span>}
-                <div className="muted small">
-                  {o.patientName} · {o.doctorName} · {formatDateTime(o.createdAt)}
-                </div>
-                {o.note && <div className="muted small">{o.note}</div>}
-                {o.kind === 'REFERRAL' && (
-                  <Link to="/doctors" className="small">{t('Mutaxassisni tanlash')}</Link>
-                )}
-              </div>
-              {o.kind === 'LAB' && <span className={`badge badge-${st.tone}`}>{t(st.label)}</span>}
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
-}
-
 /** Bemorga: hisoblar va to'lovlar holati. */
 export function InvoicesBlock() {
   const { data } = useLoad(() => appointmentApi.invoices(), [])
   if (!data?.length) return null
   return (
-    <section className="record-section" aria-labelledby="invoices-title">
+    <section className="panel" aria-labelledby="invoices-title">
       <h2 id="invoices-title" className="h3">{t("Hisoblar va to'lovlar")}</h2>
       <ul className="order-list">
         {data.map((i) => {
@@ -73,7 +41,7 @@ export function InvoicesBlock() {
           return (
             <li key={i.id}>
               <div>
-                <strong>{i.description}</strong>
+                <strong>{td(i.description)}</strong>
                 <div className="muted small">{i.patientName} · {i.doctorName} · {formatDateTime(i.appointmentAt)}</div>
                 <div className="small">
                   {t("To'lanishi kerak")}: {formatSum(i.payable)}

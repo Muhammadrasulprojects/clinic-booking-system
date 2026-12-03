@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import Field from '../components/Field.jsx'
 import PasswordHint from '../components/PasswordHint.jsx'
 import Alert from '../components/Alert.jsx'
+import { safeInternalPath } from './LoginPage.jsx'
 
 export default function RegisterPage() {
   const { register } = useAuth()
@@ -24,7 +25,8 @@ export default function RegisterPage() {
     setFieldErrors({})
     try {
       await register({ ...form, phone: form.phone || null, referralCode: form.referralCode.trim() || null })
-      navigate(location.state?.from?.pathname ?? '/doctors', { replace: true })
+      const from = location.state?.from?.pathname
+      navigate(safeInternalPath(from) ? from : '/doctors', { replace: true })
     } catch (err) {
       setError(err.message)
       setFieldErrors(err.fieldErrors ?? {})

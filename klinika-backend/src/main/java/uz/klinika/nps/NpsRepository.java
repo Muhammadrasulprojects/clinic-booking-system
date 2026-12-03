@@ -11,6 +11,6 @@ public interface NpsRepository extends JpaRepository<NpsResponse, Long> {
     @Query("select count(n) > 0 from NpsResponse n where n.appointmentId = :appointmentId")
     boolean existsForAppointment(@Param("appointmentId") Long appointmentId);
 
-    @Query("select n.appointmentId from NpsResponse n where n.patientId = :patientId")
-    List<Long> ratedAppointmentIds(@Param("patientId") Long patientId);
+    @Query("select count(n) > 0 from NpsResponse n where n.patientId = :patientId")
+    boolean existsForPatient(@Param("patientId") Long patientId);
 }

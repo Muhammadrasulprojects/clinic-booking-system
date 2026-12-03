@@ -8,7 +8,7 @@ import Kpi from '../../components/Kpi.jsx'
 import PeriodFilter from '../../components/PeriodFilter.jsx'
 import BarChart from '../../components/BarChart.jsx'
 import { PAYMENT_METHODS, formatSum, monthStart, toISODate } from '../../utils/format.js'
-import { t } from '../../i18n/index.js'
+import { t, td } from '../../i18n/index.js'
 
 const EXPORTS = [
   { type: 'daily', label: t("Kunlik tushum") },
@@ -39,7 +39,7 @@ export default function AdminReportsPage() {
       <div className="page-head">
         <h1>{t("Hisobotlar")}</h1>
       </div>
-      <PeriodFilter from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+      <PeriodFilter from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until) }} />
       <Alert>{error?.message}</Alert>
       <Alert onClose={() => setExportError(null)}>{exportError}</Alert>
 
@@ -92,7 +92,7 @@ export default function AdminReportsPage() {
                   <thead><tr><th>{t("Xizmat")}</th><th className="num">{t("Qabullar")}</th><th className="num">{t("Hisob summasi")}</th></tr></thead>
                   <tbody>
                     {data.services.map((s) => (
-                      <tr key={s.name}><td>{s.name}</td><td className="num">{s.count}</td><td className="num">{formatSum(s.billed)}</td></tr>
+                      <tr key={s.name}><td>{td(s.name)}</td><td className="num">{s.count}</td><td className="num">{formatSum(s.billed)}</td></tr>
                     ))}
                   </tbody>
                 </table>

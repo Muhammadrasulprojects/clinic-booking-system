@@ -78,10 +78,8 @@ public class SecurityConfig {
 
                         // Registratura: rol + admin belgilagan ruxsatlar (Permission). Tartib muhim: aniqrog'i oldin.
                         .requestMatchers("/api/reception/crm/**").hasAnyAuthority(ADMIN, perm(Permission.CRM))
-                        .requestMatchers(HttpMethod.POST, "/api/reception/invoices/*/refunds",
-                                "/api/reception/patient-packages/*/refund").hasAnyAuthority(ADMIN, perm(Permission.REFUNDS))
-                        .requestMatchers(HttpMethod.POST, "/api/reception/packages/sell")
-                        .hasAnyAuthority(ADMIN, perm(Permission.PACKAGES))
+                        .requestMatchers(HttpMethod.POST, "/api/reception/invoices/*/refunds")
+                        .hasAnyAuthority(ADMIN, perm(Permission.REFUNDS))
                         .requestMatchers("/api/reception/shifts/**", "/api/reception/cash")
                         .hasAnyAuthority(ADMIN, perm(Permission.CASH))
                         .requestMatchers(HttpMethod.POST, "/api/reception/invoices/**").hasAnyAuthority(ADMIN, perm(Permission.CASH))
