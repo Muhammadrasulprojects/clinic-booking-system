@@ -573,3 +573,22 @@ Frontend nginx endi oldidagi proksidan (Caddy) kelgan haqiqiy foydalanuvchi IP m
   `daily/` va `weekly/` dagi nusxa bo'lishi mumkin. Tiklash buyruqlari sahifada shu kompyuterdagi to'plamga moslab ko'rsatiladi
   (`APP_ENV=production` bo'lsa `docker compose -f docker-compose.prod.yml`).
 - Versiya: `{"version":"16.2","schema":21}`.
+
+## 16.3-versiya: demo va haqiqiy klinika ajratildi, parolni tiklash (migratsiya V22)
+
+**Ikki dunyo.** `users.demo` bayrog'i: demo akkauntlar va ular yaratgan bemorlar "demo dunyo"da, qolgani "haqiqiy" dunyoda. Yozuvning dunyosi bemori bo'yicha aniqlanadi.
+- Demo bemor faqat Demo Shifokorga yoziladi; Demo Shifokor haqiqiy saytdagi shifokorlar ro'yxatida ko'rinmaydi.
+- Demo registrator, kassa, CRM, laboratoriya va navbat faqat demo bemorlarni ko'radi. Boshqa dunyo yozuviga murojaat "Topilmadi" qaytaradi (`common/World.check`).
+- Demo rejimda ombor faqat ko'rish uchun. Demo shifokor so'rovlari avtomatik tasdiqlanadi va admin ro'yxatiga tushmaydi.
+- **Hisobotlar va jurnal:** V22 `world_real` va `world_demo` sxemalarida ko'rinishlar (view) yaratadi. Hisobot tranzaksiyasi `World.enterReports()` bilan `SET LOCAL search_path` qiladi, shuning uchun mavjud SQL so'rovlar o'zgarmay faqat bitta dunyoni ko'radi. Admin `?demo=true` bilan demo hisobot va jurnalni ko'radi (saytda "Haqiqiy klinika | Demo" almashtirgichi).
+- **Kelgusi migratsiyalar uchun qoida:** V22 dagi jadvallarning ustunini o'chirish yoki turini o'zgartirishdan oldin ko'rinishlarni DROP qilib, keyin qayta yarating.
+
+**Parolni unutganda:**
+- Email yoki Telegram ulangan bo'lsa, havola o'sha yerga boradi (`GET /api/auth/recovery` qaysi biri yoqilganini aytadi).
+- Bemorga registrator vaqtinchalik parol beradi: `POST /api/reception/patients/{id}/temp-password`.
+- Xodimga admin vaqtinchalik parol beradi.
+- Adminning o'zi parolini unutsa: `.env` da `RESET_ADMIN_PASSWORD=true` → qayta ishga tushirish → kirish → `false` (batafsil `deploy/HOME-TUNNEL.md`, 10-bo'lim).
+
+Internetdagi saytda backend ishlamasa, mehmonlar texnik buyruqlarni emas, oddiy xabarni ko'radi.
+
+Versiya: `{"version":"16.3","schema":22}`. Test: `Stage163IntegrationTest`.

@@ -1,5 +1,6 @@
 package uz.klinika.appointment;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -35,6 +36,7 @@ public class AppointmentQueryService {
     private static final int MAX_DOCTOR_RANGE_DAYS = 31;
 
     private final AppointmentRepository appointmentRepository;
+    private final World world;
     private final DoctorRepository doctorRepository;
     private final ReviewService reviewService;
     private final MedicalRecordRepository recordRepository;
@@ -109,7 +111,7 @@ public class AppointmentQueryService {
     public List<AppointmentResponse> dayList(LocalDate date, Long doctorId) {
         LocalDate day = date != null ? date : LocalDate.now(clock);
         Specification<Appointment> spec = Specification.allOf(
-                AppointmentSpecs.onDate(day), AppointmentSpecs.forDoctor(doctorId));
+                AppointmentSpecs.inWorld(world.demo()), AppointmentSpecs.onDate(day), AppointmentSpecs.forDoctor(doctorId));
         return appointmentRepository.findAll(spec, PageRequests.of(0, 100, Sort.by("startAt").ascending()))
                 .map(AppointmentResponse::from).getContent();
     }
@@ -119,6 +121,7 @@ public class AppointmentQueryService {
     public PageResponse<AppointmentResponse> adminSearch(LocalDate date, Long doctorId, AppointmentStatus status,
                                                          int page, int size) {
         Specification<Appointment> spec = Specification.allOf(
+                AppointmentSpecs.inWorld(world.demo()),
                 AppointmentSpecs.onDate(date),
                 AppointmentSpecs.forDoctor(doctorId),
                 AppointmentSpecs.withStatus(status));

@@ -21,12 +21,25 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /** Har bir so'rovda chaqiriladi: bir nechta kichik ustun, primary key bo'yicha. */
     @Query("""
-            select new uz.klinika.security.AuthState(u.enabled, u.role, u.permissions, u.tokensValidAfter)
+            select new uz.klinika.security.AuthState(u.enabled, u.role, u.permissions, u.tokensValidAfter, u.demo)
             from User u where u.id = :id
             """)
     Optional<AuthState> findAuthState(@Param("id") Long id);
 
     Optional<User> findByCalendarToken(String calendarToken);
+
+    @Query("select u.demo from User u where u.id = :id")
+    Optional<Boolean> findDemoById(@Param("id") Long id);
+
+    /** Registratura qidiruvi: faqat shu dunyodagi (haqiqiy yoki demo) bemorlar. */
+    @Query("""
+            select u from User u
+            where u.role = :role and u.demo = :demo
+              and (:pattern = '' or lower(u.fullName) like :pattern or lower(u.email) like :pattern
+                   or u.phone like :pattern)
+            """)
+    Page<User> searchInWorld(@Param("role") Role role, @Param("demo") boolean demo, @Param("pattern") String pattern,
+                             Pageable pageable);
 
     /** pattern: "%matn%" kichik harflarda, yoki bo'sh qator (filtrsiz). */
     @Query("""

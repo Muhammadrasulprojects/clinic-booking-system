@@ -1,5 +1,6 @@
 package uz.klinika.billing;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ public class BillingService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
     private final InvoiceRepository invoiceRepository;
+    private final World world;
     private final PaymentRepository paymentRepository;
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
@@ -51,6 +53,7 @@ public class BillingService {
     public InvoiceResponse create(Long staffId, CreateInvoiceRequest req) {
         Appointment a = appointmentRepository.findWithDetailsById(req.appointmentId())
                 .orElseThrow(() -> new NotFoundException("Qabul topilmadi"));
+        world.check(a.getPatient());
         if (a.getStatus() == AppointmentStatus.CANCELLED || a.getStatus() == AppointmentStatus.NO_SHOW) {
             throw new BadRequestException("Bekor qilingan yoki kelmagan qabul uchun hisob ochib bo'lmaydi");
         }
@@ -91,6 +94,7 @@ public class BillingService {
     public InvoiceResponse pay(Long staffId, Long invoiceId, PayRequest req) {
         Invoice invoice = invoiceRepository.lockById(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
+        world.check(invoice.getPatient());
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BadRequestException("Bekor qilingan hisobga to'lov qabul qilib bo'lmaydi");
         }
@@ -137,6 +141,7 @@ public class BillingService {
     public InvoiceResponse refund(Long staffId, Long invoiceId, RefundRequest req) {
         Invoice invoice = invoiceRepository.lockById(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
+        world.check(invoice.getPatient());
         if (req.method() == PaymentMethod.PACKAGE) {
             throw new BadRequestException("Bu to'lov usuli endi ishlatilmaydi");
         }
@@ -171,6 +176,7 @@ public class BillingService {
     public InvoiceResponse cancel(Long invoiceId) {
         Invoice invoice = invoiceRepository.lockById(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
+        world.check(invoice.getPatient());
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BadRequestException("Hisob allaqachon bekor qilingan");
         }
@@ -187,6 +193,7 @@ public class BillingService {
     public InvoiceResponse get(Long id) {
         Invoice invoice = invoiceRepository.findDetailedById(id)
                 .orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
+        world.check(invoice.getPatient());
         List<PaymentResponse> payments = paymentRepository.findForInvoice(id).stream().map(PaymentResponse::from).toList();
         return InvoiceResponse.from(invoice, payments);
     }
@@ -210,14 +217,14 @@ public class BillingService {
     @Transactional(readOnly = true)
     public List<InvoiceResponse> forDay(LocalDate date) {
         LocalDate day = date == null ? LocalDate.now(clock) : date;
-        return invoiceRepository.findForDay(day.atStartOfDay(), day.plusDays(1).atStartOfDay()).stream()
+        return invoiceRepository.findForDay(day.atStartOfDay(), day.plusDays(1).atStartOfDay(), world.demo()).stream()
                 .map(InvoiceResponse::from).toList();
     }
 
     /** To'lanmagan va qisman to'langan hisoblar (qarzdorlar), eng yangisi birinchi. */
     @Transactional(readOnly = true)
     public List<InvoiceResponse> debts() {
-        return invoiceRepository.findDebts(PageRequest.of(0, 200)).stream().map(InvoiceResponse::from).toList();
+        return invoiceRepository.findDebts(world.demo(), PageRequest.of(0, 200)).stream().map(InvoiceResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -228,7 +235,7 @@ public class BillingService {
     @Transactional(readOnly = true)
     public CashReport cash(LocalDate date) {
         LocalDate day = date == null ? LocalDate.now(clock) : date;
-        List<Payment> payments = paymentRepository.findBetween(day.atStartOfDay(), day.plusDays(1).atStartOfDay());
+        List<Payment> payments = paymentRepository.findBetween(day.atStartOfDay(), day.plusDays(1).atStartOfDay(), world.demo());
 
         BigDecimal total = ZERO;
         Map<PaymentMethod, BigDecimal> byMethod = new EnumMap<>(PaymentMethod.class);

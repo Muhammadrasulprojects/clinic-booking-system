@@ -304,3 +304,10 @@ Har bir rol (mehmon, bemor, shifokor, registrator, laborant, admin) uchun 51 sah
 - Demo kirish tugmalari to'rtta akkauntga kiradi: Demo Bemor, Demo Shifokor, Demo Registrator, Demo Laborant.
 - Jurnal: barcha amallar ko'rinadi. Alohida yozuvi bo'lmagan amallar so'rov yo'lidan oddiy nomga aylantiriladi (`pages/admin/auditRoutes.js`, 122 ta), uch tilda.
 - Tizim: "Bazani yuklab olish" va "Yuklangan fayllarni yuklab olish (ZIP)" tugmalari, har bir nusxa yonida "Yuklab olish", tiklash buyruqlari aniq ko'rsatiladi.
+
+## 16.3: demo va haqiqiy klinika ajratildi, parolni tiklash
+- Admin hisobot, statistika, maosh, NPS va jurnal sahifalarida "Haqiqiy klinika | Demo" almashtirgichi bor (`components/WorldSwitch.jsx`, `utils/reportWorld.js`).
+- "Parolni unutdim" sahifasi server yoqilgan yo'llarni ko'rsatadi: email yoki Telegram havolasi, har doim esa "Klinika orqali tiklash".
+- Qabulxonada "Bemor paroli" tugmasi bemorga vaqtinchalik parol beradi (`TempPasswordDialog` umumiy komponent).
+- Internetdagi saytda backend ishlamasa, mehmonga oddiy xabar chiqadi; texnik buyruqlar "Administrator uchun" ichida yig'ilgan.
+- Demo akkaunt uchun navbat ekrani 10 soniyada yangilanadi (SSE o'rniga).

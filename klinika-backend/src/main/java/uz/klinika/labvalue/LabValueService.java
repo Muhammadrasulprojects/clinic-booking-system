@@ -85,6 +85,7 @@ public class LabValueService {
 
     @Transactional(readOnly = true)
     public List<LabValueDtos.Response> forOrder(Long orderId) {
+        orderService.labOrderForView(orderId); // boshqa dunyodagi buyurtma "topilmadi"
         return repository.findForOrder(orderId).stream().map(v -> toResponse(v, Map.of())).toList();
     }
 

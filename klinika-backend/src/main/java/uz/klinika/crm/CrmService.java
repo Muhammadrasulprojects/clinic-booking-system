@@ -1,5 +1,6 @@
 package uz.klinika.crm;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -50,6 +51,7 @@ public class CrmService {
     static final int FOLLOWUP_DAYS = 90;
 
     private final JdbcTemplate jdbc;
+    private final World world;
     private final UserRepository userRepository;
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
@@ -202,6 +204,7 @@ public class CrmService {
                          (h.outcome IS NOT NULL AND h.outcome <> 'NO_ANSWER'
                             AND (h.next_contact_on IS NULL OR h.next_contact_on > ?)) AS done
                     FROM (%s) s
+                    JOIN users wu ON wu.id = s.id AND wu.demo = ?
                     LEFT JOIN LATERAL (SELECT created_at, outcome, next_contact_on FROM crm_contacts c
                                         WHERE c.patient_id = s.id ORDER BY created_at DESC LIMIT 1) lc ON TRUE
                     LEFT JOIN LATERAL (SELECT outcome, next_contact_on FROM crm_contacts c
@@ -210,9 +213,11 @@ public class CrmService {
                 ) x %s
                 ORDER BY x.done, x.sort_key LIMIT %d
                 """.formatted(inner, withDone ? "" : "WHERE NOT x.done", LIMIT);
-        Object[] all = new Object[args.length + 2];
+        // Parametrlar tartibi: bugun, ichki so'rov, dunyo (haqiqiy/demo bemorlar), ro'yxat kaliti
+        Object[] all = new Object[args.length + 3];
         all[0] = Date.valueOf(today);
         System.arraycopy(args, 0, all, 1, args.length);
+        all[all.length - 2] = world.demo();
         all[all.length - 1] = key;
         String lang = I18n.lang();
         return jdbc.query(sql, (rs, n) -> {
@@ -269,6 +274,7 @@ public class CrmService {
 
     @Transactional(readOnly = true)
     public List<CrmDtos.Contact> contacts(Long patientId) {
+        userRepository.findById(patientId).ifPresent(world::check);
         return jdbc.query("SELECT * FROM crm_contacts WHERE patient_id = ? ORDER BY created_at DESC LIMIT 50", (rs, n) -> {
             Date next = rs.getDate("next_contact_on");
             return new CrmDtos.Contact(rs.getLong("id"), rs.getString("channel"), rs.getString("outcome"), rs.getString("reason"),
@@ -282,6 +288,7 @@ public class CrmService {
     public CrmDtos.Contact sendMessage(Long staffId, CrmDtos.MessageRequest req) {
         User patient = userRepository.findById(req.patientId()).filter(u -> u.getRole() == Role.PATIENT)
                 .orElseThrow(() -> new NotFoundException("Bemor topilmadi"));
+        world.check(patient);
         if (patient.getTelegramChatId() == null) {
             throw new BadRequestException("Bemor Telegram'ni ulamagan: qo'ng'iroq qiling");
         }
@@ -291,8 +298,9 @@ public class CrmService {
 
     private CrmDtos.Contact insert(Long staffId, Long patientId, String channel, String outcome, String reason, String note,
                                    LocalDate next) {
-        userRepository.findById(patientId).filter(u -> u.getRole() == Role.PATIENT)
+        User patient = userRepository.findById(patientId).filter(u -> u.getRole() == Role.PATIENT)
                 .orElseThrow(() -> new NotFoundException("Bemor topilmadi"));
+        world.check(patient);
         User staff = userRepository.findById(staffId).orElseThrow(() -> new NotFoundException("Foydalanuvchi topilmadi"));
         if (next != null && next.isBefore(LocalDate.now(clock))) {
             throw new BadRequestException("Keyingi aloqa sanasi o'tmishda bo'lishi mumkin emas");

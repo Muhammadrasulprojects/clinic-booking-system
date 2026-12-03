@@ -12,6 +12,11 @@ public final class AppointmentSpecs {
     private AppointmentSpecs() {
     }
 
+    /** Haqiqiy yoki demo dunyo qabullari (bemor bo'yicha, World). */
+    public static Specification<Appointment> inWorld(boolean demo) {
+        return (root, query, cb) -> cb.equal(root.get("patient").get("demo"), demo);
+    }
+
     public static Specification<Appointment> onDate(LocalDate date) {
         return (root, query, cb) -> date == null ? null : cb.and(
                 cb.greaterThanOrEqualTo(root.get("startAt"), date.atStartOfDay()),

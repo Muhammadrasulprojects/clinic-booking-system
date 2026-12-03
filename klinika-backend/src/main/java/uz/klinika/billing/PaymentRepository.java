@@ -21,9 +21,11 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
               join fetch i.appointment a
               left join fetch a.familyMember
              where p.paidAt >= :from and p.paidAt < :to
+               and i.patient.demo = :demo
              order by p.paidAt desc, p.id desc
             """)
-    List<Payment> findBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+    List<Payment> findBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
+                              @Param("demo") boolean demo);
 
     /** Smena bo'yicha to'lov turlari kesimida: [method, summa (qaytarishlar ayirilgan), soni]. */
     @Query("select p.method, coalesce(sum(p.amount), 0), count(p) from Payment p where p.shiftId = :shiftId group by p.method")

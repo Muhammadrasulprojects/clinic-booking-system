@@ -72,9 +72,10 @@ public class DoctorListCache {
         return "doctors:v" + (version == null ? "0" : version) + ":";
     }
 
-    public PageResponse<DoctorResponse> get(Long specialtyId, int page, int size,
+    /** demo: demo dunyo ro'yxati alohida keshlanadi (demo shifokor haqiqiy saytda ko'rinmaydi). */
+    public PageResponse<DoctorResponse> get(boolean demo, Long specialtyId, int page, int size,
                                             Supplier<PageResponse<DoctorResponse>> loader) {
-        String key = prefix() + specialtyId + ":" + page + ":" + size;
+        String key = prefix() + (demo ? "demo:" : "") + specialtyId + ":" + page + ":" + size;
         return cache.get(key, PAGE_TYPE, Duration.ofSeconds(props.redis().doctorsTtlSeconds()), loader);
     }
 

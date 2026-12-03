@@ -1,5 +1,6 @@
 package uz.klinika.auth;
 
+import uz.klinika.telegram.TelegramClient;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -50,6 +51,7 @@ public class AuthService {
     static final int RESETS_PER_HOUR = 3;
 
     private final UserRepository userRepository;
+    private final TelegramClient telegramClient;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LoginRateLimiter rateLimiter;
@@ -230,7 +232,8 @@ public class AuthService {
     public void forgotPassword(String rawEmail) {
         String email = normalize(rawEmail);
         User user = userRepository.findByEmail(email).orElse(null);
-        if (user == null || !user.isEnabled() || email.endsWith(MailService.LOCAL_EMAIL_SUFFIX)) {
+        // Demo akkauntga parolsiz kiriladi: tiklash kerak emas
+        if (user == null || !user.isEnabled() || user.isDemo() || email.endsWith(MailService.LOCAL_EMAIL_SUFFIX)) {
             return;
         }
         LocalDateTime now = LocalDateTime.now(clock);
@@ -246,8 +249,27 @@ public class AuthService {
         t.setExpiresAt(now.plus(RESET_TTL));
         resetRepository.save(t);
         auditService.record(user, AuditAction.PASSWORD_RESET_REQUESTED, null);
-        mailService.sendPasswordReset(user.getEmail(), user.getFullName(), user.getLang(),
-                props.mail().siteUrl() + "/reset-password/" + raw);
+        String link = props.mail().siteUrl() + "/reset-password/" + raw;
+        mailService.sendPasswordReset(user.getEmail(), user.getFullName(), user.getLang(), link);
+        // Email o'chiq bo'lishi mumkin: Telegram ulangan bo'lsa, havola u yerga ham boradi
+        if (user.getTelegramChatId() != null && telegramClient.configured()) {
+            String lang = user.getLang();
+            telegramClient.sendMessage(user.getTelegramChatId(), I18n.pick(lang,
+                    "Parolni tiklash havolasi (30 daqiqa amal qiladi):\n" + link + "\n\nSiz so'ramagan bo'lsangiz, bu xabarni e'tiborsiz qoldiring.",
+                    "Ссылка для восстановления пароля (действует 30 минут):\n" + link + "\n\nЕсли вы не запрашивали, просто проигнорируйте.",
+                    "Password reset link (valid for 30 minutes):\n" + link + "\n\nIf you didn't request it, ignore this message."));
+        }
+    }
+
+    /**
+     * "Parolni unutdingizmi?" sahifasi uchun: qaysi yo'llar ishlaydi. Ikkalasi ham o'chiq bo'lsa, sahifa
+     * "klinikaga murojaat qiling" deydi (registrator yoki admin vaqtinchalik parol beradi).
+     */
+    public RecoveryOptions recoveryOptions() {
+        return new RecoveryOptions(props.mail().enabled(), telegramClient.configured());
+    }
+
+    public record RecoveryOptions(boolean email, boolean telegram) {
     }
 
     /** Havoladagi kalit bilan yangi parol. Barcha seanslar yopiladi: foydalanuvchi yangi parol bilan kiradi. */

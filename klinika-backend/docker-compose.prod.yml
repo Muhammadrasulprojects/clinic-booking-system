@@ -64,6 +64,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?.env faylida JWT_SECRET yo'q}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?.env faylida ADMIN_EMAIL yo'q}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env faylida ADMIN_PASSWORD yo'q}
+      # Admin parolini unutsa: true qilib qayta ishga tushiring (deploy/HOME-TUNNEL.md, "Admin parolini unutdim")
+      RESET_ADMIN_PASSWORD: ${RESET_ADMIN_PASSWORD:-false}
       DEMO_DATA: ${DEMO_DATA:-true}
       SWAGGER_ENABLED: "false"
       SITE_URL: https://${DOMAIN:?.env faylida DOMAIN yo'q}

@@ -13,6 +13,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import uz.klinika.user.Permission;
+import uz.klinika.common.World;
 import uz.klinika.user.UserRepository;
 
 import java.io.IOException;
@@ -59,6 +60,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     .forEach(p -> authorities.add(new SimpleGrantedAuthority(p.authority())));
                             SecurityContextHolder.getContext().setAuthentication(
                                     new UsernamePasswordAuthenticationToken(user, null, authorities));
+                            request.setAttribute(World.DEMO_ATTRIBUTE, state.demo());
                         });
             } catch (JwtException | IllegalArgumentException e) {
                 SecurityContextHolder.clearContext();

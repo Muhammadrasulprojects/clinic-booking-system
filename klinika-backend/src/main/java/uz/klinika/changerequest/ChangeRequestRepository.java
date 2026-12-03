@@ -14,8 +14,8 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Lo
     Optional<ChangeRequest> findWithDoctorById(@Param("id") Long id);
 
     @Query("""
-            select r from ChangeRequest r join fetch r.doctor d join fetch d.user
-             where (:status is null or r.status = :status)
+            select r from ChangeRequest r join fetch r.doctor d join fetch d.user u
+             where (:status is null or r.status = :status) and u.demo = false
              order by case when r.status = uz.klinika.changerequest.RequestStatus.PENDING then 0 else 1 end, r.createdAt desc
             """)
     List<ChangeRequest> findByStatus(@Param("status") RequestStatus status, Pageable page);
@@ -27,4 +27,8 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Lo
     List<ChangeRequest> findPending(@Param("doctorId") Long doctorId, @Param("type") RequestType type);
 
     long countByStatus(RequestStatus status);
+
+    /** Admin "So'rovlar" belgisi: faqat haqiqiy shifokorlar so'rovlari (demo so'rovlar avtomatik hal bo'ladi). */
+    @Query("select count(r) from ChangeRequest r where r.status = :status and r.doctor.user.demo = false")
+    long countRealByStatus(@Param("status") RequestStatus status);
 }

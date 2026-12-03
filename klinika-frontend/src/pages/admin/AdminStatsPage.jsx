@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { adminApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
+import { useReportDemo } from '../../utils/reportWorld.js'
+import WorldSwitch from '../../components/WorldSwitch.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import { STATUS, addDays, formatDayMonth, formatMoney, toISODate } from '../../utils/format.js'
@@ -16,7 +18,8 @@ export default function AdminStatsPage() {
   const [days, setDays] = useState(30)
   const to = toISODate(new Date())
   const from = toISODate(addDays(new Date(), -(days - 1)))
-  const { data, error, loading } = useLoad(() => adminApi.stats(from, to), [from, to], 'admin:stats')
+  const [demo] = useReportDemo()
+  const { data, error, loading } = useLoad(() => adminApi.stats(from, to), [from, to, demo], `admin:stats:${demo}`)
 
   return (
     <div className="container page">
@@ -32,6 +35,7 @@ export default function AdminStatsPage() {
         </div>
       </div>
 
+      <WorldSwitch />
       <Alert>{error?.message}</Alert>
       {loading && !data ? <Loading /> : data && (
         <div className={`stats${loading ? ' is-refreshing' : ''}`}>

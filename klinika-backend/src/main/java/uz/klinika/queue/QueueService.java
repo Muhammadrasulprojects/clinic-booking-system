@@ -1,5 +1,6 @@
 package uz.klinika.queue;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,6 +32,7 @@ import java.util.Map;
 public class QueueService {
 
     private final AppointmentRepository appointmentRepository;
+    private final World world;
     private final DoctorRepository doctorRepository;
     private final JdbcTemplate jdbcTemplate;
     private final ApplicationEventPublisher events;
@@ -41,6 +43,7 @@ public class QueueService {
     public AppointmentResponse checkIn(Long appointmentId) {
         Appointment a = appointmentRepository.findWithDetailsById(appointmentId)
                 .orElseThrow(() -> new NotFoundException("Qabul topilmadi"));
+        world.check(a.getPatient());
         LocalDate today = LocalDate.now(clock);
 
         if (!a.getStatus().isActive()) {
@@ -80,10 +83,11 @@ public class QueueService {
         return AppointmentResponse.from(a);
     }
 
+    /** demo: demo dunyo navbati (demo akkauntlar), aks holda haqiqiy klinika navbati (ekrandagi). */
     @Transactional(readOnly = true)
-    public QueueBoard board() {
+    public QueueBoard board(boolean demo) {
         LocalDate today = LocalDate.now(clock);
-        List<Appointment> queue = appointmentRepository.findQueue(today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        List<Appointment> queue = appointmentRepository.findQueue(today.atStartOfDay(), today.plusDays(1).atStartOfDay(), demo);
 
         List<QueueBoard.Entry> nowServing = queue.stream()
                 .filter(a -> a.getCalledAt() != null)
@@ -109,9 +113,9 @@ public class QueueService {
 
     /** Har bir shifokor uchun bugungi navbat holati va yangi kelgan bemorning taxminiy kutish vaqti. */
     @Transactional(readOnly = true)
-    public List<DoctorWait> waits() {
+    public List<DoctorWait> waits(boolean demo) {
         LocalDate today = LocalDate.now(clock);
-        List<Appointment> queue = appointmentRepository.findQueue(today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        List<Appointment> queue = appointmentRepository.findQueue(today.atStartOfDay(), today.plusDays(1).atStartOfDay(), demo);
         Map<Long, List<Appointment>> byDoctor = new LinkedHashMap<>();
         for (Appointment a : queue) {
             byDoctor.computeIfAbsent(a.getDoctor().getId(), k -> new ArrayList<>()).add(a);

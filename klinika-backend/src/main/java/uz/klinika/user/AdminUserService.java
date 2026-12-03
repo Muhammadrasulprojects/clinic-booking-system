@@ -1,5 +1,6 @@
 package uz.klinika.user;
 
+import uz.klinika.common.World;
 import uz.klinika.common.DemoGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -36,6 +37,7 @@ import java.util.Set;
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final World world;
     private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
@@ -156,6 +158,30 @@ public class AdminUserService {
             throw new ForbiddenException("Boshqa adminning parolini almashtirib bo'lmaydi");
         }
         DemoGuard.deny(user);
+        return setTemporaryPassword(user);
+    }
+
+    public record TempPassword(String email, String password) {
+    }
+
+    /**
+     * Registrator bemorga vaqtinchalik parol beradi (bemor klinikaga kelgan yoki qo'ng'iroq qilgan, shaxsini
+     * tekshirgan holda). Faqat bemor akkauntiga va faqat o'z dunyosidagi bemorga.
+     */
+    @Transactional
+    public TempPassword issuePatientTemporaryPassword(Long patientId) {
+        User user = userRepository.findById(patientId)
+                .filter(u -> u.getRole() == Role.PATIENT)
+                .orElseThrow(() -> new NotFoundException("Bemor topilmadi"));
+        world.check(user);
+        DemoGuard.deny(user);
+        if (user.getEmail().endsWith(uz.klinika.notification.MailService.LOCAL_EMAIL_SUFFIX)) {
+            throw new BadRequestException("Bu bemor saytda ro'yxatdan o'tmagan: unga parol kerak emas");
+        }
+        return setTemporaryPassword(user);
+    }
+
+    private TempPassword setTemporaryPassword(User user) {
         String password = TempPasswords.generate();
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setPasswordChangedAt(LocalDateTime.now(clock));
@@ -163,9 +189,6 @@ public class AdminUserService {
         sessionService.revokeAll(user.getId());
         auditService.log(AuditAction.TEMP_PASSWORD_ISSUED, "user", user.getId(), user.getEmail());
         return new TempPassword(user.getEmail(), password);
-    }
-
-    public record TempPassword(String email, String password) {
     }
 
     /** Akkaunt o'g'irlangan bo'lishi mumkin: uning barcha qurilmalari darhol chiqariladi. */

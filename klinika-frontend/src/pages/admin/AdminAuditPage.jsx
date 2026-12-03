@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { adminApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
+import { useReportDemo } from '../../utils/reportWorld.js'
+import WorldSwitch from '../../components/WorldSwitch.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
@@ -128,9 +130,10 @@ export default function AdminAuditPage() {
   const [exporting, setExporting] = useState(false)
   const { data: actions } = useLoad(() => adminApi.auditActions().catch(() => []), [])
   const params = { ...filters }
+  const [demo] = useReportDemo()
   const { data, error, loading } = useLoad(
     () => adminApi.audit({ ...params, page, size: 30 }),
-    [filters.category, filters.action, filters.actor, filters.role, filters.from, filters.to, page], 'admin:audit',
+    [filters.category, filters.action, filters.actor, filters.role, filters.from, filters.to, page, demo], `admin:audit:${demo}`,
   )
 
   // Ism bo'yicha qidiruv yozib bo'lingach (har harfda emas) yuboriladi
@@ -192,6 +195,8 @@ export default function AdminAuditPage() {
       <p className="muted measure">
         {t("Barcha amallar tarixi: kim, qachon, qayerdan (IP) va nima qilgan. Jurnalda tashxis, retsept, parol yoki xabar matni saqlanmaydi, faqat qaysi yozuvga murojaat qilingani ko'rinadi. Yozuvlarni o'zgartirib yoki o'chirib bo'lmaydi.")}
       </p>
+
+      <WorldSwitch />
 
       <div className="chips audit-chips" role="group" aria-label={t("Tezkor filtr")}>
         <button type="button" className={`chip${filters.category === 'SECURITY' && !filters.action ? ' is-active' : ''}`} onClick={() => quick('SECURITY')}>

@@ -19,6 +19,10 @@
   "en": "Invalid contact type",
   "ru": "Неверный тип контакта"
  },
+ "Amal": {
+  "ru": "Действие",
+  "en": "Action"
+ },
  "Asosiy foiz (%)": {
   "en": "Base percentage (%)",
   "ru": "Основной процент (%)"
@@ -131,6 +135,10 @@
   "en": "The start date can't be after the end date",
   "ru": "Дата начала не может быть позже даты окончания"
  },
+ "Boshqa adminning parolini almashtirib bo'lmaydi": {
+  "ru": "Нельзя сменить пароль другого администратора",
+  "en": "You cannot change another administrator's password"
+ },
  "Bu amal uchun ruxsat yo'q": {
   "en": "You do not have permission for this action",
   "ru": "Нет прав для этого действия"
@@ -142,6 +150,14 @@
  "Bu bemor promo-koddan allaqachon foydalangan": {
   "en": "This patient has already used the promo code",
   "ru": "Этот пациент уже использовал промокод"
+ },
+ "Bu bemor saytda ro'yxatdan o'tmagan: unga parol kerak emas": {
+  "en": "This patient has no website account, so no password is needed",
+  "ru": "Этот пациент не зарегистрирован на сайте: пароль ему не нужен"
+ },
+ "Bu buyurtma bekor qilingan": {
+  "ru": "Этот заказ отменён",
+  "en": "This order has been cancelled"
  },
  "Bu buyurtma yopilgan": {
   "en": "This order is closed",
@@ -363,6 +379,18 @@
   "en": "Invalid period or longer than 3 months",
   "ru": "Неверный период или он длиннее 3 месяцев"
  },
+ "Demo akkauntda bu amal o'chirilgan. O'zingizning akkauntingiz bilan sinab ko'ring": {
+  "ru": "В демо-аккаунте это действие отключено. Попробуйте со своим аккаунтом",
+  "en": "This action is disabled for demo accounts. Try it with your own account"
+ },
+ "Demo kirish mavjud emas": {
+  "ru": "Демо-вход недоступен",
+  "en": "Demo sign-in is not available"
+ },
+ "Demo rejimda ombor faqat ko'rish uchun: haqiqiy dori qoldig'i o'zgarmaydi": {
+  "en": "In demo mode the stock is view-only: real medicine stock does not change",
+  "ru": "В демо-режиме склад только для просмотра: реальные остатки лекарств не меняются"
+ },
  "Dori nomi kiritilmagan": {
   "en": "Medicine name not entered",
   "ru": "Не введено название лекарства"
@@ -426,6 +454,10 @@
  "Fayl yuborilmagan yoki so'rov noto'g'ri": {
   "en": "No file was sent or the request is invalid",
   "ru": "Файл не отправлен или запрос неверный"
+ },
+ "Fayllar MinIO'da saqlanadi: ularni MinIO'ning o'zidan nusxalang": {
+  "ru": "Файлы хранятся в MinIO: копируйте их из самого MinIO",
+  "en": "Files are stored in MinIO: copy them from MinIO itself"
  },
  "Faylni o'qib bo'lmadi": {
   "en": "Could not read the file",
@@ -559,6 +591,10 @@
   "en": "The next contact date cannot be in the past",
   "ru": "Дата следующего контакта не может быть в прошлом"
  },
+ "Kim": {
+  "ru": "Кто",
+  "en": "Who"
+ },
  "Ko'pi bilan 480 daqiqa": {
   "en": "At most 480 minutes",
   "ru": "Не более 480 минут"
@@ -667,6 +703,10 @@
   "en": "Invalid result",
   "ru": "Неверный результат"
  },
+ "Natijani faqat 24 soat ichida tuzatish mumkin": {
+  "ru": "Исправить результат можно только в течение 24 часов",
+  "en": "Results can only be corrected within 24 hours"
+ },
  "Noma'lum hisobot turi: {}": {
   "en": "Unknown report type: {}",
   "ru": "Неизвестный тип отчёта: {}"
@@ -682,6 +722,10 @@
  "Nomi kiritilmagan": {
   "en": "Name not entered",
   "ru": "Не введено название"
+ },
+ "Nusxa topilmadi": {
+  "ru": "Копия не найдена",
+  "en": "Backup not found"
  },
  "O'lchov birligi kiritilmagan": {
   "en": "Unit of measure not entered",
@@ -711,9 +755,17 @@
   "en": "Turn off your own two-step sign-in on your profile page",
   "ru": "Отключите свой двухэтапный вход на странице профиля"
  },
+ "O'z parolingizni profil sahifasida almashtiring": {
+  "ru": "Смените свой пароль на странице профиля",
+  "en": "Change your own password on the profile page"
+ },
  "O'zgarish %": {
   "en": "Change %",
   "ru": "Изменение %"
+ },
+ "Obyekt": {
+  "ru": "Объект",
+  "en": "Object"
  },
  "Oila a'zosi topilmadi": {
   "en": "Family member not found",
@@ -939,6 +991,10 @@
   "en": "Invalid Rh factor",
   "ru": "Неверный резус-фактор"
  },
+ "Rol": {
+  "ru": "Роль",
+  "en": "Role"
+ },
  "Ruxsatlar faqat xodimlar uchun belgilanadi. Admin hamma narsaga ruxsatga ega": {
   "en": "Permissions are set for staff only. Admins can access everything",
   "ru": "Права назначаются только сотрудникам. Администратор имеет доступ ко всему"
@@ -1027,6 +1083,10 @@
   "en": "You are already on the waitlist for this day",
   "ru": "Вы уже в листе ожидания на этот день"
  },
+ "Siz klinikani allaqachon baholagansiz. Rahmat!": {
+  "ru": "Вы уже оценили клинику. Спасибо!",
+  "en": "You have already rated the clinic. Thank you!"
+ },
  "Sizda bu vaqtda boshqa qabul bor": {
   "en": "You already have another appointment at this time",
   "ru": "У вас уже есть другая запись на это время"
@@ -1062,6 +1122,10 @@
  "Summa (so'm)": {
   "en": "Amount (UZS)",
   "ru": "Сумма (сум)"
+ },
+ "Tafsilot": {
+  "ru": "Подробности",
+  "en": "Details"
  },
  "Tahlil nomini kiriting (150 belgigacha)": {
   "en": "Enter the test name (up to 150 characters)",
@@ -1134,6 +1198,10 @@
  "To'lov usuli noto'g'ri": {
   "en": "Invalid payment method",
   "ru": "Неверный способ оплаты"
+ },
+ "Topilmadi": {
+  "en": "Not found",
+  "ru": "Не найдено"
  },
  "Tug'ilgan sana kelajakda bo'lishi mumkin emas": {
   "en": "Date of birth cannot be in the future",
@@ -1302,61 +1370,5 @@
  "{}: tugash vaqti boshlanishidan keyin bo'lishi kerak": {
   "en": "{}: the end time must be after the start time",
   "ru": "{}: время окончания должно быть позже начала"
- },
- "Siz klinikani allaqachon baholagansiz. Rahmat!": {
-  "ru": "Вы уже оценили клинику. Спасибо!",
-  "en": "You have already rated the clinic. Thank you!"
- },
- "Natijani faqat 24 soat ichida tuzatish mumkin": {
-  "ru": "Исправить результат можно только в течение 24 часов",
-  "en": "Results can only be corrected within 24 hours"
- },
- "Bu buyurtma bekor qilingan": {
-  "ru": "Этот заказ отменён",
-  "en": "This order has been cancelled"
- },
- "Amal": {
-  "ru": "Действие",
-  "en": "Action"
- },
- "Kim": {
-  "ru": "Кто",
-  "en": "Who"
- },
- "Obyekt": {
-  "ru": "Объект",
-  "en": "Object"
- },
- "Rol": {
-  "ru": "Роль",
-  "en": "Role"
- },
- "Tafsilot": {
-  "ru": "Подробности",
-  "en": "Details"
- },
- "Demo akkauntda bu amal o'chirilgan. O'zingizning akkauntingiz bilan sinab ko'ring": {
-  "ru": "В демо-аккаунте это действие отключено. Попробуйте со своим аккаунтом",
-  "en": "This action is disabled for demo accounts. Try it with your own account"
- },
- "Demo kirish mavjud emas": {
-  "ru": "Демо-вход недоступен",
-  "en": "Demo sign-in is not available"
- },
- "O'z parolingizni profil sahifasida almashtiring": {
-  "ru": "Смените свой пароль на странице профиля",
-  "en": "Change your own password on the profile page"
- },
- "Boshqa adminning parolini almashtirib bo'lmaydi": {
-  "ru": "Нельзя сменить пароль другого администратора",
-  "en": "You cannot change another administrator's password"
- },
- "Nusxa topilmadi": {
-  "ru": "Копия не найдена",
-  "en": "Backup not found"
- },
- "Fayllar MinIO'da saqlanadi: ularni MinIO'ning o'zidan nusxalang": {
-  "ru": "Файлы хранятся в MinIO: копируйте их из самого MinIO",
-  "en": "Files are stored in MinIO: copy them from MinIO itself"
  }
 }

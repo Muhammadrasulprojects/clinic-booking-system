@@ -1,5 +1,6 @@
 package uz.klinika.promo;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
@@ -36,6 +37,7 @@ public class PromoService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final JdbcTemplate jdbc;
+    private final World world;
     private final InvoiceRepository invoiceRepository;
     private final AuditService auditService;
     private final Clock clock;
@@ -109,6 +111,7 @@ public class PromoService {
     @Transactional
     public void apply(Long invoiceId, String rawCode) {
         Invoice invoice = invoiceRepository.lockById(invoiceId).orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
+        world.check(invoice.getPatient());
         if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BadRequestException("Bekor qilingan hisobga chegirma qo'llab bo'lmaydi");
         }
@@ -174,6 +177,7 @@ public class PromoService {
     @Transactional
     public void remove(Long invoiceId) {
         Invoice invoice = invoiceRepository.lockById(invoiceId).orElseThrow(() -> new NotFoundException("Hisob topilmadi"));
+        world.check(invoice.getPatient());
         if (invoice.getPaid().signum() != 0) {
             throw new BadRequestException("To'lov olingan hisobdagi chegirmani olib tashlab bo'lmaydi");
         }

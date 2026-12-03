@@ -1,5 +1,6 @@
 package uz.klinika.report;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -26,10 +27,12 @@ public class ReportService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
     private final JdbcTemplate jdbc;
+    private final World world;
     private final Clock clock;
 
     @Transactional(readOnly = true)
     public ReportSummary summary(LocalDate fromDate, LocalDate toDate) {
+        world.enterReports();
         Period period = Period.of(fromDate, toDate, clock);
         LocalDateTime from = period.fromAt();
         LocalDateTime to = period.toAt();
@@ -96,6 +99,7 @@ public class ReportService {
     /** Kunlar bo'yicha tushum; to'lov bo'lmagan kunlar 0 bilan to'ldiriladi (grafik uzluksiz bo'lsin). */
     @Transactional(readOnly = true)
     public List<ReportSummary.DayRevenue> daily(Period period) {
+        world.enterReports();
         Map<LocalDate, BigDecimal> byDay = new LinkedHashMap<>();
         for (LocalDate d = period.from(); !d.isAfter(period.to()); d = d.plusDays(1)) byDay.put(d, ZERO);
         jdbc.query("""
@@ -112,6 +116,7 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public List<ReportSummary.DoctorRow> doctors(Period period) {
+        world.enterReports();
         // Har shifokor uchun alohida ichki so'rov o'rniga: qabullar va to'lovlar bir martadan guruhlanadi
         return jdbc.query("""
                 WITH a AS (
@@ -140,6 +145,7 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public List<ReportSummary.ServiceRow> services(Period period) {
+        world.enterReports();
         return jdbc.query("""
                 SELECT COALESCE(a.service_name, 'Qabul') AS name, COUNT(*) AS cnt,
                        COALESCE(SUM(i.amount - i.discount) FILTER (WHERE i.status <> 'CANCELLED'), 0) AS billed
@@ -154,6 +160,7 @@ public class ReportService {
     /** CSV uchun: davrdagi barcha to'lovlar (eng ko'pi bilan 5000 ta). */
     @Transactional(readOnly = true)
     public List<List<Object>> paymentRows(Period period) {
+        world.enterReports();
         return jdbc.query("""
                 SELECT p.paid_at, COALESCE(fm.full_name, pu.full_name) AS person, i.description, p.amount, p.method,
                        p.received_by_name, du.full_name AS doctor

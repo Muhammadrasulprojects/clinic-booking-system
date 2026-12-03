@@ -50,6 +50,7 @@ export const receptionApi = {
   shifts: (from, to) => api('/api/reception/shifts', { params: { from, to } }),
   searchPatients: (q) => api('/api/reception/patients', { params: { q } }),
   createPatient: (data) => api('/api/reception/patients', { method: 'POST', body: data }),
+  patientTempPassword: (id) => api(`/api/reception/patients/${id}/temp-password`, { method: 'POST' }),
 }
 
 /** Ombor: katalog, kirim, berish, hisobdan chiqarish. */

@@ -32,11 +32,11 @@ public interface OrderRepository extends JpaRepository<ClinicalOrder, Long> {
     /** Laborant navbati: bajarilmagan tahlil buyurtmalari, eskisi birinchi. */
     @Query(DETAILS + " where o.kind = uz.klinika.orders.OrderKind.LAB and o.status in "
             + "(uz.klinika.orders.OrderStatus.ORDERED, uz.klinika.orders.OrderStatus.IN_PROGRESS) "
-            + "order by o.createdAt asc")
-    List<ClinicalOrder> findLabQueue();
+            + "and o.patient.demo = :demo order by o.createdAt asc")
+    List<ClinicalOrder> findLabQueue(@Param("demo") boolean demo);
 
     /** Oxirgi bajarilgan tahlillar (laborant tarixi). */
     @Query(DETAILS + " where o.kind = uz.klinika.orders.OrderKind.LAB and o.status = uz.klinika.orders.OrderStatus.DONE "
-            + "order by o.doneAt desc")
-    List<ClinicalOrder> findLabDone(Pageable pageable);
+            + "and o.patient.demo = :demo order by o.doneAt desc")
+    List<ClinicalOrder> findLabDone(@Param("demo") boolean demo, Pageable pageable);
 }

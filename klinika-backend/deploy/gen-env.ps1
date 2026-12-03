@@ -44,6 +44,9 @@ $lines = @(
     "# @BotFather bergan token (ixtiyoriy)",
     "TELEGRAM_BOT_TOKEN=",
     "",
+    "# Admin parolini unutsangiz: true qilib qayta ishga tushiring, kirgach yana false qiling",
+    "RESET_ADMIN_PASSWORD=false",
+    "",
     "# Cloudflare bergan tunnel tokeni (deploy/HOME-TUNNEL.md, 3-qadam)",
     "TUNNEL_TOKEN="
 )

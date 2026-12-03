@@ -1,5 +1,6 @@
 package uz.klinika.nps;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class NpsService {
     private static final int COMMENT_LIMIT = 20;
 
     private final NpsRepository repository;
+    private final World world;
     private final ReviewRepository reviewRepository;
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
@@ -94,11 +96,13 @@ public class NpsService {
 
     @Transactional(readOnly = true)
     public NpsDtos.Summary adminSummary(LocalDate from, LocalDate to) {
+        world.enterReports();
         return summary(Period.of(from, to, clock), null);
     }
 
     @Transactional(readOnly = true)
     public NpsDtos.Summary doctorSummary(Long doctorUserId, LocalDate from, LocalDate to) {
+        world.enterReports();
         Long doctorId = doctorRepository.findByUserId(doctorUserId)
                 .orElseThrow(() -> new NotFoundException("Shifokor profili topilmadi")).getId();
         return summary(Period.of(from, to, clock), doctorId);

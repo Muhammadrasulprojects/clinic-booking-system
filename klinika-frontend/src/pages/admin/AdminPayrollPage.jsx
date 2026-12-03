@@ -8,6 +8,8 @@ import Kpi from '../../components/Kpi.jsx'
 import PeriodFilter from '../../components/PeriodFilter.jsx'
 import { formatSum, monthStart, toISODate } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
+import { useReportDemo } from '../../utils/reportWorld.js'
+import WorldSwitch from '../../components/WorldSwitch.jsx'
 
 /** Shifokorlar ish haqi: davrdagi tushumdan foiz. Foizni shu yerda belgilanadi. */
 export default function AdminPayrollPage() {
@@ -15,7 +17,8 @@ export default function AdminPayrollPage() {
   const [to, setTo] = useState(toISODate(new Date()))
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
-  const { data, error, loading, reload } = useLoad(() => adminApi.payroll(from, to), [from, to], 'admin:payroll')
+  const [demo] = useReportDemo()
+  const { data, error, loading, reload } = useLoad(() => adminApi.payroll(from, to), [from, to, demo], `admin:payroll:${demo}`)
 
   const exportCsv = async () => {
     setActionError(null)
@@ -33,6 +36,7 @@ export default function AdminPayrollPage() {
         <h1>{t("Ish haqi")}</h1>
         <button type="button" className="btn btn-ghost" onClick={exportCsv}>{t("Excel uchun yuklab olish (CSV)")}</button>
       </div>
+      <WorldSwitch />
       <p className="muted measure">
         {t("Ish haqi = davrda qabul qilingan to'lovlar x foiz. Foiz shifokorning umumiy foizi yoki (belgilangan bo'lsa) xizmatning alohida foizi. Qaytarilgan pul ayriladi. Qarz bo'lib qolgan qabulning ulushi to'lov kelgan davrda hisoblanadi.")}
       </p>

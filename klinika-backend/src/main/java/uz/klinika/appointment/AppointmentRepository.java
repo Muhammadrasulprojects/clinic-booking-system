@@ -48,12 +48,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
             join fetch d.specialty
             left join fetch d.room
             where a.checkedInAt is not null
+              and a.patient.demo = :demo
               and a.startAt >= :from and a.startAt < :to
               and a.status in (uz.klinika.appointment.AppointmentStatus.PENDING,
                                uz.klinika.appointment.AppointmentStatus.CONFIRMED)
             order by a.queueNumber
             """)
-    List<Appointment> findQueue(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+    List<Appointment> findQueue(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
+                                @Param("demo") boolean demo);
 
     /** Eslatma kerak bo'lgan qabullar: (now, until] oralig'ida boshlanadi, faol, hali eslatilmagan. */
     @Query("""

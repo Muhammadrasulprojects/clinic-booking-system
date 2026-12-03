@@ -1,5 +1,6 @@
 package uz.klinika.stats;
 
+import uz.klinika.common.World;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,11 +37,13 @@ public class StatsService {
     private static final String CANCELLED = "uz.klinika.appointment.AppointmentStatus.CANCELLED";
 
     private final EntityManager em;
+    private final World world;
     private final ReviewService reviewService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
     public StatsResponse compute(LocalDate fromParam, LocalDate toParam) {
+        world.enterReports();
         LocalDate to = toParam != null ? toParam : LocalDate.now(clock);
         LocalDate from = fromParam != null ? fromParam : to.minusDays(29);
         if (to.isBefore(from)) throw new BadRequestException("'to' sanasi 'from' dan oldin bo'lishi mumkin emas");

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { queueApi } from '../api/endpoints.js'
 import { useQueueStream } from '../hooks/useQueueStream.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import { formatLongDate } from '../utils/format.js'
 import { getLang, t } from '../i18n/index.js'
 
@@ -63,6 +64,7 @@ export default function QueueBoardPage() {
   const soundRef = useRef(sound)
   soundRef.current = sound
 
+  const { user } = useAuth()
   const connected = useQueueStream((next, { initial }) => {
     setBoard(next)
     const latest = next?.nowServing?.find((e) => !rooms.length || rooms.includes(e.room))
@@ -73,7 +75,7 @@ export default function QueueBoardPage() {
       announce(latest)
     }
     announced.current = key ?? announced.current
-  })
+  }, { demo: Boolean(user?.demo) })
 
   // Oqim ulanmay qolsa ham ekran bo'sh turmasligi uchun
   useEffect(() => {

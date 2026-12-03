@@ -1,5 +1,6 @@
 package uz.klinika.report;
 
+import uz.klinika.common.World;
 import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,10 +33,13 @@ public class ManagementReportService {
     private static final Duration CACHE_TTL = Duration.ofMinutes(2);
 
     private final ReportMetrics metrics;
+    private final World world;
     private final Clock clock;
     private final JsonCache cache;
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ManagementReport build(LocalDate fromDate, LocalDate toDate) {
+        world.enterReports();
         Period period = Period.of(fromDate, toDate, clock);
         String lang = I18n.lang();
         return cache.get("report:management:" + lang + ":" + period.from() + ":" + period.to(),

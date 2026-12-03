@@ -23,22 +23,30 @@ public class QueueBroadcaster {
     private static final long TIMEOUT_MS = 30 * 60 * 1000L; // 30 daqiqadan keyin brauzer o'zi qayta ulanadi
 
     private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+    /** Demo akkauntlar ochgan ekranlar: ularga demo navbat yuboriladi. */
+    private final java.util.Set<SseEmitter> demoEmitters = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    public SseEmitter subscribe(QueueBoard current) {
+    public SseEmitter subscribe(QueueBoard current, boolean demo) {
         SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
         emitters.add(emitter);
-        emitter.onCompletion(() -> emitters.remove(emitter));
+        if (demo) demoEmitters.add(emitter);
+        emitter.onCompletion(() -> remove(emitter));
         emitter.onTimeout(() -> {
-            emitters.remove(emitter);
+            remove(emitter);
             emitter.complete();
         });
-        emitter.onError(e -> emitters.remove(emitter));
+        emitter.onError(e -> remove(emitter));
         send(emitter, current); // ulangan zahoti joriy holat
         return emitter;
     }
 
-    public void broadcast(QueueBoard board) {
-        emitters.forEach(emitter -> send(emitter, board));
+    public void broadcast(QueueBoard real, QueueBoard demo) {
+        emitters.forEach(emitter -> send(emitter, demoEmitters.contains(emitter) ? demo : real));
+    }
+
+    private void remove(SseEmitter emitter) {
+        emitters.remove(emitter);
+        demoEmitters.remove(emitter);
     }
 
     /** Proksi va brauzerlar jim turgan ulanishni uzib qo'ymasligi uchun. Uzilgan ulanishlar ham shu yerda tozalanadi. */
@@ -48,7 +56,7 @@ public class QueueBroadcaster {
             try {
                 emitter.send(SseEmitter.event().comment("ping"));
             } catch (Exception e) {
-                emitters.remove(emitter);
+                remove(emitter);
             }
         }
     }
@@ -57,7 +65,7 @@ public class QueueBroadcaster {
         try {
             emitter.send(SseEmitter.event().name("queue").data(board, MediaType.APPLICATION_JSON));
         } catch (Exception e) {
-            emitters.remove(emitter); // ekran yopilgan
+            remove(emitter); // ekran yopilgan
         }
     }
 }

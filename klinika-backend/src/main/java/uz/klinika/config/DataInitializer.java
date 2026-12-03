@@ -49,6 +49,14 @@ public class DataInitializer implements CommandLineRunner {
 
     @Value("${app.env:dev}")
     private String env;
+
+    /**
+     * Admin o'z parolini unutsa: .env faylida RESET_ADMIN_PASSWORD=true qo'yib, konteynerni qayta ishga tushiradi.
+     * Admin paroli .env dagi ADMIN_PASSWORD ga qaytadi, 2 bosqichli kirish o'chadi, barcha seanslar yopiladi va
+     * birinchi kirishda yangi parol so'raladi. Keyin RESET_ADMIN_PASSWORD ni yana false qilish kerak.
+     */
+    @Value("${RESET_ADMIN_PASSWORD:false}")
+    private boolean resetAdminPassword;
     private static final String DEMO_PATIENT_PASSWORD = "Patient12345";
 
     private final AppProperties props;
@@ -64,6 +72,9 @@ public class DataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         createAdminIfMissing();
+        if (resetAdminPassword) {
+            resetAdmin();
+        }
         if (props.init().demoData()) {
             createDemoAccountIfMissing(Role.RECEPTIONIST, DEMO_RECEPTIONIST_PASSWORD, "+998 71 200 00 00");
             createDemoAccountIfMissing(Role.LABORANT, DEMO_LABORANT_PASSWORD, "+998 71 200 00 01");
@@ -92,6 +103,21 @@ public class DataInitializer implements CommandLineRunner {
         if (userRepository.existsByEmail(email)) return;
         userRepository.save(demo(new User(email, passwordEncoder.encode(password), DemoAccounts.NAMES.get(role), phone, role)));
         log.info("Demo akkaunt qo'shildi: {} ({})", DemoAccounts.NAMES.get(role), email);
+    }
+
+    private void resetAdmin() {
+        String email = props.init().adminEmail().trim().toLowerCase(Locale.ROOT);
+        userRepository.findByEmail(email).ifPresent(admin -> {
+            admin.setPasswordHash(passwordEncoder.encode(props.init().adminPassword()));
+            admin.setTotpEnabled(false);
+            admin.setTotpSecret(null);
+            admin.setRecoveryCodes(null);
+            admin.setEnabled(true);
+            admin.setMustChangePassword(true);
+            admin.setTokensValidAfter(java.time.LocalDateTime.now());
+            log.warn("RESET_ADMIN_PASSWORD: {} paroli .env dagi ADMIN_PASSWORD ga qaytarildi, 2FA o'chirildi. "
+                    + "Kirgandan keyin .env da RESET_ADMIN_PASSWORD=false qiling va qayta ishga tushiring.", email);
+        });
     }
 
     /**

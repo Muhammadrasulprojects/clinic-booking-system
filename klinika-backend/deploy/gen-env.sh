@@ -41,6 +41,9 @@ MAIL_FROM=BaxaMed klinikasi <no-reply@$DOMAIN>
 # @BotFather bergan token (ixtiyoriy)
 TELEGRAM_BOT_TOKEN=
 
+# Admin parolini unutsangiz: true qilib qayta ishga tushiring, kirgach yana false qiling
+RESET_ADMIN_PASSWORD=false
+
 # Faqat uy kompyuteri + Cloudflare Tunnel usulida: Cloudflare bergan tunnel tokeni
 TUNNEL_TOKEN=
 ENV

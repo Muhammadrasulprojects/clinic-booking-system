@@ -12,6 +12,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import NewAppointmentDialog from './NewAppointmentDialog.jsx'
+import PatientPasswordDialog from './PatientPasswordDialog.jsx'
 import InvoiceDialog from './InvoiceDialog.jsx'
 import { INVOICE_STATUS, formatDateTime, formatLongDate, formatMoney, formatTime, isActiveStatus, toISODate } from '../../utils/format.js'
 import { t, td } from '../../i18n/index.js'
@@ -24,6 +25,7 @@ export default function ReceptionPage() {
   const [date, setDate] = useState(today)
   const [doctorId, setDoctorId] = useState('')
   const [creating, setCreating] = useState(false)
+  const [passwordFor, setPasswordFor] = useState(false)
   const [toCancel, setToCancel] = useState(null)
   const [labFor, setLabFor] = useState(null)
   const [invoiceFor, setInvoiceFor] = useState(null)
@@ -72,6 +74,9 @@ export default function ReceptionPage() {
           <a href="/queue" target="_blank" rel="noreferrer" className="btn btn-ghost">
             {t("Navbat ekrani")}
           </a>
+          <button type="button" className="btn btn-ghost" onClick={() => setPasswordFor(true)}>
+            {t("Bemor paroli")}
+          </button>
           {canBook && (
             <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
               {t("Bemorni yozish")}
@@ -180,6 +185,8 @@ export default function ReceptionPage() {
           })}
         </ul>
       )}
+
+      {passwordFor && <PatientPasswordDialog onClose={() => setPasswordFor(false)} />}
 
       {creating && (
         <NewAppointmentDialog

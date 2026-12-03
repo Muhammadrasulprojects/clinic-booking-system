@@ -6,13 +6,16 @@ import Loading from '../../components/Loading.jsx'
 import PeriodFilter from '../../components/PeriodFilter.jsx'
 import { formatDate, monthStart, toISODate } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
+import { useReportDemo } from '../../utils/reportWorld.js'
+import WorldSwitch from '../../components/WorldSwitch.jsx'
 import { KpiCard, MonthChart, MoneyBlock, MarketingBlock, DoctorsTable, Heatmap } from './ManagementBlocks.jsx'
 
 /** Rahbar hisoboti: klinika holati bir sahifada, o'tgan davr bilan taqqoslab. */
 export default function AdminManagementPage() {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(toISODate(new Date()))
-  const { data, error, loading } = useLoad(() => adminApi.management(from, to), [from, to], 'admin:management')
+  const [demo] = useReportDemo()
+  const { data, error, loading } = useLoad(() => adminApi.management(from, to), [from, to, demo], `admin:management:${demo}`)
   const [exportError, setExportError] = useState(null)
 
   const exportCsv = async () => {
@@ -39,6 +42,7 @@ export default function AdminManagementPage() {
         <h1>{t("Rahbar hisoboti")}</h1>
         <button type="button" className="btn btn-ghost" onClick={exportCsv} disabled={!data}>{t("Excel'ga yuklab olish")}</button>
       </div>
+      <WorldSwitch />
       <p className="muted measure">
         {t("Klinikaning asosiy ko'rsatkichlari. Har bir raqam yonida o'tgan teng davrga nisbatan o'zgarish ko'rsatilgan{0}.", { 0: data && ` (${formatDate(data.prevFrom)} – ${formatDate(data.prevTo)})` })}
       </p>

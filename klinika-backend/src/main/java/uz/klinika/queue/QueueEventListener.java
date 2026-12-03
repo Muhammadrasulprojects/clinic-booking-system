@@ -20,6 +20,6 @@ public class QueueEventListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onQueueChanged(QueueChangedEvent event) {
-        broadcaster.broadcast(queueService.board());
+        broadcaster.broadcast(queueService.board(false), queueService.board(true));
     }
 }

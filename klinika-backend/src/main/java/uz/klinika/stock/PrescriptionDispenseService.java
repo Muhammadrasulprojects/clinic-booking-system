@@ -1,5 +1,6 @@
 package uz.klinika.stock;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class PrescriptionDispenseService {
 
     private final PrescribedStockRepository prescribedRepository;
+    private final World world;
     private final StockMovementRepository movementRepository;
     private final StockItemRepository itemRepository;
     private final StockBatchRepository batchRepository;
@@ -42,7 +44,8 @@ public class PrescriptionDispenseService {
     /** Retsept saqlanganda chaqiriladi. Yetmaydigan qatorlar tegilmay, "berish navbati"da qoladi. */
     @Transactional
     public void autoDispense(Long staffId, Long appointmentId) {
-        if (autoDispense) {
+        // Demo shifokor retsepti haqiqiy ombordan dori kamaytirmaydi
+        if (autoDispense && !world.demo()) {
             dispenseAppointment(staffId, appointmentId);
         }
     }
@@ -82,7 +85,7 @@ public class PrescriptionDispenseService {
     /** Berilishi kerak, lekin hali berilmagan dorilar (oxirgi 7 kun qabullari). */
     @Transactional(readOnly = true)
     public List<StockResponses.Pending> pending() {
-        return pendingOf(prescribedRepository.needsSince(LocalDateTime.now(clock).minusDays(7)));
+        return pendingOf(prescribedRepository.needsSince(LocalDateTime.now(clock).minusDays(7), world.demo()));
     }
 
     private List<StockResponses.Pending> pendingOf(List<Object[]> needRows) {

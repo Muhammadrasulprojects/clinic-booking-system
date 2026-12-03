@@ -1,5 +1,6 @@
 package uz.klinika.referral;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -72,6 +73,7 @@ public class ReferralService {
     };
 
     private final JdbcTemplate jdbc;
+    private final World world;
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final SpecialtyRepository specialtyRepository;
@@ -137,8 +139,10 @@ public class ReferralService {
     /** Registratura: hali qabulga yozilmagan yo'llanmalar (bemorga qo'ng'iroq qilish uchun). */
     @Transactional(readOnly = true)
     public List<ReferralDtos.Response> openForReception() {
-        return jdbc.query(SELECT + " WHERE r.cancelled_at IS NULL AND r.created_at > now() - interval '60 days' ORDER BY r.urgent DESC, r.created_at DESC LIMIT 300",
-                MAPPER).stream().filter(r -> "OPEN".equals(r.status())).toList();
+        return jdbc.query(SELECT + " WHERE r.cancelled_at IS NULL AND r.created_at > now() - interval '60 days'"
+                        + " AND r.patient_id IN (SELECT id FROM users WHERE demo = ?)"
+                        + " ORDER BY r.urgent DESC, r.created_at DESC LIMIT 300",
+                MAPPER, world.demo()).stream().filter(r -> "OPEN".equals(r.status())).toList();
     }
 
     private ReferralDtos.Response one(Long id) {

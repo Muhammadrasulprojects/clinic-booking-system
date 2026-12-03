@@ -38,6 +38,12 @@ public class AuthController {
         return cookies.apply(authService.login(req, ClientInfo.of(http)), response);
     }
 
+    /** "Parolni unutdingizmi?" sahifasi: email va Telegram orqali tiklash yoqilganmi. */
+    @GetMapping("/recovery")
+    public AuthService.RecoveryOptions recovery() {
+        return authService.recoveryOptions();
+    }
+
     /** Kirish sahifasidagi "Demo sifatida kirish" tugmalari: qaysi rollar bor. */
     @GetMapping("/demo")
     public DemoInfo demo() {

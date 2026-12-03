@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { adminApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
+import { useReportDemo } from '../../utils/reportWorld.js'
+import WorldSwitch from '../../components/WorldSwitch.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import FinanceTabs from '../../components/FinanceTabs.jsx'
@@ -22,7 +24,8 @@ export default function AdminReportsPage() {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(toISODate(new Date()))
   const [exportError, setExportError] = useState(null)
-  const { data, error, loading } = useLoad(() => adminApi.report(from, to), [from, to], 'admin:report')
+  const [demo] = useReportDemo()
+  const { data, error, loading } = useLoad(() => adminApi.report(from, to), [from, to, demo], `admin:report:${demo}`)
 
   const exportCsv = async (type) => {
     setExportError(null)
@@ -39,6 +42,7 @@ export default function AdminReportsPage() {
       <div className="page-head">
         <h1>{t("Hisobotlar")}</h1>
       </div>
+      <WorldSwitch />
       <PeriodFilter from={from} to={to} onChange={(f, until) => { setFrom(f); setTo(until) }} />
       <Alert>{error?.message}</Alert>
       <Alert onClose={() => setExportError(null)}>{exportError}</Alert>

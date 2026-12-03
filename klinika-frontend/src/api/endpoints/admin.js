@@ -1,4 +1,5 @@
 import { api, downloadFile } from '../client.js'
+import { worldParams, worldQuery } from '../../utils/reportWorld.js'
 
 /** Admin paneli: shifokorlar, akkauntlar, hisobotlar, jurnal, tizim. */
 export const adminApi = {
@@ -8,11 +9,11 @@ export const adminApi = {
   deactivateDoctor: (id) => api(`/api/admin/doctors/${id}`, { method: 'DELETE' }),
   appointments: (params) => api('/api/admin/appointments', { params }),
   users: (params) => api('/api/admin/users', { params }),
-  stats: (from, to) => api('/api/admin/stats', { params: { from, to } }),
+  stats: (from, to) => api('/api/admin/stats', { params: { from, to, ...worldParams() } }),
   blockUser: (id) => api(`/api/admin/users/${id}/block`, { method: 'PATCH' }),
   unblockUser: (id) => api(`/api/admin/users/${id}/unblock`, { method: 'PATCH' }),
   deleteReview: (id) => api(`/api/admin/reviews/${id}`, { method: 'DELETE' }),
-  audit: (params) => api('/api/admin/audit', { params }),
+  audit: (params) => api('/api/admin/audit', { params: { ...params, ...worldParams() } }),
   auditActions: () => api('/api/admin/audit/actions'),
   system: () => api('/api/admin/system'),
   runBackup: () => api('/api/admin/system/backups/run', { method: 'POST' }),
@@ -21,7 +22,7 @@ export const adminApi = {
   archiveAudit: () => api('/api/admin/system/audit/archive', { method: 'POST' }),
   exportAudit: (params) => {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null))
-    return downloadFile(`/api/admin/audit/export?${q}`, `audit-jurnal.csv`)
+    return downloadFile(`/api/admin/audit/export?${q}${worldQuery()}`, `audit-jurnal.csv`)
   },
   permissions: (userId) => api(`/api/admin/users/${userId}/permissions`),
   setPermissions: (userId, permissions) =>
@@ -34,19 +35,19 @@ export const adminApi = {
   updateRoom: (id, data) => api(`/api/admin/rooms/${id}`, { method: 'PUT', body: data }),
   removeRoom: (id) => api(`/api/admin/rooms/${id}`, { method: 'DELETE' }),
   createLaborant: (data) => api('/api/admin/users/laborants', { method: 'POST', body: data }),
-  report: (from, to) => api('/api/admin/reports', { params: { from, to } }),
-  management: (from, to) => api('/api/admin/reports/management', { params: { from, to } }),
+  report: (from, to) => api('/api/admin/reports', { params: { from, to, ...worldParams() } }),
+  management: (from, to) => api('/api/admin/reports/management', { params: { from, to, ...worldParams() } }),
   exportManagement: (from, to) =>
-    downloadFile(`/api/admin/reports/management/export?from=${from}&to=${to}`, `rahbar-hisoboti-${from}_${to}.csv`),
+    downloadFile(`/api/admin/reports/management/export?from=${from}&to=${to}${worldQuery()}`, `rahbar-hisoboti-${from}_${to}.csv`),
   exportReport: (type, from, to) =>
-    downloadFile(`/api/admin/reports/export?type=${type}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}`,
+    downloadFile(`/api/admin/reports/export?type=${type}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}${worldQuery()}`,
       `hisobot-${type}.csv`),
-  payroll: (from, to) => api('/api/admin/payroll', { params: { from, to } }),
+  payroll: (from, to) => api('/api/admin/payroll', { params: { from, to, ...worldParams() } }),
   setCommission: (doctorId, percent) =>
     api(`/api/admin/payroll/doctors/${doctorId}/commission`, { method: 'PUT', body: { percent } }),
   exportPayroll: (from, to) =>
-    downloadFile(`/api/admin/payroll/export?${from ? `from=${from}&` : ''}${to ? `to=${to}` : ''}`, 'ish-haqi.csv'),
-  nps: (from, to) => api('/api/admin/nps', { params: { from, to } }),
+    downloadFile(`/api/admin/payroll/export?${from ? `from=${from}&` : ''}${to ? `to=${to}` : ''}${worldQuery()}`, 'ish-haqi.csv'),
+  nps: (from, to) => api('/api/admin/nps', { params: { from, to, ...worldParams() } }),
   serviceRates: () => api('/api/admin/payroll/services'),
   setServiceCommission: (id, percent) =>
     api(`/api/admin/payroll/services/${id}/commission`, { method: 'PUT', body: { percent } }),

@@ -5,6 +5,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uz.klinika.common.World;
 import uz.klinika.audit.AuditAction;
 import uz.klinika.audit.AuditService;
 import uz.klinika.catalog.MedicalService;
@@ -40,6 +41,7 @@ public class AppointmentService {
     private static final long NEW_APPOINTMENT = 0L;
 
     private final AppointmentRepository appointmentRepository;
+    private final World world;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
     private final SlotService slotService;
@@ -72,6 +74,10 @@ public class AppointmentService {
         Doctor doctor = doctorRepository.findWithDetailsById(doctorId)
                 .filter(Doctor::isActive)
                 .orElseThrow(() -> new NotFoundException("Shifokor topilmadi"));
+        // Demo va haqiqiy dunyo aralashmaydi: demo bemor faqat demo shifokorga, haqiqiy bemor faqat haqiqiysiga
+        if (doctor.getUser().isDemo() != patient.isDemo()) {
+            throw new NotFoundException("Shifokor topilmadi");
+        }
         MedicalService service = slotService.resolveService(doctor, serviceId);
         if (service != null && !service.isActive()) {
             throw new BadRequestException("Bu xizmat hozir ko'rsatilmaydi");
@@ -192,6 +198,7 @@ public class AppointmentService {
         User patient = userRepository.findById(patientId)
                 .filter(u -> u.getRole() == Role.PATIENT)
                 .orElseThrow(() -> new NotFoundException("Bemor topilmadi"));
+        world.check(patient);
         if (!patient.isEnabled()) {
             throw new BadRequestException("Bu bemor akkaunti bloklangan");
         }
@@ -287,8 +294,10 @@ public class AppointmentService {
     }
 
     private Appointment load(Long id) {
-        return appointmentRepository.findWithDetailsById(id)
+        Appointment a = appointmentRepository.findWithDetailsById(id)
                 .orElseThrow(() -> new NotFoundException("Qabul topilmadi"));
+        world.check(a.getPatient()); // boshqa dunyodagi qabul "topilmadi"
+        return a;
     }
 
     private Appointment loadForPatient(Long patientId, Long appointmentId) {

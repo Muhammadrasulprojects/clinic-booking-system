@@ -14,6 +14,11 @@ public final class DoctorSpecs {
         return (root, query, cb) -> onlyActive ? cb.isTrue(root.get("active")) : null;
     }
 
+    /** Haqiqiy yoki demo shifokorlar (World). null: hammasi (admin ro'yxati). */
+    public static Specification<Doctor> inWorld(Boolean demo) {
+        return (root, query, cb) -> demo == null ? null : cb.equal(root.get("user").get("demo"), demo);
+    }
+
     public static Specification<Doctor> hasSpecialty(Long specialtyId) {
         return (root, query, cb) -> specialtyId == null ? null
                 : cb.equal(root.get("specialty").get("id"), specialtyId);

@@ -1,5 +1,6 @@
 package uz.klinika.doctor;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -48,6 +49,7 @@ public class DoctorService {
     private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final DoctorListCache doctorListCache;
+    private final World world;
     private final AuditService auditService;
     private final Clock clock;
 
@@ -56,14 +58,17 @@ public class DoctorService {
     public PageResponse<DoctorResponse> search(Long specialtyId, String q, boolean onlyActive, int page, int size) {
         // Faqat ochiq ro'yxat keshlanadi va faqat qidiruv matnisiz: har bir qidiruv so'zini keshlash
         // xotirani to'ldiradi, foydasi esa kam. Admin doim yangi ma'lumotni ko'rishi kerak.
+        // Ochiq ro'yxatda faqat shu dunyo shifokorlari: haqiqiy saytda demo shifokor yo'q, demo bemor esa faqat uni ko'radi
+        Boolean demo = onlyActive ? world.demo() : null;
         if (onlyActive && (q == null || q.isBlank())) {
-            return doctorListCache.get(specialtyId, page, size, () -> load(specialtyId, null, true, page, size));
+            return doctorListCache.get(demo, specialtyId, page, size, () -> load(demo, specialtyId, null, true, page, size));
         }
-        return load(specialtyId, q, onlyActive, page, size);
+        return load(demo, specialtyId, q, onlyActive, page, size);
     }
 
-    private PageResponse<DoctorResponse> load(Long specialtyId, String q, boolean onlyActive, int page, int size) {
+    private PageResponse<DoctorResponse> load(Boolean demo, Long specialtyId, String q, boolean onlyActive, int page, int size) {
         Specification<Doctor> spec = Specification.allOf(
+                DoctorSpecs.inWorld(demo),
                 DoctorSpecs.activeOnly(onlyActive),
                 DoctorSpecs.hasSpecialty(specialtyId),
                 DoctorSpecs.nameContains(q));
@@ -78,6 +83,7 @@ public class DoctorService {
     /** Shifokor profili: ish kunlari bilan birga. */
     @Transactional(readOnly = true)
     public DoctorResponse getPublicProfile(Long id) {
+        world.check(getActive(id).getUser());
         // Keshlanadi (Redis, versiya bilan): shifokor, jadval, dam olish yoki baho o'zgarsa, kesh o'zi yangilanadi
         return doctorListCache.profile(id, () -> {
             Doctor doctor = getActive(id);

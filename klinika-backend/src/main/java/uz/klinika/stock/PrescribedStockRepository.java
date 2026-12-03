@@ -23,9 +23,10 @@ public interface PrescribedStockRepository extends JpaRepository<PrescriptionIte
     @Query("""
             select p.record.appointment.id, p.stockItemId, sum(p.quantity) from PrescriptionItem p
              where p.stockItemId is not null and p.record.appointment.startAt >= :since
+               and p.record.appointment.patient.demo = :demo
                and p.record.appointment.status not in (uz.klinika.appointment.AppointmentStatus.CANCELLED,
                                                        uz.klinika.appointment.AppointmentStatus.NO_SHOW)
              group by p.record.appointment.id, p.stockItemId
             """)
-    List<Object[]> needsSince(@Param("since") LocalDateTime since);
+    List<Object[]> needsSince(@Param("since") LocalDateTime since, @Param("demo") boolean demo);
 }

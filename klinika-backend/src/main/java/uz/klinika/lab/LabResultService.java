@@ -1,5 +1,6 @@
 package uz.klinika.lab;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,7 @@ public class LabResultService {
     private static final long MAX_SIZE = 10L * 1024 * 1024;
 
     private final LabResultRepository labRepository;
+    private final World world;
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
@@ -65,6 +67,7 @@ public class LabResultService {
     public LabResultResponse uploadByStaff(Long staffUserId, Long appointmentId, String title, MultipartFile file) {
         Appointment a = appointmentRepository.findWithDetailsById(appointmentId)
                 .orElseThrow(() -> new NotFoundException("Qabul topilmadi"));
+        world.check(a.getPatient());
         return store(a, staffUserId, title, file, null);
     }
 

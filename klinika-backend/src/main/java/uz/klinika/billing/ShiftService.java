@@ -1,5 +1,6 @@
 package uz.klinika.billing;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class ShiftService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
     private final CashShiftRepository shiftRepository;
+    private final World world;
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
     private final AuditService auditService;
@@ -94,7 +96,7 @@ public class ShiftService {
         if (start.isAfter(end) || start.plusDays(92).isBefore(end)) {
             throw new BadRequestException("Davr noto'g'ri yoki 3 oydan uzun");
         }
-        return shiftRepository.findOpenedBetween(start.atStartOfDay(), end.plusDays(1).atStartOfDay()).stream()
+        return shiftRepository.findOpenedBetween(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), world.demo()).stream()
                 .map(this::toResponse).toList();
     }
 

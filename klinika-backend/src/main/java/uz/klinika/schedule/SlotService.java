@@ -1,5 +1,6 @@
 package uz.klinika.schedule;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,7 @@ import java.util.List;
 public class SlotService {
 
     private final DoctorRepository doctorRepository;
+    private final World world;
     private final WorkingHoursRepository workingHoursRepository;
     private final AppointmentRepository appointmentRepository;
     private final TimeOffRepository timeOffRepository;
@@ -46,6 +48,7 @@ public class SlotService {
         Doctor doctor = doctorRepository.findById(doctorId)
                 .filter(Doctor::isActive)
                 .orElseThrow(() -> new NotFoundException("Shifokor topilmadi"));
+        world.check(doctor.getUser());
         MedicalService service = resolveService(doctor, serviceId);
         int duration = service != null ? service.getDurationMinutes() : doctor.getSlotMinutes();
 

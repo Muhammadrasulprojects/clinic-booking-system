@@ -1640,3 +1640,17 @@ details[open] > summary { margin-bottom: 0.5rem; }
 .copy-box { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 .copy-box h3 { margin: 0; }
 .restore-steps { margin: 0.5rem 0; padding-left: 1.25rem; }
+
+/* Parolni tiklash: klinika orqali */
+.recovery-help { display: grid; gap: 0.5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.recovery-help h2 { margin: 0; }
+
+/* Hisobot: Haqiqiy / Demo almashtirgich */
+.world-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0 0 1rem; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.segmented button { border: 0; background: transparent; padding: 0.375rem 0.875rem; border-radius: 999px; font: inherit; font-size: 0.875rem; color: var(--muted); cursor: pointer; }
+.segmented button.is-active { background: var(--pine); color: #fff; }
+.world-switch-note { margin: 0; color: var(--pine-deep); background: var(--mint); padding: 0.25rem 0.625rem; border-radius: var(--radius-sm); }
+.backend-tech { margin-top: 0.375rem; font-size: 0.875rem; }
+.backend-tech summary { cursor: pointer; opacity: 0.85; }
+.backend-tech .code-block { margin-top: 0.375rem; white-space: pre-wrap; }

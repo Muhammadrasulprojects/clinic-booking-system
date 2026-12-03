@@ -1,5 +1,6 @@
 package uz.klinika.stock;
 
+import uz.klinika.common.World;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,7 +20,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StockController {
 
+    /** Demo dunyoda ombor faqat ko'rish uchun: haqiqiy dori qoldig'i o'zgarmasin. */
+    static final String DEMO_READ_ONLY = "Demo rejimda ombor faqat ko'rish uchun: haqiqiy dori qoldig'i o'zgarmaydi";
+
     private final StockService stockService;
+    private final World world;
     private final PrescriptionDispenseService dispenseService;
 
     @GetMapping("/items")
@@ -47,12 +52,14 @@ public class StockController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public StockResponses.Item create(@Valid @RequestBody StockRequests.ItemRequest req) {
+        world.denyDemo(DEMO_READ_ONLY);
         return stockService.saveItem(null, req);
     }
 
     @PutMapping("/items/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public StockResponses.Item update(@PathVariable Long id, @Valid @RequestBody StockRequests.ItemRequest req) {
+        world.denyDemo(DEMO_READ_ONLY);
         return stockService.saveItem(id, req);
     }
 
@@ -61,6 +68,7 @@ public class StockController {
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public StockResponses.Item receive(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
                                        @Valid @RequestBody StockRequests.ReceiptRequest req) {
+        world.denyDemo(DEMO_READ_ONLY);
         return stockService.receive(current.id(), id, req);
     }
 
@@ -76,6 +84,7 @@ public class StockController {
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public StockResponses.Pending dispenseAppointment(@AuthenticationPrincipal CurrentUser current,
                                                       @PathVariable Long appointmentId) {
+        world.denyDemo(DEMO_READ_ONLY);
         return dispenseService.dispenseAppointment(current.id(), appointmentId);
     }
 
@@ -88,6 +97,7 @@ public class StockController {
     @PostMapping("/dispense")
     public StockResponses.Item dispense(@AuthenticationPrincipal CurrentUser current,
                                         @Valid @RequestBody StockRequests.DispenseRequest req) {
+        world.denyDemo(DEMO_READ_ONLY);
         return stockService.dispense(current.id(), req);
     }
 
@@ -95,6 +105,7 @@ public class StockController {
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public StockResponses.Batch writeOff(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
                                          @Valid @RequestBody StockRequests.WriteOffRequest req) {
+        world.denyDemo(DEMO_READ_ONLY);
         return stockService.writeOff(current.id(), id, req);
     }
 
@@ -102,6 +113,7 @@ public class StockController {
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public StockResponses.Batch adjust(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
                                        @Valid @RequestBody StockRequests.AdjustRequest req) {
+        world.denyDemo(DEMO_READ_ONLY);
         return stockService.adjust(current.id(), id, req);
     }
 }

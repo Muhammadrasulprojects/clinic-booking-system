@@ -34,12 +34,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     Optional<Invoice> findByAppointment(@Param("appointmentId") Long appointmentId);
 
     /** Qabul vaqti [from, to) oralig'ida bo'lgan qabullarning hisoblari. */
-    @Query(DETAILS + " where a.startAt >= :from and a.startAt < :to order by a.startAt")
-    List<Invoice> findForDay(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+    @Query(DETAILS + " where a.startAt >= :from and a.startAt < :to and i.patient.demo = :demo order by a.startAt")
+    List<Invoice> findForDay(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to, @Param("demo") boolean demo);
 
     @Query(DETAILS + " where i.status in (uz.klinika.billing.InvoiceStatus.UNPAID, uz.klinika.billing.InvoiceStatus.PARTIAL)"
-            + " order by i.createdAt desc")
-    List<Invoice> findDebts(Pageable pageable);
+            + " and i.patient.demo = :demo order by i.createdAt desc")
+    List<Invoice> findDebts(@Param("demo") boolean demo, Pageable pageable);
 
     @Query(DETAILS + " where i.patient.id = :patientId and i.status <> uz.klinika.billing.InvoiceStatus.CANCELLED"
             + " order by i.createdAt desc")

@@ -63,7 +63,18 @@ public class ChangeRequestService {
         } catch (JsonProcessingException e) {
             throw new BadRequestException("Jadvalni o'qib bo'lmadi");
         }
-        return toResponse(repository.save(r));
+        return finishOrAutoApprove(doctor, repository.save(r));
+    }
+
+    /**
+     * Demo shifokor so'rovi haqiqiy admin oldiga bormaydi: u darhol avtomatik tasdiqlanadi (demo dunyoda
+     * jarayon oxirigacha ko'rinsin). Haqiqiy shifokor so'rovi admin qaroriga qoladi.
+     */
+    private ChangeRequestDtos.Response finishOrAutoApprove(Doctor doctor, ChangeRequest saved) {
+        if (doctor.getUser().isDemo()) {
+            return approve(null, saved.getId(), new ChangeRequestDtos.Decision(false, "Demo: avtomatik tasdiqlandi"));
+        }
+        return toResponse(saved);
     }
 
     @Transactional
@@ -76,7 +87,7 @@ public class ChangeRequestService {
         r.setStartDate(req.startDate());
         r.setEndDate(req.endDate());
         r.setReason(blankToNull(req.reason()));
-        return toResponse(repository.save(r));
+        return finishOrAutoApprove(doctor, repository.save(r));
     }
 
     @Transactional(readOnly = true)
@@ -105,7 +116,7 @@ public class ChangeRequestService {
 
     @Transactional(readOnly = true)
     public ChangeRequestDtos.Count pendingCount() {
-        return new ChangeRequestDtos.Count(repository.countByStatus(RequestStatus.PENDING));
+        return new ChangeRequestDtos.Count(repository.countRealByStatus(RequestStatus.PENDING));
     }
 
     @Transactional
@@ -152,11 +163,13 @@ public class ChangeRequestService {
         return r;
     }
 
+    /** adminId == null: tizim o'zi hal qildi (demo so'rovi). */
     private void decide(ChangeRequest r, Long adminId, RequestStatus status, String note) {
-        User admin = userRepository.findById(adminId).orElseThrow(() -> new NotFoundException("Foydalanuvchi topilmadi"));
+        String by = adminId == null ? "Avtomatik (demo)"
+                : userRepository.findById(adminId).orElseThrow(() -> new NotFoundException("Foydalanuvchi topilmadi")).getFullName();
         r.setStatus(status);
         r.setDecidedBy(adminId);
-        r.setDecidedByName(admin.getFullName());
+        r.setDecidedByName(by);
         r.setDecidedAt(LocalDateTime.now(clock));
         r.setDecisionNote(blankToNull(note));
     }

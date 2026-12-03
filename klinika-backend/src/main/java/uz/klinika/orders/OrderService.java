@@ -1,5 +1,6 @@
 package uz.klinika.orders;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
@@ -34,6 +35,7 @@ import java.util.List;
 public class OrderService {
 
     private final OrderRepository orderRepository;
+    private final World world;
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final SpecialtyRepository specialtyRepository;
@@ -112,12 +114,12 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<OrderResponse> labQueue() {
-        return orderRepository.findLabQueue().stream().map(OrderResponse::from).toList();
+        return orderRepository.findLabQueue(world.demo()).stream().map(OrderResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
     public List<OrderResponse> labDone() {
-        return orderRepository.findLabDone(PageRequest.of(0, 50)).stream().map(OrderResponse::from).toList();
+        return orderRepository.findLabDone(world.demo(), PageRequest.of(0, 50)).stream().map(OrderResponse::from).toList();
     }
 
     @Transactional
@@ -170,6 +172,7 @@ public class OrderService {
         ClinicalOrder o = orderRepository.findDetailedById(orderId)
                 .filter(x -> x.getKind() == OrderKind.LAB)
                 .orElseThrow(() -> new NotFoundException("Buyurtma topilmadi"));
+        world.check(o.getPatient());
         if (o.getStatus() == OrderStatus.DONE || o.getStatus() == OrderStatus.CANCELLED) {
             throw new BadRequestException("Bu buyurtma yopilgan");
         }
@@ -185,6 +188,7 @@ public class OrderService {
         ClinicalOrder o = orderRepository.findDetailedById(orderId)
                 .filter(x -> x.getKind() == OrderKind.LAB)
                 .orElseThrow(() -> new NotFoundException("Buyurtma topilmadi"));
+        world.check(o.getPatient());
         if (o.getStatus() == OrderStatus.CANCELLED) {
             throw new BadRequestException("Bu buyurtma bekor qilingan");
         }
@@ -192,6 +196,16 @@ public class OrderService {
                 && (o.getDoneAt() == null || o.getDoneAt().plusHours(FIX_HOURS).isBefore(LocalDateTime.now(clock)))) {
             throw new BadRequestException("Natijani faqat 24 soat ichida tuzatish mumkin");
         }
+        return o;
+    }
+
+    /** Ko'rish uchun (holatidan qat'i nazar): faqat shu dunyodagi tahlil buyurtmasi. */
+    @Transactional(readOnly = true)
+    public ClinicalOrder labOrderForView(Long orderId) {
+        ClinicalOrder o = orderRepository.findDetailedById(orderId)
+                .filter(x -> x.getKind() == OrderKind.LAB)
+                .orElseThrow(() -> new NotFoundException("Buyurtma topilmadi"));
+        world.check(o.getPatient());
         return o;
     }
 

@@ -123,6 +123,19 @@ Lokal ishlab chiqish (`docker compose up` va `npm run dev`) avvalgidek ishlaydi 
 | API logida `Production uchun xavfsiz bo'lmagan sozlamalar` | `.env` da standart parol qolgan: `.env` ni boshqa nomga o'zgartirib, `gen-env.ps1` ni qayta ishga tushiring |
 | API logida `password authentication failed` | Baza boshqa parol bilan yaratilgan. `.env` dagi `DB_PASSWORD` ni o'zgartirmang. Hali muhim ma'lumot bo'lmasa: `docker compose -f docker-compose.prod.yml down -v` (production bazani **o'chiradi**), keyin 5-qadam |
 
+## 10. Parolni unutdim
+
+- **Bemor:** "Parolni unutdim" sahifasi. Email yoki Telegram ulangan bo'lsa, havola o'sha yerga boradi. Ulanmagan bo'lsa, registrator **Qabulxona → bemorni toping → "Bemor paroli"** tugmasi bilan vaqtinchalik parol beradi. Bemor u bilan kirib, darhol o'z parolini qo'yadi.
+- **Xodim (shifokor, registrator, laborant):** admin **Foydalanuvchilar → "Vaqtinchalik parol"** bilan beradi.
+- **Adminning o'zi:** `.env` ni oching va ikki qatorni o'zgartiring:
+  ```
+  ADMIN_PASSWORD=YangiVaqtinchalikParol123
+  RESET_ADMIN_PASSWORD=true
+  ```
+  Keyin `docker compose -f docker-compose.prod.yml --profile tunnel up -d` bajaring. Natijada admin paroli shu parolga qaytadi, 2 bosqichli kirish o'chadi va barcha eski sessiyalar chiqib ketadi. Shu parol bilan kiring va yangi parol qo'ying. **Keyin albatta** `.env` da `RESET_ADMIN_PASSWORD=false` qilib, yana `up -d` bajaring. Aks holda har qayta ishga tushganda parol qaytadan tiklanadi.
+
+Demo akkauntlarning paroli yo'q: ular "Demo sifatida kirish" tugmasi bilan kiradi.
+
 **Hech qachon** sababsiz `down -v` bajarmang: `-v` production bazasi va fayllarini o'chiradi.
 
 Zaxira nusxalar `klinika-backend\backups` papkasida (har kuni 02:30, kompyuter yoniq bo'lsa). Ularni vaqti-vaqti bilan boshqa diskka yoki flesh-xotiraga ko'chiring.

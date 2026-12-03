@@ -30,6 +30,7 @@ import java.util.List;
 public class ReceptionController {
 
     private final ReceptionService receptionService;
+    private final uz.klinika.user.AdminUserService adminUserService;
     private final AppointmentService appointmentService;
     private final AppointmentQueryService appointmentQueryService;
 
@@ -45,6 +46,12 @@ public class ReceptionController {
     }
 
     /** Bir kunlik qabullar. date berilmasa, bugun. */
+    /** Parolini unutgan bemor: vaqtinchalik parol (faqat shu javobda ko'rinadi). */
+    @PostMapping("/patients/{id}/temp-password")
+    public uz.klinika.user.AdminUserService.TempPassword patientTempPassword(@PathVariable Long id) {
+        return adminUserService.issuePatientTemporaryPassword(id);
+    }
+
     @GetMapping("/appointments")
     public List<AppointmentResponse> day(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,

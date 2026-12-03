@@ -1,5 +1,6 @@
 package uz.klinika.reception;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +26,7 @@ public class ReceptionService {
     private static final int SEARCH_LIMIT = 10;
 
     private final UserRepository userRepository;
+    private final World world;
     private final PasswordEncoder passwordEncoder;
 
     /** Bemorni ism, email yoki telefon bo'yicha qidirish. */
@@ -32,7 +34,9 @@ public class ReceptionService {
     public List<AdminUserResponse> searchPatients(String q) {
         if (q == null || q.trim().length() < 2) return List.of();
         String pattern = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
-        return userRepository.search(Role.PATIENT, pattern, PageRequests.of(0, SEARCH_LIMIT, Sort.by("fullName")))
+        // Demo registrator faqat demo bemorlarni, haqiqiysi faqat haqiqiylarni topadi
+        return userRepository.searchInWorld(Role.PATIENT, world.demo(), pattern,
+                        PageRequests.of(0, SEARCH_LIMIT, Sort.by("fullName")))
                 .map(AdminUserResponse::from).getContent();
     }
 
@@ -53,6 +57,7 @@ public class ReceptionService {
         }
         User user = new User(email, passwordEncoder.encode(UUID.randomUUID().toString()),
                 req.fullName().trim(), req.phone().trim(), Role.PATIENT);
+        user.setDemo(world.demo()); // demo registrator yozgan bemor demo dunyoda qoladi
         return AdminUserResponse.from(userRepository.save(user));
     }
 }

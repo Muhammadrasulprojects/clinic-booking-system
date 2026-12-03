@@ -1,5 +1,6 @@
 package uz.klinika.queue;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,24 +19,26 @@ import java.util.List;
 public class QueueController {
 
     private final QueueService queueService;
+    private final World world;
     private final QueueBroadcaster broadcaster;
 
     /** Ochiq: navbatning joriy holati. */
     @GetMapping("/api/queue/board")
     public QueueBoard board() {
-        return queueService.board();
+        return queueService.board(world.demo());
     }
 
     /** Ochiq: shifokorlar bo'yicha bugungi navbat va taxminiy kutish vaqti. */
     @GetMapping("/api/queue/waits")
     public List<DoctorWait> waits() {
-        return queueService.waits();
+        return queueService.waits(world.demo());
     }
 
     /** Ochiq: jonli oqim. Brauzerda: new EventSource('/api/queue/stream'). */
     @GetMapping(value = "/api/queue/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream() {
-        return broadcaster.subscribe(queueService.board());
+        boolean demo = world.demo();
+        return broadcaster.subscribe(queueService.board(demo), demo);
     }
 
     /** Registrator: bemor keldi. */

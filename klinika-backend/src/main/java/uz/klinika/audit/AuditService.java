@@ -1,5 +1,6 @@
 package uz.klinika.audit;
 
+import uz.klinika.common.World;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,7 @@ public class AuditService {
     public static final int EXPORT_LIMIT = 10_000;
 
     private final AuditRepository auditRepository;
+    private final World world;
     private final UserRepository userRepository;
 
     @Transactional
@@ -99,6 +101,7 @@ public class AuditService {
 
     @Transactional(readOnly = true)
     public PageResponse<AuditResponse> search(AuditFilter filter, int page, int size) {
+        world.enterReports();
         var pageable = PageRequests.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
         Page<AuditEntry> result = auditRepository.findAll(spec(filter), pageable);
         Map<Long, String> names = names(result.getContent());
@@ -108,6 +111,7 @@ public class AuditService {
     /** Eksport uchun: oxirgi EXPORT_LIMIT ta yozuv. */
     @Transactional(readOnly = true)
     public List<AuditResponse> export(AuditFilter filter) {
+        world.enterReports();
         var pageable = PageRequests.of(0, 100, Sort.by(Sort.Direction.DESC, "id"));
         List<AuditEntry> all = new ArrayList<>();
         Page<AuditEntry> chunk = auditRepository.findAll(spec(filter), pageable);

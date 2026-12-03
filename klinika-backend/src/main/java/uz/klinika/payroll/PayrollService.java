@@ -1,5 +1,6 @@
 package uz.klinika.payroll;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ import java.util.List;
 public class PayrollService {
 
     private final JdbcTemplate jdbc;
+    private final World world;
     private final DoctorRepository doctorRepository;
     private final MedicalServiceRepository serviceRepository;
     private final AuditService auditService;
@@ -37,6 +39,7 @@ public class PayrollService {
 
     @Transactional(readOnly = true)
     public PayrollReport report(LocalDate fromDate, LocalDate toDate) {
+        world.enterReports();
         Period period = Period.of(fromDate, toDate, clock);
         List<PayrollReport.Row> rows = jdbc.query("""
                 SELECT d.id, u.full_name, s.name AS specialty, d.active, d.commission_percent,
@@ -105,6 +108,7 @@ public class PayrollService {
 
     @Transactional(readOnly = true)
     public EarningsReport earnings(Long doctorUserId, LocalDate fromDate, LocalDate toDate) {
+        world.enterReports();
         Doctor doctor = doctorRepository.findByUserId(doctorUserId)
                 .orElseThrow(() -> new NotFoundException("Shifokor profili topilmadi"));
         Period period = Period.of(fromDate, toDate, clock);
