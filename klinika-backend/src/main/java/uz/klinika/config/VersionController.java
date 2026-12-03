@@ -16,7 +16,7 @@ import java.util.Map;
 public class VersionController {
 
     /** Frontend kutadigan qiymat bilan bir xil bo'lishi kerak (src/api/version.js). */
-    public static final String VERSION = "16.1";
+    public static final String VERSION = "16.2";
 
     private final JdbcTemplate jdbc;
 

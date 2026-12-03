@@ -85,6 +85,23 @@ class Stage11IntegrationTest {
     }
 
     @Test
+    void onlyRealBackupFilesCanBeDownloaded(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var service = new uz.klinika.system.BackupStatusService(dir.toString(), new com.fasterxml.jackson.databind.ObjectMapper(), "Asia/Tashkent");
+        java.nio.file.Files.createDirectories(dir.resolve("daily"));
+        java.nio.file.Files.createDirectories(dir.resolve("weekly"));
+        java.nio.file.Files.writeString(dir.resolve("daily/klinika_2026-12-03_023000.dump"), "x");
+        java.nio.file.Files.writeString(dir.resolve("weekly/files_2026-11-29_023000.tar.gz"), "x");
+        java.nio.file.Files.writeString(dir.resolve("status.json"), "{}");
+
+        assertThat(service.resolve("klinika_2026-12-03_023000.dump")).exists();
+        assertThat(service.resolve("files_2026-11-29_023000.tar.gz")).exists();
+        for (String bad : new String[]{"../status.json", "..\\status.json", "status.json", "/etc/passwd", "missing.dump", "", null}) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.resolve(bad))
+                    .isInstanceOf(uz.klinika.common.NotFoundException.class);
+        }
+    }
+
+    @Test
     void specialtiesStillLoadThroughCache() {
         // Test profilida Redis bo'lmasa ham kesh yuklovchini chaqiradi va natija bir xil chiqadi
         var first = specialtyService.findAll();

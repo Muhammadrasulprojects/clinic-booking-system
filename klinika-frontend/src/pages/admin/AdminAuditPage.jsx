@@ -8,6 +8,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
 import { ROLE_LABELS, formatDayMonth, formatTime } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
+import { ROUTE_LABELS } from './auditRoutes.js'
 
 // Backenddagi AuditAction bilan bir xil. tone: e'tibor talab qiladigan amallar ajratib ko'rsatiladi.
 export const AUDIT_ACTIONS = {
@@ -81,6 +82,17 @@ export const AUDIT_ACTIONS = {
   TWO_FACTOR_RESET: { label: t("Admin 2FA'ni o'chirdi"), tone: 'danger' },
   RECOVERY_CODE_USED: { label: t("Zaxira kod ishlatildi"), tone: 'pending' },
   PERMISSIONS_CHANGED: { label: t("Ruxsatlar o'zgartirildi"), tone: 'danger' },
+  TEMP_PASSWORD_ISSUED: { label: t("Vaqtinchalik parol berildi"), tone: 'danger' },
+  BACKUP_DOWNLOADED: { label: t("Zaxira nusxa yuklab olindi"), tone: 'danger' },
+  // Boshqa amallar: nomi so'rov yo'lidan olinadi (ROUTE_LABELS)
+  ACTION_MEDICAL: { label: t("Amal"), tone: 'muted', route: true },
+  ACTION_APPOINTMENTS: { label: t("Amal"), tone: 'muted', route: true },
+  ACTION_MONEY: { label: t("Amal"), tone: 'muted', route: true },
+  ACTION_STOCK: { label: t("Amal"), tone: 'muted', route: true },
+  ACTION_STAFF: { label: t("Amal"), tone: 'muted', route: true },
+  ACTION_MARKETING: { label: t("Amal"), tone: 'muted', route: true },
+  ACTION_SECURITY: { label: t("Amal"), tone: 'muted', route: true },
+  ACTION_OTHER: { label: t("Amal"), tone: 'muted', route: true },
 }
 
 const CATEGORIES = {
@@ -91,6 +103,7 @@ const CATEGORIES = {
   STOCK: t("Ombor"),
   STAFF: t("Xodimlar"),
   MARKETING: t("Marketing"),
+  OTHER: t("Boshqa"),
 }
 
 const ROLES = { ...ROLE_LABELS, SYSTEM: t("Tizim") }
@@ -161,6 +174,7 @@ export default function AdminAuditPage() {
   }
 
   const actionOptions = (actions ?? Object.keys(AUDIT_ACTIONS).map((a) => ({ action: a })))
+    .filter((a) => !AUDIT_ACTIONS[a.action]?.route)
     .filter((a) => !filters.category || a.category === filters.category)
   const hasFilters = Object.values(filters).some(Boolean)
 
@@ -176,7 +190,7 @@ export default function AdminAuditPage() {
         </div>
       </div>
       <p className="muted measure">
-        {t("Muhim amallar tarixi: kim, qachon, qayerdan (IP) va nima qilgan. Jurnalda tashxis yoki retsept matni saqlanmaydi, faqat qaysi yozuvga murojaat qilingani ko'rinadi. Yozuvlarni o'zgartirib yoki o'chirib bo'lmaydi.")}
+        {t("Barcha amallar tarixi: kim, qachon, qayerdan (IP) va nima qilgan. Jurnalda tashxis, retsept, parol yoki xabar matni saqlanmaydi, faqat qaysi yozuvga murojaat qilingani ko'rinadi. Yozuvlarni o'zgartirib yoki o'chirib bo'lmaydi.")}
       </p>
 
       <div className="chips audit-chips" role="group" aria-label={t("Tezkor filtr")}>
@@ -240,6 +254,7 @@ export default function AdminAuditPage() {
             <tbody>
               {data?.content.map((e) => {
                 const a = AUDIT_ACTIONS[e.action] ?? { label: e.action, tone: 'muted' }
+                const label = a.route ? (ROUTE_LABELS[e.details] ?? e.details) : a.label
                 return (
                   <tr key={e.id}>
                     <td>
@@ -247,18 +262,20 @@ export default function AdminAuditPage() {
                       <div className="muted small">{formatDayMonth(e.createdAt)}</div>
                     </td>
                     <td>
-                      {e.actorFullName ?? e.actorName}
+                      {e.actorName === 'guest' ? t("Mehmon") : (e.actorFullName ?? e.actorName)}
                       <div className="muted small">
-                        {ROLES[e.actorRole] ?? t("Tizim")}
+                        {e.actorName === 'guest' ? t("tizimga kirmagan") : (ROLES[e.actorRole] ?? t("Tizim"))}
                         {e.actorFullName && ` · ${e.actorName}`}
                       </div>
                     </td>
                     <td>
-                      <span className={`badge badge-${a.tone}`}>{a.label}</span>
+                      <span className={`badge badge-${a.tone}`}>{label}</span>
                     </td>
                     <td className="muted">
-                      {e.entityType && `${ENTITIES[e.entityType] ?? e.entityType}${e.entityId != null ? ` #${e.entityId}` : ''}`}
-                      {e.details && <div className="small audit-details">{t(e.details)}</div>}
+                      {e.entityType
+                        ? `${ENTITIES[e.entityType] ?? e.entityType}${e.entityId != null ? ` #${e.entityId}` : ''}`
+                        : e.entityId != null && `#${e.entityId}`}
+                      {e.details && !a.route && <div className="small audit-details">{t(e.details)}</div>}
                     </td>
                     <td className="muted small nowrap">{e.ip ?? '—'}</td>
                   </tr>

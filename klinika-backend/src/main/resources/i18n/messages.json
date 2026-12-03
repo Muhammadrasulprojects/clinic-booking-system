@@ -1350,5 +1350,13 @@
  "Boshqa adminning parolini almashtirib bo'lmaydi": {
   "ru": "Нельзя сменить пароль другого администратора",
   "en": "You cannot change another administrator's password"
+ },
+ "Nusxa topilmadi": {
+  "ru": "Копия не найдена",
+  "en": "Backup not found"
+ },
+ "Fayllar MinIO'da saqlanadi: ularni MinIO'ning o'zidan nusxalang": {
+  "ru": "Файлы хранятся в MinIO: копируйте их из самого MinIO",
+  "en": "Files are stored in MinIO: copy them from MinIO itself"
  }
 }

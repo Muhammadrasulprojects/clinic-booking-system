@@ -298,3 +298,9 @@ Har bir rol (mehmon, bemor, shifokor, registrator, laborant, admin) uchun 51 sah
 - Kirish sahifasida test parollari endi ko'rsatilmaydi. O'rniga "Demo sifatida kirish" tugmalari (Bemor, Shifokor, Registrator, Laborant) bor: ular server demo yoqilganini aytsa chiqadi.
 - Demo akkauntda tepada "Demo rejim" ogohlantirishi turadi. Profilda parol, 2FA, Telegram va ismni o'zgartirish yashirilgan.
 - Admin → Foydalanuvchilar → "Vaqtinchalik parol": yangi parol bir marta ko'rsatiladi (nusxalash tugmasi bilan). Shu parol bilan kirgan foydalanuvchi o'z parolini qo'ymaguncha boshqa sahifalarni ocha olmaydi.
+
+## 16.2: to'rtta demo, to'liq jurnal, oson zaxira nusxa
+
+- Demo kirish tugmalari to'rtta akkauntga kiradi: Demo Bemor, Demo Shifokor, Demo Registrator, Demo Laborant.
+- Jurnal: barcha amallar ko'rinadi. Alohida yozuvi bo'lmagan amallar so'rov yo'lidan oddiy nomga aylantiriladi (`pages/admin/auditRoutes.js`, 122 ta), uch tilda.
+- Tizim: "Bazani yuklab olish" va "Yuklangan fayllarni yuklab olish (ZIP)" tugmalari, har bir nusxa yonida "Yuklab olish", tiklash buyruqlari aniq ko'rsatiladi.

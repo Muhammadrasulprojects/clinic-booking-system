@@ -16,6 +16,8 @@ export const adminApi = {
   auditActions: () => api('/api/admin/audit/actions'),
   system: () => api('/api/admin/system'),
   runBackup: () => api('/api/admin/system/backups/run', { method: 'POST' }),
+  downloadBackup: (name) => downloadFile(`/api/admin/system/backups/download?name=${encodeURIComponent(name)}`, name),
+  downloadFilesZip: () => downloadFile('/api/admin/system/files.zip', `baxamed-fayllar-${new Date().toISOString().slice(0, 10)}.zip`),
   archiveAudit: () => api('/api/admin/system/audit/archive', { method: 'POST' }),
   exportAudit: (params) => {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null))

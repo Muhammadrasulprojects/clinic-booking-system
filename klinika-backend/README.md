@@ -44,11 +44,11 @@ Ilovani IDE'dan ishga tushirsangiz, pochtani ham ko'taring: `docker compose up -
 | Rol    | Email                       | Parol        |
 |--------|-----------------------------|--------------|
 | Admin  | admin@baxamed.uz            | Admin12345 (lokal; serverda `.env` dagi `ADMIN_PASSWORD`) |
-| Registrator (demo) | registrator@baxamed.uz | Reception12345 |
-| Laborant (demo) | laborant@baxamed.uz | Laborant12345 |
-| Shifokor (demo) | aziz.karimov@baxamed.uz | Doctor12345 |
-| Shifokor | malika.yusupova@baxamed.uz, bobur.rahimov@baxamed.uz | Doctor12345 |
-| Bemor (demo) | bemor@baxamed.uz | Patient12345 |
+| Demo Bemor | bemor@baxamed.uz | Patient12345 |
+| Demo Shifokor | shifokor@baxamed.uz | Doctor12345 |
+| Demo Registrator | registrator@baxamed.uz | Reception12345 |
+| Demo Laborant | laborant@baxamed.uz | Laborant12345 |
+| Shifokor (oddiy) | malika.yusupova@baxamed.uz, bobur.rahimov@baxamed.uz | Doctor12345 (faqat lokal: serverda bu parol avtomatik o'chiriladi) |
 
 Saytda bular kirish sahifasidagi **"Demo sifatida kirish"** tugmalari bilan parolsiz ochiladi (admin demo yo'q).
 Eski `@klinika.uz` manzillari V20 migratsiyasida avtomatik `@baxamed.uz` ga o'zgaradi.
@@ -557,3 +557,19 @@ Frontend nginx endi oldidagi proksidan (Caddy) kelgan haqiqiy foydalanuvchi IP m
   Admin o'zi va boshqa adminlar uchun bu amalni bajara olmaydi. Amal jurnalga yoziladi (`TEMP_PASSWORD_ISSUED`).
 - `klinika.uz` → `baxamed.uz`: standart admin `admin@baxamed.uz`, demo akkauntlar yangi domenda.
 - Versiya: `{"version":"16.1","schema":20}`.
+
+## 16.2-versiya: to'rtta demo, to'liq jurnal, oson zaxira nusxa (migratsiya V21)
+
+- **Demo akkauntlar faqat to'rtta:** Demo Bemor, Demo Shifokor, Demo Registrator, Demo Laborant. Qolgan hamma oddiy akkaunt.
+  V21: avvalgi demo kardiolog `shifokor@baxamed.uz` / "Demo Shifokor" bo'ladi (jadvali va xizmatlari bilan); Malika Yusupova va Bobur Rahimov oddiy shifokor.
+  `APP_ENV=production` da oddiy namunaviy shifokorlarning kodda yozilgan paroli (`Doctor12345`) ishga tushishda tasodifiy parolga almashtiriladi:
+  kerak bo'lsa admin ularga "Vaqtinchalik parol" beradi. Eski yozuvlardagi nomlar (hisob, smena va h.k.) tarix sifatida o'zgarmaydi.
+- **Jurnalda barcha amallar:** o'z yozuvi bo'lmagan har bir muvaffaqiyatli o'zgartirish so'rovi (POST/PUT/PATCH/DELETE) ham yoziladi
+  (`ApiAuditInterceptor`, amallar `ACTION_*`, tafsilotda so'rov yo'li, masalan `POST /api/stock/items`). Sahifa yo'lni oddiy nomga aylantiradi
+  ("Omborga mahsulot qo'shildi"). So'rov tanasi (tashxis, parol, xabar) yozilmaydi. Xato so'rovlar va token yangilash yozilmaydi.
+  Kirmagan foydalanuvchi (ro'yxatdan o'tish va h.k.) "Mehmon" bo'lib ko'rinadi. Yangi guruh: "Boshqa".
+- **Zaxira nusxa:** Admin → Tizim sahifasidan bazani (`GET /api/admin/system/backups/download?name=`) va yuklangan fayllarni ZIP'da
+  (`GET /api/admin/system/files.zip`) yuklab olish mumkin. Har bir yuklab olish jurnalga yoziladi (`BACKUP_DOWNLOADED`). Nom faqat
+  `daily/` va `weekly/` dagi nusxa bo'lishi mumkin. Tiklash buyruqlari sahifada shu kompyuterdagi to'plamga moslab ko'rsatiladi
+  (`APP_ENV=production` bo'lsa `docker compose -f docker-compose.prod.yml`).
+- Versiya: `{"version":"16.2","schema":21}`.

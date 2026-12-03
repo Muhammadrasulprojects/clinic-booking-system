@@ -52,7 +52,8 @@ export default function AdminSystemPage() {
 
       {loading && !data ? <Loading /> : data && (
         <div className={`stack${loading ? ' is-refreshing' : ''}`}>
-          <BackupPanel backups={data.backups} busy={busy} onRun={runBackup} />
+          <BackupPanel backups={data.backups} compose={data.compose ?? 'docker compose'} busy={busy} onRun={runBackup}
+            onError={setActionError} />
           <AuditPanel audit={data.audit} onArchive={() => setConfirmArchive(true)} />
         </div>
       )}
@@ -75,7 +76,21 @@ export default function AdminSystemPage() {
   )
 }
 
-function BackupPanel({ backups, busy, onRun }) {
+function BackupPanel({ backups, compose, busy, onRun, onError }) {
+  const [downloading, setDownloading] = useState(null)
+  // Eng yangi baza nusxasi (.dump): "Oxirgi nusxani yuklab olish" tugmasi shuni beradi
+  const latest = backups.files.find((f) => f.name.endsWith('.dump') && !f.name.startsWith('before-restore'))
+  const download = async (key, fn) => {
+    setDownloading(key)
+    onError(null)
+    try {
+      await fn()
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setDownloading(null)
+    }
+  }
   const last = backups.last
   const lastOk = last?.ok === true
   const age = last?.time ? Date.now() - parseLocal(last.time).getTime() : null
@@ -104,7 +119,8 @@ function BackupPanel({ backups, busy, onRun }) {
           </p>
           {(stopped || stuck) && (
             <Alert>
-              {t("Zaxira xizmati javob bermayapti (oxirgi signal: {0}). Serverda buyruqni bajaring: docker compose up -d backup", { 0: backups.heartbeatAt ? formatDateTime(backups.heartbeatAt) : '—' })}
+              {t("Zaxira xizmati javob bermayapti (oxirgi signal: {0}). klinika-backend papkasida buyruqni bajaring:", { 0: backups.heartbeatAt ? formatDateTime(backups.heartbeatAt) : '—' })}
+              <pre className="code-block">{`${compose} up -d backup`}</pre>
             </Alert>
           )}
           {last ? (
@@ -128,6 +144,24 @@ function BackupPanel({ backups, busy, onRun }) {
             <p className="muted">{t("Hali nusxa olinmagan.")}</p>
           )}
 
+          <div className="copy-box">
+            <h3 className="h4">{t("Nusxani kompyuterdan tashqariga ko'chirish")}</h3>
+            <p className="muted small">
+              {t("Kompyuter buzilsa yoki o'g'irlansa, undagi nusxalar ham yo'qoladi. Haftada bir marta ikkala faylni yuklab olib, flesh-xotira yoki Google Drive'ga saqlang. Ularda bemorlarning ma'lumotlari bor: hech kimga bermang.")}
+            </p>
+            <div className="row-actions">
+              <button type="button" className="btn btn-primary" disabled={!latest || downloading !== null}
+                onClick={() => download('latest', () => adminApi.downloadBackup(latest.name))}>
+                {downloading === 'latest' ? t("Yuklanmoqda") : t("Bazani yuklab olish")}
+              </button>
+              <button type="button" className="btn btn-ghost" disabled={downloading !== null}
+                onClick={() => download('files', () => adminApi.downloadFilesZip())}>
+                {downloading === 'files' ? t("Yuklanmoqda") : t("Yuklangan fayllarni yuklab olish (ZIP)")}
+              </button>
+            </div>
+            {latest && <p className="muted small">{t("Baza: oxirgi nusxa, {0}", { 0: formatDateTime(latest.createdAt) })}</p>}
+          </div>
+
           {backups.files.length > 0 && (
             <div className="table-wrap">
               <table className="table">
@@ -136,6 +170,7 @@ function BackupPanel({ backups, busy, onRun }) {
                     <th>{t("Fayl")}</th>
                     <th>{t("Vaqti")}</th>
                     <th>{t("Hajmi")}</th>
+                    <th aria-label={t("Amallar")} />
                   </tr>
                 </thead>
                 <tbody>
@@ -149,6 +184,12 @@ function BackupPanel({ backups, busy, onRun }) {
                       </td>
                       <td className="nowrap">{formatDateTime(f.createdAt)}</td>
                       <td className="nowrap">{formatSize(f.sizeBytes)}</td>
+                      <td className="nowrap">
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={downloading !== null}
+                          onClick={() => download(f.name, () => adminApi.downloadBackup(f.name))}>
+                          {downloading === f.name ? t("Yuklanmoqda") : t("Yuklab olish")}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -157,11 +198,15 @@ function BackupPanel({ backups, busy, onRun }) {
           )}
           <details>
             <summary>{t("Nusxadan qanday tiklanadi?")}</summary>
-            <pre className="code-block">{`docker compose stop api
-docker compose exec backup sh /backup/restore.sh <fayl-nomi>.dump
-docker compose start api`}</pre>
+            <ol className="muted small restore-steps">
+              <li>{t("Kompyuterda PowerShell'ni oching va klinika-backend papkasiga o'ting.")}</li>
+              <li>{t("Quyidagi uchta buyruqni ketma-ket bajaring (nusxa nomini jadvaldan oling):")}</li>
+            </ol>
+            <pre className="code-block">{`${compose} stop api
+${compose} exec backup sh /backup/restore.sh ${latest?.name ?? '<fayl-nomi>.dump'}
+${compose} start api`}</pre>
             <p className="muted small">
-              {t("Tiklashdan oldin hozirgi baza \"before-restore\" nomi bilan alohida saqlanadi.")}
+              {t("Tiklashdan oldin hozirgi baza \"before-restore\" nomi bilan alohida saqlanadi, ya'ni xato tiklasangiz ham qaytarish mumkin. Yuklab olingan nusxani tiklash uchun uni avval klinika-backend\\backups\\daily papkasiga qo'ying.")}
             </p>
           </details>
         </>

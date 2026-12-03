@@ -66,14 +66,28 @@ public class AuditService {
         save(actor.getId(), actor.getEmail(), actor.getRole().name(), action, "user", actor.getId(), details);
     }
 
+    /** Kirmagan foydalanuvchining amali (masalan, ro'yxatdan o'tish): kim — "guest". */
+    @Transactional
+    public void logGuest(AuditAction action, String entityType, Long entityId, String details) {
+        save(null, GUEST, null, action, entityType, entityId, details);
+    }
+
+    public static final String GUEST = "guest";
+
     /** Akkaunt topilmagan urinishlar (masalan, mavjud bo'lmagan email bilan kirish). */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordAnonymous(String actorName, AuditAction action, String details) {
         save(null, actorName == null || actorName.isBlank() ? "?" : cut(actorName, 255), null, action, null, null, details);
     }
 
+    /** So'rov davomida jurnalga yozilganini belgilaydi: ApiAuditInterceptor shu so'rovni qayta yozmaydi. */
+    public static final String LOGGED_ATTRIBUTE = AuditService.class.getName() + ".logged";
+
     private void save(Long actorId, String actorName, String actorRole, AuditAction action, String entityType,
                       Long entityId, String details) {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            attrs.getRequest().setAttribute(LOGGED_ATTRIBUTE, Boolean.TRUE);
+        }
         auditRepository.save(new AuditEntry(actorId, actorName, actorRole, action, entityType, entityId,
                 details == null ? null : cut(details, MAX_DETAILS), clientIp()));
     }

@@ -54,6 +54,24 @@ public class BackupStatusService {
 
     static final int ALIVE_MINUTES = 5;
 
+    private static final java.util.regex.Pattern SAFE_NAME =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_.-]{1,120}\\.(dump|tar\\.gz)");
+
+    /**
+     * Yuklab olish uchun: faqat daily/ yoki weekly/ ichidagi nusxa fayli (nomda "../" va boshqa yo'llar bo'lmaydi).
+     */
+    public Path resolve(String name) {
+        if (name == null || !SAFE_NAME.matcher(name).matches()) {
+            throw new uz.klinika.common.NotFoundException("Nusxa topilmadi");
+        }
+        for (String sub : List.of("daily", "weekly")) {
+            Path folder = dir.resolve(sub).normalize();
+            Path file = folder.resolve(name).normalize();
+            if (file.startsWith(folder) && Files.isRegularFile(file)) return file;
+        }
+        throw new uz.klinika.common.NotFoundException("Nusxa topilmadi");
+    }
+
     public Overview overview() {
         if (!Files.isDirectory(dir)) {
             return new Overview(false, false, null, List.of(), 0, null, null, null);

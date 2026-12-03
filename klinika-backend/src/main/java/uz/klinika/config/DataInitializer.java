@@ -2,6 +2,7 @@ package uz.klinika.config;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -24,8 +25,10 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Ilova ishga tushganda:
@@ -39,10 +42,13 @@ public class DataInitializer implements CommandLineRunner {
 
     // Demo akkauntlarga "Demo sifatida kirish" tugmasi bilan kiriladi; parollari faqat testlar va lokal ish uchun
     private static final String DEMO_DOCTOR_PASSWORD = "Doctor12345";
-    private static final String DEMO_RECEPTIONIST_EMAIL = DemoAccounts.RECEPTIONIST;
     private static final String DEMO_RECEPTIONIST_PASSWORD = "Reception12345";
-    private static final String DEMO_LABORANT_EMAIL = DemoAccounts.LABORANT;
     private static final String DEMO_LABORANT_PASSWORD = "Laborant12345";
+    /** Demo bo'lmagan namunaviy xodimlar (oddiy shifokorlar sifatida qoladi). */
+    private static final List<String> SEEDED_STAFF = List.of("malika.yusupova@baxamed.uz", "bobur.rahimov@baxamed.uz");
+
+    @Value("${app.env:dev}")
+    private String env;
     private static final String DEMO_PATIENT_PASSWORD = "Patient12345";
 
     private final AppProperties props;
@@ -59,13 +65,14 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         createAdminIfMissing();
         if (props.init().demoData()) {
-            createDemoReceptionistIfMissing();
-            createDemoLaborantIfMissing();
-            createDemoPatientIfMissing();
+            createDemoAccountIfMissing(Role.RECEPTIONIST, DEMO_RECEPTIONIST_PASSWORD, "+998 71 200 00 00");
+            createDemoAccountIfMissing(Role.LABORANT, DEMO_LABORANT_PASSWORD, "+998 71 200 00 01");
+            createDemoAccountIfMissing(Role.PATIENT, DEMO_PATIENT_PASSWORD, "+998 90 000 00 00");
             if (doctorRepository.count() == 0) {
                 createDemoDoctors();
             }
         }
+        lockSeededPasswords();
     }
 
     private void createAdminIfMissing() {
@@ -76,25 +83,32 @@ public class DataInitializer implements CommandLineRunner {
         log.info("Admin akkaunti yaratildi: {}", email);
     }
 
-    private void createDemoReceptionistIfMissing() {
-        if (userRepository.existsByEmail(DEMO_RECEPTIONIST_EMAIL)) return;
-        userRepository.save(demo(new User(DEMO_RECEPTIONIST_EMAIL, passwordEncoder.encode(DEMO_RECEPTIONIST_PASSWORD),
-                "Nilufar Tosheva", "+998 71 200 00 00", Role.RECEPTIONIST)));
-        log.info("Demo registrator qo'shildi: {} (parol: {})", DEMO_RECEPTIONIST_EMAIL, DEMO_RECEPTIONIST_PASSWORD);
+    /**
+     * To'rtta demo akkaunt (bemor, registrator, laborant; shifokor createDemoDoctors'da). Faqat ular demo:
+     * "Demo sifatida kirish" tugmalari shularga kiradi.
+     */
+    private void createDemoAccountIfMissing(Role role, String password, String phone) {
+        String email = DemoAccounts.BY_ROLE.get(role);
+        if (userRepository.existsByEmail(email)) return;
+        userRepository.save(demo(new User(email, passwordEncoder.encode(password), DemoAccounts.NAMES.get(role), phone, role)));
+        log.info("Demo akkaunt qo'shildi: {} ({})", DemoAccounts.NAMES.get(role), email);
     }
 
-    private void createDemoLaborantIfMissing() {
-        if (userRepository.existsByEmail(DEMO_LABORANT_EMAIL)) return;
-        userRepository.save(demo(new User(DEMO_LABORANT_EMAIL, passwordEncoder.encode(DEMO_LABORANT_PASSWORD),
-                "Dilshod Karimov", "+998 71 200 00 01", Role.LABORANT)));
-        log.info("Demo laborant qo'shildi: {} (parol: {})", DEMO_LABORANT_EMAIL, DEMO_LABORANT_PASSWORD);
-    }
-
-    private void createDemoPatientIfMissing() {
-        if (userRepository.existsByEmail(DemoAccounts.PATIENT)) return;
-        userRepository.save(demo(new User(DemoAccounts.PATIENT, passwordEncoder.encode(DEMO_PATIENT_PASSWORD),
-                "Sardor Aliyev", "+998 90 000 00 00", Role.PATIENT)));
-        log.info("Demo bemor qo'shildi: {}", DemoAccounts.PATIENT);
+    /**
+     * Serverda (APP_ENV=production) demo bo'lmagan namunaviy shifokorlarning paroli kodda ochiq turibdi:
+     * uni tasodifiy parolga almashtiramiz. Kerak bo'lsa, admin ularga "Vaqtinchalik parol" beradi.
+     */
+    private void lockSeededPasswords() {
+        if (!"production".equalsIgnoreCase(env)) return;
+        for (String email : SEEDED_STAFF) {
+            userRepository.findByEmail(email)
+                    .filter(u -> !u.isDemo() && passwordEncoder.matches(DEMO_DOCTOR_PASSWORD, u.getPasswordHash()))
+                    .ifPresent(u -> {
+                        u.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+                        u.setMustChangePassword(true);
+                        log.info("{}: kodda yozilgan parol o'chirildi (admin vaqtinchalik parol berishi mumkin)", email);
+                    });
+        }
     }
 
     private static User demo(User user) {
@@ -106,7 +120,7 @@ public class DataInitializer implements CommandLineRunner {
         Set<DayOfWeek> weekdays = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY);
         Set<DayOfWeek> withSaturday = EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY);
 
-        Doctor cardiologist = demoDoctor(DemoAccounts.DOCTOR, "Aziz Karimov", "Kardiolog", 12, 30, "204",
+        Doctor cardiologist = demoDoctor(DemoAccounts.DOCTOR, DemoAccounts.NAMES.get(Role.DOCTOR), "Kardiolog", 12, 30, "204",
                 "Yurak-qon tomir kasalliklari bo'yicha mutaxassis.", weekdays);
         demoService(cardiologist, "Konsultatsiya", 30, 200_000);
         demoService(cardiologist, "EKG", 30, 90_000);
@@ -131,8 +145,8 @@ public class DataInitializer implements CommandLineRunner {
                               String room, String bio, Set<DayOfWeek> days) {
         Specialty specialty = specialtyRepository.findByNameIgnoreCase(specialtyName)
                 .orElseGet(() -> specialtyRepository.save(new Specialty(specialtyName)));
-        User user = userRepository.save(demo(new User(email, passwordEncoder.encode(DEMO_DOCTOR_PASSWORD),
-                name, "+998 90 123 45 67", Role.DOCTOR)));
+        User created = new User(email, passwordEncoder.encode(DEMO_DOCTOR_PASSWORD), name, "+998 90 123 45 67", Role.DOCTOR);
+        User user = userRepository.save(DemoAccounts.DOCTOR.equals(email) ? demo(created) : created);
 
         Doctor doctor = new Doctor();
         doctor.setUser(user);

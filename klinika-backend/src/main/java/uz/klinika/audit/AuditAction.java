@@ -77,9 +77,21 @@ public enum AuditAction {
     TEMP_PASSWORD_ISSUED(Category.SECURITY),// admin parolini unutgan foydalanuvchiga vaqtinchalik parol berdi
     RECOVERY_CODE_USED(Category.SECURITY),
     PERMISSIONS_CHANGED(Category.SECURITY),
-    BACKUP_REQUESTED(Category.SECURITY);     // admin qo'lda zaxira nusxa so'radi
+    BACKUP_REQUESTED(Category.SECURITY),     // admin qo'lda zaxira nusxa so'radi
+    BACKUP_DOWNLOADED(Category.SECURITY),    // admin zaxira nusxani yoki fayllar arxivini yuklab oldi (butun baza!)
 
-    public enum Category { MEDICAL, APPOINTMENTS, MONEY, STOCK, STAFF, MARKETING, SECURITY }
+    // ---- boshqa amallar (16.2): alohida yozuvi yo'q har bir muvaffaqiyatli o'zgartirish so'rovi ----
+    // Tafsilot ustunida so'rov yo'li (masalan "POST /api/stock/items"), sahifa uni oddiy nomga aylantiradi.
+    ACTION_MEDICAL(Category.MEDICAL),
+    ACTION_APPOINTMENTS(Category.APPOINTMENTS),
+    ACTION_MONEY(Category.MONEY),
+    ACTION_STOCK(Category.STOCK),
+    ACTION_STAFF(Category.STAFF),
+    ACTION_MARKETING(Category.MARKETING),
+    ACTION_SECURITY(Category.SECURITY),
+    ACTION_OTHER(Category.OTHER);
+
+    public enum Category { MEDICAL, APPOINTMENTS, MONEY, STOCK, STAFF, MARKETING, SECURITY, OTHER }
 
     private final Category category;
 
