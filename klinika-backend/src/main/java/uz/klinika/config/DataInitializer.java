@@ -44,6 +44,8 @@ public class DataInitializer implements CommandLineRunner {
     private static final String DEMO_DOCTOR_PASSWORD = "Doctor12345";
     private static final String DEMO_RECEPTIONIST_PASSWORD = "Reception12345";
     private static final String DEMO_LABORANT_PASSWORD = "Laborant12345";
+    private static final String DEMO_CASHIER_PASSWORD = "Kassir12345";
+    private static final String DEMO_WAREHOUSE_PASSWORD = "Ombor12345";
     /** Demo bo'lmagan namunaviy xodimlar (oddiy shifokorlar sifatida qoladi). */
     private static final List<String> SEEDED_STAFF = List.of("malika.yusupova@baxamed.uz", "bobur.rahimov@baxamed.uz");
 
@@ -78,6 +80,8 @@ public class DataInitializer implements CommandLineRunner {
         if (props.init().demoData()) {
             createDemoAccountIfMissing(Role.RECEPTIONIST, DEMO_RECEPTIONIST_PASSWORD, "+998 71 200 00 00");
             createDemoAccountIfMissing(Role.LABORANT, DEMO_LABORANT_PASSWORD, "+998 71 200 00 01");
+            createDemoAccountIfMissing(Role.CASHIER, DEMO_CASHIER_PASSWORD, "+998 71 200 00 02");
+            createDemoAccountIfMissing(Role.WAREHOUSE, DEMO_WAREHOUSE_PASSWORD, "+998 71 200 00 03");
             createDemoAccountIfMissing(Role.PATIENT, DEMO_PATIENT_PASSWORD, "+998 90 000 00 00");
             if (doctorRepository.count() == 0) {
                 createDemoDoctors();

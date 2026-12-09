@@ -40,4 +40,9 @@ public final class AuthDtos {
             @NotBlank(message = "Kodni kiriting") @Size(max = 20) String code
     ) {
     }
+
+    public record VerifyEmailRequest(
+            @NotBlank @Email String email,
+            @NotBlank @jakarta.validation.constraints.Pattern(regexp = "\\s*\\d{3}\\s*\\d{3}\\s*", message = "Kod 6 ta raqamdan iborat") String code) {
+    }
 }

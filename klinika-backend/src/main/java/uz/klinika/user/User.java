@@ -78,6 +78,10 @@ public class User {
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;
 
+    /** Email egasi tasdiqlaganmi (16.6). Saytda o'zi ro'yxatdan o'tgan bemor kodni kiritmaguncha false. */
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
+
     @Column(name = "totp_secret")
     private String totpSecret;
 

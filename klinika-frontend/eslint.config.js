@@ -7,7 +7,7 @@ import react from 'eslint-plugin-react'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', 'node_modules', 'shots*'] },
+  { ignores: ['dist', 'node_modules', 'shots*', 'test-results', 'playwright-report'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
@@ -35,4 +35,6 @@ export default [
     files: ['vite.config.js', 'eslint.config.js'],
     languageOptions: { globals: globals.node },
   },
+  // Brauzer testlari Node'da ishlaydi (process, Buffer)
+  { files: ['e2e/**/*.js', 'playwright.config.js'], languageOptions: { globals: { ...globals.node } } },
 ]

@@ -47,6 +47,18 @@ public class AdminUserController {
         return adminUserService.createLaborant(req);
     }
 
+    @PostMapping("/cashiers")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminUserResponse createCashier(@Valid @RequestBody CreateStaffRequest req) {
+        return adminUserService.createCashier(req);
+    }
+
+    @PostMapping("/warehouse")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminUserResponse createWarehouse(@Valid @RequestBody CreateStaffRequest req) {
+        return adminUserService.createWarehouse(req);
+    }
+
     @PatchMapping("/{id}/block")
     public AdminUserResponse block(@PathVariable Long id) {
         return adminUserService.block(id);

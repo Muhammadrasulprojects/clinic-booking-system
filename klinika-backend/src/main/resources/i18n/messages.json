@@ -315,6 +315,10 @@
   "en": "Only patients, receptionists and lab technicians are shown here",
   "ru": "Здесь показываются только пациенты, регистраторы и лаборанты"
  },
+ "Bu yerda faqat bemor, registrator, laborant, kassir va omborchi akkauntlarini bloklash mumkin": {
+  "en": "Only patient, receptionist, lab, cashier and warehouse accounts can be blocked here",
+  "ru": "Здесь можно блокировать только аккаунты пациентов, регистраторов, лаборантов, кассиров и кладовщиков"
+ },
  "Bunday kod allaqachon bor": {
   "en": "This code already exists",
   "ru": "Такой код уже есть"
@@ -407,6 +411,10 @@
   "en": "Incorrect email or password",
   "ru": "Неверный email или пароль"
  },
+ "Emailingiz hali tasdiqlanmagan. Pochtangizga kelgan 6 xonali kodni kiriting": {
+  "en": "Your email is not confirmed yet. Enter the 6-digit code we sent you",
+  "ru": "Email ещё не подтверждён. Введите 6-значный код из письма"
+ },
  "Eslatma topilmadi": {
   "en": "Reminder not found",
   "ru": "Напоминание не найдено"
@@ -470,6 +478,10 @@
  "Foydalanuvchi topilmadi": {
   "en": "User not found",
   "ru": "Пользователь не найден"
+ },
+ "Haqiqiy email manzilingizni kiriting": {
+  "en": "Enter your real email address",
+  "ru": "Введите ваш настоящий email"
  },
  "Havola eskirgan yoki allaqachon ishlatilgan. Yangisini so'rang": {
   "en": "The link has expired or was already used. Request a new one",
@@ -615,9 +627,25 @@
   "en": "Parameter name not entered",
   "ru": "Не введено название показателя"
  },
+ "Kod 6 ta raqamdan iborat": {
+  "en": "The code has 6 digits",
+  "ru": "Код состоит из 6 цифр"
+ },
+ "Kod eskirgan. \"Kodni qayta yuborish\" tugmasini bosing": {
+  "en": "The code has expired. Press \"Resend code\"",
+  "ru": "Код устарел. Нажмите «Отправить код ещё раз»"
+ },
+ "Kod juda ko'p so'raldi. Bir soatdan keyin urinib ko'ring": {
+  "en": "Too many codes requested. Try again in an hour",
+  "ru": "Слишком много запросов кода. Попробуйте через час"
+ },
  "Kod noto'g'ri": {
   "en": "Wrong code",
   "ru": "Неверный код"
+ },
+ "Kod noto'g'ri. \"Kodni qayta yuborish\" tugmasini bosing": {
+  "en": "Wrong code. Press \"Resend code\"",
+  "ru": "Неверный код. Нажмите «Отправить код ещё раз»"
  },
  "Kod noto'g'ri. Ilovadagi joriy kodni kiriting": {
   "en": "Wrong code. Enter the current code from the app",
@@ -626,6 +654,10 @@
  "Kod noto'g'ri. Ilovadagi joriy kodni yoki zaxira kodni kiriting": {
   "en": "Wrong code. Enter the current code from the app or a backup code",
   "ru": "Неверный код. Введите текущий код из приложения или резервный код"
+ },
+ "Kod noto'g'ri. Yana {} marta urinish mumkin": {
+  "en": "Wrong code. {0} attempts left",
+  "ru": "Неверный код. Осталось попыток: {0}"
  },
  "Kod: 3-30 ta lotin harf, raqam, - yoki _": {
   "en": "Code: 3–30 Latin letters, digits, - or _",
@@ -778,6 +810,10 @@
  "Ombordagi mahsulot topilmadi: {}": {
   "en": "Stock item not found: {}",
   "ru": "Товар на складе не найден: {}"
+ },
+ "Onlayn ro'yxatdan o'tish vaqtincha yopiq. Klinikaga qo'ng'iroq qiling: registratura sizni yozib qo'yadi": {
+  "en": "Online sign-up is temporarily closed. Call the clinic: reception will register you",
+  "ru": "Онлайн-регистрация временно закрыта. Позвоните в клинику: регистратура запишет вас"
  },
  "Oraliq {} kundan oshmasin": {
   "en": "The range must not exceed {} days",
@@ -1306,6 +1342,10 @@
  "Yangi bemorlar": {
   "en": "New patients",
   "ru": "Новые пациенты"
+ },
+ "Yangi kodni bir daqiqadan keyin so'rang": {
+  "en": "Request a new code in a minute",
+  "ru": "Запросите новый код через минуту"
  },
  "Yangi parol eskisidan farq qilsin": {
   "en": "The new password must differ from the old one",

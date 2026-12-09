@@ -12,6 +12,8 @@ const DEMO_ROLES = {
   DOCTOR: t('Shifokor'),
   RECEPTIONIST: t('Registrator'),
   LABORANT: t('Laborant'),
+  CASHIER: t('Kassir'),
+  WAREHOUSE: t('Omborchi'),
 }
 
 /**
@@ -88,6 +90,12 @@ export default function LoginPage() {
       }
       finish(result)
     } catch (err) {
+      // Parol to'g'ri, email tasdiqlanmagan: yangi kod yuboriladi va kod kiritish sahifasi ochiladi
+      if (err.code === 'EMAIL_NOT_VERIFIED') {
+        authApi.resendVerification(form.email.trim()).catch(() => {})
+        navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`, { state: location.state })
+        return
+      }
       setError(err.message)
       setBusy(false)
     }

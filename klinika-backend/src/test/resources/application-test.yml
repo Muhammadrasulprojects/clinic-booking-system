@@ -1,4 +1,6 @@
 app:
+  auth:
+    verify-email: false        # ro'yxatdan o'tgan bemor darhol kiradi; kod tekshiruvi Stage166IntegrationTest'da
   init:
     demo-data: false
   mail:

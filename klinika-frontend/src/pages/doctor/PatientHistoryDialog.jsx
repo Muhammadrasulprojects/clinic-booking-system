@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { doctorPanelApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
@@ -33,6 +34,9 @@ export default function PatientHistoryDialog({ appointment, onClose }) {
   return (
     <Modal title={t("{0}: tibbiy tarix", { 0: patientName })} onClose={onClose}>
       <div className="stack">
+        <p className="small">
+          <Link to={`/patients/${patientId}${familyMemberId ? `?member=${familyMemberId}` : ''}`}>{t("To'liq kartani ochish (qabullar, oila a'zolari)")}</Link>
+        </p>
         {appointment.accountName && (
           <p className="muted small">{t("Akkaunt egasi: {0}", { 0: appointment.accountName })}</p>
         )}

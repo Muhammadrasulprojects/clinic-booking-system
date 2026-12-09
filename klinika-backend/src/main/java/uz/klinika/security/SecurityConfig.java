@@ -67,6 +67,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/password", "/api/auth/sessions/**").authenticated()
                         // Ochiq manzillar
                         .requestMatchers("/api/auth/**", "/error").permitAll()
+                        // Brauzer xatolari jurnali (16.6): kirmagan mehmonda ham sahifa buzilishi mumkin
+                        .requestMatchers(HttpMethod.POST, "/api/errors").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/specialties/**", "/api/doctors/**", "/api/queue/**",
                                 "/api/verify/**", "/api/version", "/api/calendar/**").permitAll()
@@ -85,13 +87,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/reception/invoices/**").hasAnyAuthority(ADMIN, perm(Permission.CASH))
                         .requestMatchers(HttpMethod.PATCH, "/api/reception/invoices/**").hasAnyAuthority(ADMIN, perm(Permission.CASH))
                         .requestMatchers(HttpMethod.DELETE, "/api/reception/invoices/**").hasAnyAuthority(ADMIN, perm(Permission.CASH))
-                        .requestMatchers(HttpMethod.POST, "/api/reception/appointments/**", "/api/reception/patients")
+                        .requestMatchers(HttpMethod.POST, "/api/reception/appointments/**", "/api/reception/patients",
+                                "/api/reception/patients/*/family", "/api/reception/patients/*/temp-password")
+                        .hasAnyAuthority(ADMIN, perm(Permission.APPOINTMENTS))
+                        .requestMatchers(HttpMethod.PUT, "/api/reception/patients/*/family/*")
                         .hasAnyAuthority(ADMIN, perm(Permission.APPOINTMENTS))
                         .requestMatchers(HttpMethod.PATCH, "/api/reception/appointments/**")
                         .hasAnyAuthority(ADMIN, perm(Permission.APPOINTMENTS))
-                        .requestMatchers("/api/reception/**").hasAnyRole("RECEPTIONIST", "ADMIN")
+                        // Kassir (16.6) registratura ro'yxatini faqat ko'radi (kimdan pul olishni bilish uchun):
+                        // yozish, bekor qilish, CRM va parol yuqoridagi ruxsatlar bilan yopiq
+                        .requestMatchers("/api/reception/**").hasAnyRole("RECEPTIONIST", "CASHIER", "ADMIN")
 
-                        .requestMatchers("/api/lab/**").hasRole("LABORANT")
+                        .requestMatchers("/api/lab/**").hasAnyRole("LABORANT", "ADMIN")
+                        // Bemor kartasi (16.4): barcha xodimlar ko'radi, har bir ochilish jurnalga yoziladi
+                        .requestMatchers("/api/staff/**").hasAnyRole("DOCTOR", "RECEPTIONIST", "LABORANT", "ADMIN")
                         // Ombor: registrator va shifokor STOCK ruxsati bilan (metodlardagi @PreAuthorize qo'shimcha cheklaydi)
                         .requestMatchers("/api/stock/**").hasAnyAuthority(ADMIN, perm(Permission.STOCK))
                         .requestMatchers("/api/appointments/**").hasRole("PATIENT")

@@ -1654,3 +1654,306 @@ details[open] > summary { margin-bottom: 0.5rem; }
 .backend-tech { margin-top: 0.375rem; font-size: 0.875rem; }
 .backend-tech summary { cursor: pointer; opacity: 0.85; }
 .backend-tech .code-block { margin-top: 0.375rem; white-space: pre-wrap; }
+.patient-search { max-width: 28rem; }
+.info-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem 1.5rem; margin: 0; }
+.info-list dt { font-size: 0.8125rem; color: var(--muted); }
+.info-list dd { margin: 0.125rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.patient-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.patient-link:hover { text-decoration-color: currentColor; }
+
+/* =========================================================
+   16.5: ijodiy, lekin sodda qatlam. Yangi rang yo'q: o'sha palitra, ko'proq havo,
+   yumshoq harakat. Hammasi prefers-reduced-motion'da o'chadi (fayl oxirida).
+   ========================================================= */
+
+:root {
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Fon: tepada juda yengil yalpiz nuri, sahifa "tekis qog'oz"dek ko'rinmaydi */
+body {
+  background:
+    radial-gradient(1100px 420px at 85% -120px, rgb(31 107 92 / 9%), transparent 70%),
+    radial-gradient(700px 320px at -10% 0, rgb(227 168 43 / 6%), transparent 70%),
+    var(--paper);
+  background-attachment: fixed;
+}
+
+/* Sarlavha: oynaga o'xshash shaffof panel */
+.header {
+  background: rgb(255 255 255 / 78%);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+}
+.brand-mark { transition: transform 0.5s var(--ease-spring); }
+.brand:hover .brand-mark { transform: rotate(90deg); }
+
+/* Menyu: faol band ostida ingichka chiziq, holatlar yumshoq almashadi */
+.nav-link { position: relative; transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.nav-link.active { background: transparent; }
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0.15rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pine);
+  transform: scaleX(0);
+  transition: transform 0.3s var(--ease);
+}
+.nav-link.active::after { transform: scaleX(1); }
+.nav-more > summary.nav-link::after { display: none; }
+
+/* Til almashtirgich: faol til ostida siljuvchi "tabletka" */
+.lang-switch {
+  position: relative;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+.lang-btn {
+  position: relative;
+  z-index: 1;
+  width: 2.2rem;
+  padding: 0.28rem 0;
+  border-radius: 999px;
+  transition: color 0.25s var(--ease);
+}
+.lang-btn + .lang-btn { border-left: 0; }
+.lang-btn:hover { background: transparent; color: var(--ink); }
+.lang-btn.is-active, .lang-btn.is-active:hover { background: transparent; color: #fff; }
+.lang-pill {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: 2.2rem;
+  border-radius: 999px;
+  background: var(--pine);
+  box-shadow: 0 2px 8px -2px rgb(31 107 92 / 50%);
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 0.38s var(--ease-spring);
+}
+
+/* Til almashishi: kontent so'nadi va yangi tilda paydo bo'ladi */
+html.lang-leaving .main,
+html.lang-leaving .footer,
+html.lang-leaving .nav > :not(.lang-switch),
+html.lang-leaving .brand {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(4px);
+  transition: opacity 0.22s var(--ease), filter 0.22s var(--ease), transform 0.22s var(--ease);
+}
+html.lang-entering .main,
+html.lang-entering .footer,
+html.lang-entering .nav > :not(.lang-switch),
+html.lang-entering .brand { animation: lang-in 0.5s var(--ease) backwards; }
+@keyframes lang-in { from { opacity: 0; filter: blur(3px); transform: translateY(-4px); } }
+
+/* Sahifalar orasida o'tish */
+.page-enter { animation: page-in 0.36s var(--ease) backwards; }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Tugmalar: bosilganda biroz "botadi" */
+.btn { transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease),
+  box-shadow 0.18s var(--ease), transform 0.12s var(--ease); }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 6px 16px -8px rgb(31 107 92 / 70%); }
+
+/* Tablar */
+.tab { transition: background-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.tab-count {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 0.4rem;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: var(--pine);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.toolbar { margin-bottom: 1.5rem; }
+.toolbar-search {
+  font: inherit;
+  width: auto;
+  flex: 0 1 18rem;
+  min-width: 12rem;
+  padding: 0.55rem 0.9rem 0.55rem 2.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6f6a' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='m20 20-4.5-4.5'/%3E%3C/svg%3E") no-repeat 0.8rem 50% / 1rem;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.toolbar-search:focus { outline: none; border-color: var(--pine); box-shadow: 0 0 0 3px rgb(31 107 92 / 15%); }
+
+/* Kartochkalar: sichqoncha ustida biroz ko'tariladi */
+.appt, .panel, .tile, .kpi { transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease); }
+.appt:hover { box-shadow: var(--shadow); }
+.appt-list > li { animation: page-in 0.4s var(--ease) backwards; }
+.appt-list > li:nth-child(2) { animation-delay: 40ms; }
+.appt-list > li:nth-child(3) { animation-delay: 80ms; }
+.appt-list > li:nth-child(4) { animation-delay: 120ms; }
+.appt-list > li:nth-child(n + 5) { animation-delay: 160ms; }
+
+/* Qabul qatori: ism uchun ko'proq joy, amallar bir qatorda */
+.appt { grid-template-columns: 6.75rem minmax(0, 1fr) auto auto; }
+.appt-main { gap: 0.1rem; }
+.appt-actions { flex-wrap: nowrap; align-items: center; }
+@media (max-width: 900px) {
+  .appt { grid-template-columns: 6rem minmax(0, 1fr); }
+  .appt-badges { grid-column: 2; }
+  .appt-actions { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; }
+}
+
+/* "•••" menyusi */
+.more-menu { position: relative; }
+.more-toggle { min-width: 2.25rem; letter-spacing: 0.08em; }
+.more-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 30;
+  min-width: 13rem;
+  padding: 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px -12px rgb(20 48 43 / 35%);
+  transform-origin: top right;
+  animation: menu-in 0.18s var(--ease) both;
+}
+@keyframes menu-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+.more-item {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.more-item:hover, .more-item:focus-visible { background: var(--mint); outline: none; }
+.more-item.is-danger { color: var(--danger); }
+.more-item.is-danger:hover { background: var(--danger-soft); }
+
+/* Bosh sahifa */
+.eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pine);
+}
+.pulse-line { display: block; width: min(320px, 80%); height: 40px; margin: 0.75rem 0 0.25rem; }
+.pulse-line path {
+  fill: none;
+  stroke: var(--saffron);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: draw 1.6s 0.2s var(--ease) forwards;
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.specialty-index {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(420px 220px at 110% -10%, rgb(227 168 43 / 22%), transparent 70%),
+    var(--pine-deep);
+}
+.specialty-index a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.specialty-arrow { font-size: 1.25rem; opacity: 0; transform: translateX(-8px); transition: opacity 0.25s var(--ease), transform 0.25s var(--ease); }
+.specialty-index a:hover .specialty-arrow, .specialty-index a:focus-visible .specialty-arrow { opacity: 1; transform: none; }
+.steps li { transition: border-color 0.3s var(--ease); }
+.steps li:hover { border-top-color: var(--pine); }
+
+/* Admin bosh sahifasi */
+.admin-hero { margin-bottom: 2rem; }
+.admin-hero h1 { margin: 0; }
+.pulse-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.pulse-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  text-decoration: none;
+  transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.pulse-item strong { color: var(--ink); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.pulse-item:hover { border-color: var(--pine); transform: translateY(-1px); }
+.pulse-item.is-alert { border-color: var(--saffron); background: var(--saffron-soft); }
+.tile-group + .tile-group { margin-top: 2.25rem; }
+.group-title { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.9rem; }
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.75rem; }
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+.tile:hover { border-color: var(--pine); transform: translateY(-2px); box-shadow: var(--shadow); }
+.tile-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  background: var(--mint);
+  color: var(--pine);
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+.tile:hover .tile-icon { background: var(--pine); color: #fff; }
+.icon { width: 1.25rem; height: 1.25rem; }
+.tile-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.tile-text strong { display: flex; align-items: center; gap: 0.4rem; }
+.tile-text small { color: var(--muted); font-size: 0.8125rem; margin-top: 0.15rem; }
+.tile-arrow { color: var(--muted); opacity: 0; transform: translateX(-6px); transition: opacity 0.25s var(--ease), transform 0.25s var(--ease); }
+.tile:hover .tile-arrow { opacity: 1; transform: none; color: var(--pine); }
+
+.survey-more { margin: 0.5rem 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .appt-list > li, .more-list, html.lang-entering .main, html.lang-entering .footer,
+  html.lang-entering .nav > :not(.lang-switch), html.lang-entering .brand { animation: none; }
+  .pulse-line path { animation: none; stroke-dashoffset: 0; }
+  .lang-pill, .nav-link::after, .brand-mark, .tile, .appt, .btn, .specialty-arrow, .tile-arrow { transition: none; }
+  .appt:hover, .tile:hover, .pulse-item:hover { transform: none; }
+}
+
+/* 16.6: xatolar jurnali, email kodi */
+.error-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.error-item { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.85rem 1rem; background: var(--surface); }
+.error-item .muted { margin: 0.35rem 0 0.5rem; }
+.error-head { display: flex; align-items: baseline; gap: 0.6rem; }
+.error-message { overflow-wrap: anywhere; font-weight: 600; }
+.error-detail { max-height: 18rem; overflow: auto; font-size: 0.75rem; margin-top: 0.5rem; }
+.code-input {
+  font-size: 1.75rem;
+  letter-spacing: 0.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  padding-left: 0.5em;
+}

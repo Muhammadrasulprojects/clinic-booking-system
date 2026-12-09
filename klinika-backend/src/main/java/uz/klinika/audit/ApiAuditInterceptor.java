@@ -25,7 +25,8 @@ public class ApiAuditInterceptor implements HandlerInterceptor {
 
     private static final Set<String> CHANGES = Set.of("POST", "PUT", "PATCH", "DELETE");
     /** Amal emas: har sahifa ochilganda token yangilanadi. */
-    private static final Set<String> SKIP = Set.of("POST /api/auth/refresh");
+    // Brauzer xatolari o'z jurnaliga yoziladi (errorlog): audit jurnalini to'ldirmasin
+    private static final Set<String> SKIP = Set.of("POST /api/auth/refresh", "POST /api/errors");
 
     private final AuditService auditService;
 

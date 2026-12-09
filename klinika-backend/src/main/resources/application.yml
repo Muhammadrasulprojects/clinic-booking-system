@@ -80,6 +80,9 @@ app:
     # Faqat lokal ishlab chiqish uchun. Productionda JWT_SECRET muhit o'zgaruvchisini bering.
     secret: ${JWT_SECRET:fpy6zjpI2Dcdt6Dsi+RIvhHc4ulBqUjqh0ZwZlT53CCxVjMoV0tr34Inm8M+dcJh}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:15}   # access token; uzoq kirish refresh cookie orqali (30 kun)
+  auth:
+    # Saytda ro'yxatdan o'tgan bemor emailiga kod boradi; kiritmaguncha akkaunt ishlamaydi (16.6)
+    verify-email: ${VERIFY_EMAIL:true}
   booking:
     cancel-min-hours: 2           # Bemor qabulni kamida 2 soat oldin bekor qila oladi
     max-days-ahead: 30            # 30 kundan uzoq kelajakka yozilib bo'lmaydi

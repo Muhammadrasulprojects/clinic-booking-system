@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { authApi } from '../api/endpoints.js'
 import Field from '../components/Field.jsx'
@@ -15,6 +15,15 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const mismatch = repeat.length > 0 && repeat !== password
+  // Havola eskirgan yoki ishlatilgan bo'lsa, parol yozdirib o'tirmasdan darhol aytamiz
+  const [valid, setValid] = useState(null)
+  useEffect(() => {
+    let live = true
+    authApi.resetValid(token).then((r) => live && setValid(r.valid)).catch(() => live && setValid(true))
+    return () => {
+      live = false
+    }
+  }, [token])
 
   const onSubmit = async (e) => {
     e.preventDefault()
@@ -35,7 +44,12 @@ export default function ResetPasswordPage() {
     <div className="container page auth-page">
       <form className="auth-card" onSubmit={onSubmit} noValidate>
         <h1>{t('Yangi parol')}</h1>
-        {done ? (
+        {valid === false && !done ? (
+          <>
+            <Alert>{t("Havola eskirgan yoki allaqachon ishlatilgan. Yangisini so'rang")}</Alert>
+            <Link to="/forgot-password" className="btn btn-primary btn-block">{t("Yangi havola so'rash")}</Link>
+          </>
+        ) : done ? (
           <>
             <Alert tone="success">{t("Parol o'zgartirildi. Xavfsizlik uchun barcha qurilmalardan chiqildi: yangi parol bilan kiring.")}</Alert>
             <Link to="/login" className="btn btn-primary btn-block">{t('Kirish')}</Link>

@@ -49,4 +49,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                    or u.phone like :pattern)
             """)
     Page<User> search(@Param("role") Role role, @Param("pattern") String pattern, Pageable pageable);
+
+    /** Telegram'ni ulagan shu roldagi foydalanuvchilar (xodimlarga xabar, 16.6). */
+    java.util.List<User> findByRoleAndTelegramChatIdIsNotNull(Role role);
 }

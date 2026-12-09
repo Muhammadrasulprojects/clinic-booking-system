@@ -169,6 +169,24 @@ public class LabResultService {
         });
     }
 
+    // ===================== xodim kartasi =====================
+
+    @Transactional(readOnly = true)
+    public List<LabResultResponse> listForStaff(Long patientId, Long memberId) {
+        world.patient(patientId);
+        return labRepository.findByPatient(patientId).stream()
+                .filter(l -> Objects.equals(l.getFamilyMemberId(), memberId))
+                .map(LabResultResponse::from).toList();
+    }
+
+    @Transactional
+    public LabFile downloadForStaff(Long id) {
+        LabResult result = load(id);
+        world.patient(result.getPatient().getId());
+        auditService.log(AuditAction.LAB_RESULT_DOWNLOADED, "lab_result", id, null);
+        return file(result);
+    }
+
     // ===================== bemor =====================
 
     @Transactional(readOnly = true)
@@ -195,10 +213,9 @@ public class LabResultService {
         return labRepository.findDetailedById(id).orElseThrow(() -> new NotFoundException("Fayl topilmadi"));
     }
 
+    /** 16.4 dan: istalgan shifokor shu dunyodagi bemorning tahlillarini ko'radi (nomi tarixiy). */
     private void assertTreats(Doctor doctor, Long patientId) {
-        if (!appointmentRepository.existsByDoctorIdAndPatientId(doctor.getId(), patientId)) {
-            throw new NotFoundException("Bemor topilmadi");
-        }
+        world.patient(patientId);
     }
 
     private Doctor doctorByUser(Long userId) {

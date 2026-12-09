@@ -29,7 +29,11 @@ import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
+@lombok.RequiredArgsConstructor
 public class GlobalExceptionHandler {
+
+    /** Kutilmagan server xatolari admin "Tizim" sahifasidagi xatolar jurnaliga ham tushadi (16.6). */
+    private final uz.klinika.errorlog.ErrorLogService errorLog;
 
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ApiError> notFound(NotFoundException ex, HttpServletRequest req) {
@@ -59,6 +63,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> accessDenied(AccessDeniedException ex, HttpServletRequest req) {
         return build(HttpStatus.FORBIDDEN, "Bu amal uchun ruxsat yo'q", req);
+    }
+
+    /** Parol to'g'ri, email tasdiqlanmagan: frontend error kodiga qarab kod kiritish sahifasini ochadi. */
+    @ExceptionHandler(uz.klinika.auth.EmailNotVerifiedException.class)
+    public ResponseEntity<ApiError> emailNotVerified(uz.klinika.auth.EmailNotVerifiedException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiError.of(HttpStatus.FORBIDDEN.value(),
+                uz.klinika.auth.EmailNotVerifiedException.CODE, I18n.tr(ex.getMessage(), I18n.fromHeader(req)), req.getRequestURI()));
     }
 
     @ExceptionHandler({BadCredentialsException.class, DisabledException.class})
@@ -124,6 +135,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> unexpected(Exception ex, HttpServletRequest req) {
         log.error("Kutilmagan xato: {}", req.getRequestURI(), ex);
+        errorLog.server(ex, req.getMethod() + " " + req.getRequestURI());
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Serverda kutilmagan xato yuz berdi", req);
     }
 

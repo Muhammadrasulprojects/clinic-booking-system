@@ -50,14 +50,14 @@ public class StockController {
 
     @PostMapping("/items")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public StockResponses.Item create(@Valid @RequestBody StockRequests.ItemRequest req) {
         world.denyDemo(DEMO_READ_ONLY);
         return stockService.saveItem(null, req);
     }
 
     @PutMapping("/items/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public StockResponses.Item update(@PathVariable Long id, @Valid @RequestBody StockRequests.ItemRequest req) {
         world.denyDemo(DEMO_READ_ONLY);
         return stockService.saveItem(id, req);
@@ -65,7 +65,7 @@ public class StockController {
 
     @PostMapping("/items/{id}/receipts")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public StockResponses.Item receive(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
                                        @Valid @RequestBody StockRequests.ReceiptRequest req) {
         world.denyDemo(DEMO_READ_ONLY);
@@ -74,14 +74,14 @@ public class StockController {
 
     /** Retseptda ombor dorisi bor, lekin hali berilmagan qabullar. */
     @GetMapping("/pending")
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public List<StockResponses.Pending> pending() {
         return dispenseService.pending();
     }
 
     /** Qabul retseptidagi barcha dorilarni bir bosishda berish. Yetmaydigani navbatda qoladi. */
     @PostMapping("/pending/{appointmentId}/dispense")
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public StockResponses.Pending dispenseAppointment(@AuthenticationPrincipal CurrentUser current,
                                                       @PathVariable Long appointmentId) {
         world.denyDemo(DEMO_READ_ONLY);
@@ -89,7 +89,7 @@ public class StockController {
     }
 
     @GetMapping("/reorder")
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public List<StockResponses.Reorder> reorder() {
         return stockService.reorder();
     }
@@ -102,7 +102,7 @@ public class StockController {
     }
 
     @PostMapping("/batches/{id}/write-off")
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public StockResponses.Batch writeOff(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
                                          @Valid @RequestBody StockRequests.WriteOffRequest req) {
         world.denyDemo(DEMO_READ_ONLY);
@@ -110,7 +110,7 @@ public class StockController {
     }
 
     @PostMapping("/batches/{id}/adjust")
-    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST','WAREHOUSE')")
     public StockResponses.Batch adjust(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
                                        @Valid @RequestBody StockRequests.AdjustRequest req) {
         world.denyDemo(DEMO_READ_ONLY);

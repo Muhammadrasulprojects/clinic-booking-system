@@ -6,12 +6,18 @@ import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
 import Loading from '../../components/Loading.jsx'
 import SlotPicker from '../../components/SlotPicker.jsx'
-import { formatDateTime, formatMoney } from '../../utils/format.js'
+import FamilyMemberDialog from '../../components/FamilyMemberDialog.jsx'
+import { formatAge, formatDateTime, formatMoney, relationLabel } from '../../utils/format.js'
 import { t, td } from '../../i18n/index.js'
 
-/** Registrator bemor nomidan yozadi: bemor (topish yoki yangi) -> shifokor -> xizmat -> vaqt. */
-export default function NewAppointmentDialog({ doctors, initialPatient = null, onClose, onDone }) {
+/**
+ * Registrator bemor nomidan yozadi: bemor (topish yoki yangi) -> kim uchun (o'zi yoki oila a'zosi) -> shifokor -> xizmat -> vaqt.
+ * Oila a'zosi (bola, ota-ona) bemor akkauntiga shu yerning o'zida qo'shiladi.
+ */
+export default function NewAppointmentDialog({ doctors, initialPatient = null, initialMemberId = null, onClose, onDone }) {
   const [patient, setPatient] = useState(initialPatient)
+  const [memberId, setMemberId] = useState(initialMemberId)
+  const [addingMember, setAddingMember] = useState(false)
   const [doctorId, setDoctorId] = useState('')
   const [serviceId, setServiceId] = useState(null)
   const [slot, setSlot] = useState(null)
@@ -23,6 +29,8 @@ export default function NewAppointmentDialog({ doctors, initialPatient = null, o
     () => (doctorId ? doctorApi.get(doctorId) : Promise.resolve(null)),
     [doctorId],
   )
+  const { data: family, reload: reloadFamily } = useLoad(
+    () => (patient ? receptionApi.family(patient.id) : Promise.resolve([])), [patient?.id])
   const { data: services } = useLoad(() => (doctorId ? doctorApi.services(doctorId) : Promise.resolve([])), [doctorId])
 
   useEffect(() => {
@@ -33,7 +41,7 @@ export default function NewAppointmentDialog({ doctors, initialPatient = null, o
     setBusy(true)
     setError(null)
     try {
-      onDone(await receptionApi.book({ patientId: patient.id, doctorId: Number(doctorId), serviceId, startAt: slot.startAt }))
+      onDone(await receptionApi.book({ patientId: patient.id, familyMemberId: memberId, doctorId: Number(doctorId), serviceId, startAt: slot.startAt }))
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -70,12 +78,31 @@ export default function NewAppointmentDialog({ doctors, initialPatient = null, o
                 <strong>{patient.fullName}</strong>
                 <span className="muted">{patient.phone && `, ${patient.phone}`}</span>
               </span>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPatient(null)}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setPatient(null); setMemberId(null) }}>
                 {t("O'zgartirish")}
               </button>
             </div>
           ) : (
             <PatientPicker onPick={setPatient} />
+          )}
+          {patient && (
+            <div className="field">
+              <label htmlFor="for-whom">{t("Kim uchun")}</label>
+              <div className="row-actions">
+                <select id="for-whom" value={memberId ?? ''} onChange={(e) => setMemberId(e.target.value ? Number(e.target.value) : null)}>
+                  <option value="">{t("Bemorning o'zi")}</option>
+                  {(family ?? []).map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.fullName} ({relationLabel(m.relation)}, {formatAge(m.birthDate)})
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAddingMember(true)}>
+                  {t("+ Oila a'zosi")}
+                </button>
+              </div>
+              <p className="muted small">{t("Bola yoki ota-ona alohida akkaunt ochmaydi: bemor akkauntiga qo'shiladi, tibbiy kartasi alohida yuritiladi.")}</p>
+            </div>
           )}
         </section>
 
@@ -113,6 +140,18 @@ export default function NewAppointmentDialog({ doctors, initialPatient = null, o
           </section>
         )}
       </div>
+      {addingMember && (
+        <FamilyMemberDialog
+          member={{ fullName: '', birthDate: '', relation: 'CHILD' }}
+          save={(body) => receptionApi.addFamily(patient.id, body)}
+          onClose={() => setAddingMember(false)}
+          onDone={(created) => {
+            setAddingMember(false)
+            reloadFamily()
+            setMemberId(created.id)
+          }}
+        />
+      )}
     </Modal>
   )
 }

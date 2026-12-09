@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +34,7 @@ public class ReceptionController {
     private final uz.klinika.user.AdminUserService adminUserService;
     private final AppointmentService appointmentService;
     private final AppointmentQueryService appointmentQueryService;
+    private final uz.klinika.family.FamilyService familyService;
 
     @GetMapping("/patients")
     public List<AdminUserResponse> searchPatients(@RequestParam(required = false) String q) {
@@ -52,6 +54,26 @@ public class ReceptionController {
         return adminUserService.issuePatientTemporaryPassword(id);
     }
 
+    // ---------- Oila a'zolari (bemor akkauntiga bog'langan, o'z logini yo'q) ----------
+
+    @GetMapping("/patients/{id}/family")
+    public List<uz.klinika.family.FamilyMemberResponse> family(@PathVariable Long id) {
+        return familyService.listForStaff(id);
+    }
+
+    @PostMapping("/patients/{id}/family")
+    @ResponseStatus(HttpStatus.CREATED)
+    public uz.klinika.family.FamilyMemberResponse addFamily(@PathVariable Long id,
+                                                            @Valid @RequestBody uz.klinika.family.FamilyMemberRequest req) {
+        return familyService.createByStaff(id, req);
+    }
+
+    @PutMapping("/patients/{id}/family/{memberId}")
+    public uz.klinika.family.FamilyMemberResponse updateFamily(@PathVariable Long id, @PathVariable Long memberId,
+                                                               @Valid @RequestBody uz.klinika.family.FamilyMemberRequest req) {
+        return familyService.updateByStaff(id, memberId, req);
+    }
+
     @GetMapping("/appointments")
     public List<AppointmentResponse> day(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -63,8 +85,8 @@ public class ReceptionController {
     @ResponseStatus(HttpStatus.CREATED)
     public AppointmentResponse book(@AuthenticationPrincipal CurrentUser current,
                                     @Valid @RequestBody ReceptionBookRequest req) {
-        return appointmentService.bookByStaff(current.id(), req.patientId(), req.doctorId(), req.serviceId(),
-                req.startAt());
+        return appointmentService.bookByStaff(current.id(), req.patientId(), req.familyMemberId(), req.doctorId(),
+                req.serviceId(), req.startAt());
     }
 
     @PatchMapping("/appointments/{id}/cancel")

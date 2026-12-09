@@ -19,7 +19,11 @@ export default function HomePage() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
+            <p className="eyebrow">{t("Toshkent · 2014-yildan beri")}</p>
             <h1>{t('Shifokor qabuliga navbatsiz yoziling')}</h1>
+            <svg className="pulse-line" viewBox="0 0 320 40" aria-hidden="true" focusable="false">
+              <path d="M0 22h96l10-14 14 28 12-34 12 32 8-12h168" />
+            </svg>
             <p className="lead">
               {t("BaxaMed klinikasida shifokorni tanlang, uning bo'sh vaqtlarini ko'ring va qabulni bir daqiqada band qiling. Qo'ng'iroq qilish va kutish shart emas.")}
             </p>
@@ -40,7 +44,10 @@ export default function HomePage() {
             <ul>
               {(specialties ?? []).map((s) => (
                 <li key={s.id}>
-                  <Link to={`/doctors?specialtyId=${s.id}`}>{t(s.name)}</Link>
+                  <Link to={`/doctors?specialtyId=${s.id}`}>
+                    <span>{t(s.name)}</span>
+                    <span className="specialty-arrow" aria-hidden="true">→</span>
+                  </Link>
                 </li>
               ))}
             </ul>

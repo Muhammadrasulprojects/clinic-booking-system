@@ -41,6 +41,7 @@ public class AppointmentService {
     private static final long NEW_APPOINTMENT = 0L;
 
     private final AppointmentRepository appointmentRepository;
+    private final uz.klinika.telegram.StaffAlerts staffAlerts;
     private final World world;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
@@ -103,6 +104,11 @@ public class AppointmentService {
         // Xodim yozgan qabul allaqachon tasdiqlangan: bemorga "tasdiqlandi" xati ketadi
         MailType mail = staffId != null ? MailType.CONFIRMED : MailType.BOOKED;
         events.publishEvent(AppointmentMailEvent.of(mail, appointment));
+        // Shifokor Telegram'ni ulagan bo'lsa, yangi qabulni darhol biladi (16.6)
+        String when = appointment.getStartAt().toLocalDate() + " " + appointment.getStartAt().toLocalTime();
+        String who = appointment.getPersonName();
+        staffAlerts.user(doctor.getUser(), "🗓 Yangi qabul: " + who + ", " + when,
+                "🗓 Новая запись: " + who + ", " + when, "🗓 New appointment: " + who + ", " + when);
         return appointment;
     }
 
@@ -193,8 +199,8 @@ public class AppointmentService {
 
     /** Registrator bemor nomidan yozadi (telefon orqali yoki klinikaga kelganda). */
     @Transactional
-    public AppointmentResponse bookByStaff(Long staffId, Long patientId, Long doctorId, Long serviceId,
-                                           LocalDateTime startAt) {
+    public AppointmentResponse bookByStaff(Long staffId, Long patientId, Long familyMemberId, Long doctorId,
+                                           Long serviceId, LocalDateTime startAt) {
         User patient = userRepository.findById(patientId)
                 .filter(u -> u.getRole() == Role.PATIENT)
                 .orElseThrow(() -> new NotFoundException("Bemor topilmadi"));
@@ -202,9 +208,11 @@ public class AppointmentService {
         if (!patient.isEnabled()) {
             throw new BadRequestException("Bu bemor akkaunti bloklangan");
         }
-        Appointment created = create(patient, null, doctorId, serviceId, startAt, staffId);
+        FamilyMember member = familyMemberId == null ? null : familyService.getOwned(patientId, familyMemberId);
+        Appointment created = create(patient, member, doctorId, serviceId, startAt, staffId);
         auditService.log(AuditAction.APPOINTMENT_BOOKED_BY_STAFF, "appointment", created.getId(),
-                "bemor #" + patientId + ", shifokor #" + doctorId + ", " + startAt);
+                "bemor #" + patientId + (member == null ? "" : " (oila a'zosi: " + member.getFullName() + ")")
+                        + ", shifokor #" + doctorId + ", " + startAt);
         return AppointmentResponse.from(created);
     }
 

@@ -1,0 +1,44 @@
+# Ikkala papka (klinika-backend va klinika-frontend) bitta GitHub repozitoriyasida bo'lsa:
+# shu faylni repozitoriya ildiziga .github/workflows/ci.yml nomi bilan ko'chiring.
+# (Har biri alohida repozitoriya bo'lsa, ularning o'z .github/workflows/ci.yml fayllari yetarli.)
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: klinika-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: klinika-backend/pom.xml
+      - run: mvn -B -ntp verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: klinika-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: klinika-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

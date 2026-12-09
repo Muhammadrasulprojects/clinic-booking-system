@@ -15,6 +15,7 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 // bosh sahifa, shifokorlar ro'yxati va kirish sahifasi keladi. Telefonda sayt ancha tez ochiladi.
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'))
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage.jsx'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const MyAppointmentsPage = lazy(() => import('./pages/patient/MyAppointmentsPage.jsx'))
@@ -34,6 +35,9 @@ const QueueBoardPage = lazy(() => import('./pages/QueueBoardPage.jsx'))
 const EarningsPage = lazy(() => import('./pages/doctor/EarningsPage.jsx'))
 const CashPage = lazy(() => import('./pages/reception/CashPage.jsx'))
 const LabPage = lazy(() => import('./pages/lab/LabPage.jsx'))
+const AdminHomePage = lazy(() => import('./pages/admin/AdminHomePage.jsx'))
+const PatientsPage = lazy(() => import('./pages/patients/PatientsPage.jsx'))
+const PatientCardPage = lazy(() => import('./pages/patients/PatientCardPage.jsx'))
 const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage.jsx'))
 const AdminPayrollPage = lazy(() => import('./pages/admin/AdminPayrollPage.jsx'))
 const AdminShiftsPage = lazy(() => import('./pages/admin/AdminShiftsPage.jsx'))
@@ -48,6 +52,8 @@ const AdminRequestsPage = lazy(() => import('./pages/admin/AdminRequestsPage.jsx
 const AdminMarketingPage = lazy(() => import('./pages/admin/AdminMarketingPage.jsx'))
 const CrmPage = lazy(() => import('./pages/reception/CrmPage.jsx'))
 const AdminManagementPage = lazy(() => import('./pages/admin/AdminManagementPage.jsx'))
+
+const STAFF = ['DOCTOR', 'RECEPTIONIST', 'LABORANT', 'ADMIN']
 
 export default function App() {
   return (
@@ -65,6 +71,7 @@ export default function App() {
         <Route path="verify/:token" element={<VerifyPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="reset-password/:token" element={<ResetPasswordPage />} />
 
         {/* Har qanday kirgan foydalanuvchi */}
@@ -85,17 +92,21 @@ export default function App() {
         <Route path="doctor/earnings" element={<RequireRole roles={['DOCTOR']}><EarningsPage /></RequireRole>} />
 
         {/* Registrator (admin ham kira oladi) */}
-        <Route path="reception" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']}><ReceptionPage /></RequireRole>} />
-        <Route path="reception/cash" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']} need="CASH"><CashPage /></RequireRole>} />
+        <Route path="reception" element={<RequireRole roles={['RECEPTIONIST', 'CASHIER', 'ADMIN']}><ReceptionPage /></RequireRole>} />
+        <Route path="reception/cash" element={<RequireRole roles={['RECEPTIONIST', 'CASHIER', 'ADMIN']} need="CASH"><CashPage /></RequireRole>} />
 
         <Route path="reception/crm" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']} need="CRM"><CrmPage /></RequireRole>} />
-        <Route path="reception/stock" element={<RequireRole roles={['RECEPTIONIST', 'ADMIN']} need="STOCK"><StockPage /></RequireRole>} />
+        <Route path="reception/stock" element={<RequireRole roles={['RECEPTIONIST', 'WAREHOUSE', 'ADMIN']} need="STOCK"><StockPage /></RequireRole>} />
 
         {/* Laborant */}
-        <Route path="lab" element={<RequireRole roles={['LABORANT']}><LabPage /></RequireRole>} />
+        <Route path="lab" element={<RequireRole roles={['LABORANT', 'ADMIN']}><LabPage /></RequireRole>} />
+
+        {/* Bemor kartasi: barcha xodimlar */}
+        <Route path="patients" element={<RequireRole roles={STAFF}><PatientsPage /></RequireRole>} />
+        <Route path="patients/:id" element={<RequireRole roles={STAFF}><PatientCardPage /></RequireRole>} />
 
         {/* Admin */}
-        <Route path="admin" element={<Navigate to="/admin/management" replace />} />
+        <Route path="admin" element={<RequireRole roles={['ADMIN']}><AdminHomePage /></RequireRole>} />
         {/* Hisobotlar: admin yoki admin "REPORTS" ruxsatini bergan xodim */}
         <Route path="admin/management" element={<RequireRole roles={['ADMIN']} perm="REPORTS"><AdminManagementPage /></RequireRole>} />
         <Route path="admin/stats" element={<RequireRole roles={['ADMIN']} perm="REPORTS"><AdminStatsPage /></RequireRole>} />

@@ -1,5 +1,6 @@
 package uz.klinika.labvalue;
 
+import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +35,7 @@ public class LabValueService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final FamilyMemberRepository familyMemberRepository;
+    private final World world;
     private final Clock clock;
 
     @Transactional
@@ -94,14 +96,18 @@ public class LabValueService {
         return forPatient(patientId, null, false);
     }
 
-    /** Shifokor faqat o'zi qabul qilgan bemorning natijalarini ko'radi. memberId — oila a'zosi (bo'sh = bemorning o'zi). */
+    /** Shifokor (16.4 dan istalgani) bemorning natijalarini ko'radi. memberId — oila a'zosi (bo'sh = bemorning o'zi). */
     @Transactional(readOnly = true)
     public List<LabValueDtos.Response> forDoctor(Long doctorUserId, Long patientId, Long memberId) {
-        var doctor = doctorRepository.findByUserId(doctorUserId)
+        doctorRepository.findByUserId(doctorUserId)
                 .orElseThrow(() -> new NotFoundException("Shifokor profili topilmadi"));
-        if (!appointmentRepository.existsByDoctorIdAndPatientId(doctor.getId(), patientId)) {
-            throw new NotFoundException("Bemor topilmadi");
-        }
+        return forStaff(patientId, memberId);
+    }
+
+    /** Xodim kartasi uchun. */
+    @Transactional(readOnly = true)
+    public List<LabValueDtos.Response> forStaff(Long patientId, Long memberId) {
+        world.patient(patientId);
         return forPatient(patientId, memberId, true);
     }
 

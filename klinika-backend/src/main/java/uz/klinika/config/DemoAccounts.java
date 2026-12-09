@@ -18,6 +18,8 @@ public final class DemoAccounts {
     public static final String DOCTOR = "shifokor@baxamed.uz";
     public static final String RECEPTIONIST = "registrator@baxamed.uz";
     public static final String LABORANT = "laborant@baxamed.uz";
+    public static final String CASHIER = "kassir@baxamed.uz";
+    public static final String WAREHOUSE = "omborchi@baxamed.uz";
 
     /** Rol -> demo akkaunt (tugmalar shu tartibda). */
     public static final Map<Role, String> BY_ROLE = new LinkedHashMap<>();
@@ -29,9 +31,13 @@ public final class DemoAccounts {
         BY_ROLE.put(Role.DOCTOR, DOCTOR);
         BY_ROLE.put(Role.RECEPTIONIST, RECEPTIONIST);
         BY_ROLE.put(Role.LABORANT, LABORANT);
+        BY_ROLE.put(Role.CASHIER, CASHIER);
+        BY_ROLE.put(Role.WAREHOUSE, WAREHOUSE);
         NAMES.put(Role.PATIENT, "Demo Bemor");
         NAMES.put(Role.DOCTOR, "Demo Shifokor");
         NAMES.put(Role.RECEPTIONIST, "Demo Registrator");
         NAMES.put(Role.LABORANT, "Demo Laborant");
+        NAMES.put(Role.CASHIER, "Demo Kassir");
+        NAMES.put(Role.WAREHOUSE, "Demo Omborchi");
     }
 }

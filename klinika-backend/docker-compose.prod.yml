@@ -82,6 +82,8 @@ services:
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
       MAIL_FROM: ${MAIL_FROM:-BaxaMed klinikasi <no-reply@baxamed.uz>}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # Saytda ro'yxatdan o'tishda emailga kod (16.6). MAIL_ENABLED=false bo'lsa, onlayn ro'yxatdan o'tish yopiq turadi
+      VERIFY_EMAIL: ${VERIFY_EMAIL:-true}
       RATE_LIMIT_ENABLED: "true"
       # Server xotirasining ko'pi bilan 60% Java uchun (qolgani baza va boshqalarga)
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError

@@ -3,11 +3,11 @@ import { labApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
 import { useLive } from '../../hooks/useLive.js'
 import Modal from '../../components/Modal.jsx'
+import PatientLink from '../../components/PatientLink.jsx'
 import LabUploadForm from '../../components/LabUploadForm.jsx'
 import ValuesDialog from './ValuesDialog.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
-import Field from '../../components/Field.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import { ORDER_STATUS, formatDateTime, parseLocal } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
@@ -58,20 +58,22 @@ export default function LabPage() {
         <h1>{t("Tahlillar")}</h1>
         {queue.data && <p className="muted">{t("{0} ta buyurtma kutmoqda", { 0: queue.data.length })}</p>}
       </div>
-      <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'queue'} className={`tab${tab === 'queue' ? ' is-active' : ''}`}
-          onClick={() => setTab('queue')}>{t("Navbat")}</button>
-        <button type="button" role="tab" aria-selected={tab === 'done'} className={`tab${tab === 'done' ? ' is-active' : ''}`}
-          onClick={() => setTab('done')}>{t("Bajarilganlar")}</button>
+      <div className="toolbar">
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'queue'} className={`tab${tab === 'queue' ? ' is-active' : ''}`}
+            onClick={() => setTab('queue')}>
+            {t("Navbat")}{queue.data?.length > 0 && <span className="tab-count">{queue.data.length}</span>}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'done'} className={`tab${tab === 'done' ? ' is-active' : ''}`}
+            onClick={() => setTab('done')}>{t("Bajarilganlar")}</button>
+        </div>
+        <input type="search" className="toolbar-search" aria-label={t("Qidirish (bemor, tahlil yoki raqam)")}
+          placeholder={t("Bemor, tahlil yoki raqam")} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       <Alert tone="success" onClose={() => setNotice(null)}>{notice}</Alert>
       <Alert onClose={() => setActionError(null)}>{actionError}</Alert>
       <Alert>{current.error?.message}</Alert>
-
-      {current.data?.length > 5 && (
-        <Field label={t("Qidirish (bemor, tahlil yoki raqam)")} name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
-      )}
 
       {current.loading && !current.data ? <Loading /> : list.length === 0 ? (
         <EmptyState title={needle ? t("Hech narsa topilmadi") : tab === 'queue' ? t("Navbatda buyurtmalar yo'q") : t("Bajarilgan buyurtmalar yo'q")} />
@@ -86,7 +88,7 @@ export default function LabPage() {
                   <span className="appt-date">{formatDateTime(tab === 'done' && o.doneAt ? o.doneAt : o.createdAt)}</span>
                 </div>
                 <div className="appt-main">
-                  <span className="appt-title">{o.patientName}</span>
+                  <PatientLink patientId={o.patientId} memberId={o.familyMemberId}>{o.patientName}</PatientLink>
                   <span>{o.title}</span>
                   {o.note && <span className="muted small">{t("Izoh: {0}", { 0: o.note })}</span>}
                   <span className="muted small">{t("Shifokor: {0}", { 0: o.doctorName })}</span>

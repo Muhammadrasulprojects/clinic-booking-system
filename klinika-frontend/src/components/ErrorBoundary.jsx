@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import { t } from '../i18n/index.js'
+import { reloadOnce, reportError } from '../utils/errorReport.js'
 
 /**
  * Sahifada kutilmagan xato bo'lsa, butun ekran oq bo'lib qolmasin: xabar va "Qayta yuklash" ko'rsatiladi,
@@ -15,8 +16,14 @@ export default class ErrorBoundary extends Component {
     return { error }
   }
 
+  // Brauzer konsolida batafsil ma'lumot qoladi (dasturchi uchun), admin esa "Tizim → Xatolar"da ko'radi
   componentDidCatch(error, info) {
     console.error('Sahifada xato:', error, info?.componentStack)
+    if (/dynamically imported module|Importing a module script failed/i.test(String(error?.message))) {
+      reloadOnce() // yangi versiya o'rnatilgan, eski sahifa: bir marta yangilash yetarli
+      return
+    }
+    reportError(error, info?.componentStack)
   }
 
   componentDidUpdate(prev) {

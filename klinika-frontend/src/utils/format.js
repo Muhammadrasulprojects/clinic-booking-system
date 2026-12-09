@@ -113,9 +113,11 @@ export const isActiveStatus = (status) => status === 'PENDING' || status === 'CO
 /** Har bir rol tizimga kirgandan keyin ochiladigan sahifa. */
 export function homeFor(role) {
   if (role === 'DOCTOR') return '/doctor'
-  if (role === 'ADMIN') return '/admin/management'
+  if (role === 'ADMIN') return '/admin'
   if (role === 'RECEPTIONIST') return '/reception'
   if (role === 'LABORANT') return '/lab'
+  if (role === 'CASHIER') return '/reception/cash'
+  if (role === 'WAREHOUSE') return '/reception/stock'
   return '/my/appointments'
 }
 
@@ -224,4 +226,6 @@ export const ROLE_LABELS = {
   ADMIN: t("Administrator"),
   RECEPTIONIST: t("Registrator"),
   LABORANT: t("Laborant"),
+  CASHIER: t("Kassir"),
+  WAREHOUSE: t("Omborchi"),
 }

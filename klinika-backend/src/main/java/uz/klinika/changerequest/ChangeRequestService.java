@@ -38,6 +38,7 @@ import java.util.List;
 public class ChangeRequestService {
 
     private final ChangeRequestRepository repository;
+    private final uz.klinika.telegram.StaffAlerts staffAlerts;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
     private final ScheduleService scheduleService;
@@ -74,6 +75,10 @@ public class ChangeRequestService {
         if (doctor.getUser().isDemo()) {
             return approve(null, saved.getId(), new ChangeRequestDtos.Decision(false, "Demo: avtomatik tasdiqlandi"));
         }
+        String name = doctor.getUser().getFullName();
+        staffAlerts.admins("📝 " + name + " yangi so'rov yubordi. Saytda: So'rovlar bo'limi.",
+                "📝 " + name + " отправил(а) новый запрос. На сайте: раздел «Запросы».",
+                "📝 " + name + " sent a new request. See the Requests page.");
         return toResponse(saved);
     }
 

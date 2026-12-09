@@ -311,3 +311,34 @@ Har bir rol (mehmon, bemor, shifokor, registrator, laborant, admin) uchun 51 sah
 - Qabulxonada "Bemor paroli" tugmasi bemorga vaqtinchalik parol beradi (`TempPasswordDialog` umumiy komponent).
 - Internetdagi saytda backend ishlamasa, mehmonga oddiy xabar chiqadi; texnik buyruqlar "Administrator uchun" ichida yig'ilgan.
 - Demo akkaunt uchun navbat ekrani 10 soniyada yangilanadi (SSE o'rniga).
+
+## 16.4: bemor kartasi va oila a'zolari registraturada
+- "Bemorlar" bo'limi (`/patients`, `/patients/:id`) shifokor, registrator, laborant va admin menyusida. Kartada har bir oila a'zosi alohida tabda ochiladi.
+- Registratura, laboratoriya va shifokor sahifalarida bemor ismi bosilsa, uning kartasi ochiladi (`components/PatientLink.jsx`).
+- Qabulga yozishda "Kim uchun" tanlanadi: bemorning o'zi yoki oila a'zosi. Yangi oila a'zosi shu oynadan qo'shiladi (`components/FamilyMemberDialog.jsx`, Profil sahifasi bilan umumiy).
+
+## 16.5: soddaroq ish joylari va yangi ko'rinish
+- **Admin bosh sahifasi** (`/admin`, `pages/admin/AdminHomePage.jsx`): bugungi qabullar, tahlil navbati va so'rovlar soni, barcha bo'limlar uch guruhda. Menyuda faqat 5 ta asosiy band, qolgani "Yana" ichida. Laboratoriya admin uchun ham ochiq.
+- **Registratura:** qabul qatorida faqat asosiy amallar qoldi ("Keldi", "Hisob"). Qolganlari "•••" menyusida (`components/MoreMenu.jsx`). "Bemor paroli" tugmasi bemor kartasiga ko'chdi.
+- **Laboratoriya:** qidiruv doim ko'rinadi, navbatdagi buyurtmalar soni tab yonida turadi.
+- **Bemor:** baholash so'rovi bir vaqtda bitta chiqadi.
+- **Dizayn:** yengil fon nuri va shaffof sarlavha, menyuda faol band ostida chiziq, til almashtirgichda siljuvchi belgi, bosh sahifada yurak urishi chizig'i, admin plitkalari (`components/Icon.jsx`).
+- **Harakat:** sahifalar yumshoq paydo bo'ladi. Til almashganda sahifa avval so'nadi, keyin yangi tilda paydo bo'ladi (`LangContext.setLang` va `main.jsx`). `prefers-reduced-motion` yoqilgan bo'lsa, animatsiyalar o'chadi.
+
+## 16.6: email kodi, yangi rollar, xatolar jurnali, brauzer testlari
+- **Ro'yxatdan o'tish:**
+  - Ro'yxatdan o'tgandan keyin `/verify-email` sahifasi ochiladi: 6 xonali kod kiritiladi, kod to'liq yozilishi bilan o'zi yuboriladi, qayta yuborish 60 soniyalik taymer bilan.
+  - Email tasdiqlanmagan foydalanuvchi kirmoqchi bo'lsa, shu sahifaga yo'naltiriladi.
+  - Email xizmati sozlanmagan bo'lsa, ro'yxatdan o'tish sahifasida "vaqtincha yopiq" yozuvi turadi.
+- **Kassir va omborchi:** o'z menyusi va bosh sahifasi bor (kassa yoki ombor). Admin "Akkauntlar" sahifasida ularni yaratadi.
+- **Xatolar jurnali:**
+  - Brauzer xatolari serverga yuboriladi (`utils/errorReport.js`, `ErrorBoundary`).
+  - Admin ularni "Tizim → Xatolar" bo'limida ko'radi. Ochiq xatolar soni admin bosh sahifasida ham chiqadi.
+  - Yangi versiya o'rnatilgach eski sahifa o'zi bir marta yangilanadi.
+- **Parolni tiklash:** havola eskirgan bo'lsa, sahifa buni darhol aytadi.
+- **Brauzer testlari (Playwright, `e2e/`):** `npm run build && npm run test:e2e`, jami 32 ta test. Backend kerak emas: API javoblari `e2e/fixtures/api-samples.json` dan olinadi. Tekshiriladi:
+  - ro'yxatdan o'tish va email kodi, kirish, parol tiklash;
+  - registratura, kassir, omborchi, laborant va admin ishi;
+  - har bir rol sahifalarida qulaylik (axe, WCAG 2.1 AA);
+  - telefon o'lchami.
+- **CI:** `.github/workflows/ci.yml`: lint, build va brauzer testlari.

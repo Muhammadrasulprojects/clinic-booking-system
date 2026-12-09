@@ -20,7 +20,11 @@ export function StaffForm({ role, one, onClose, onSaved }) {
     setError(null)
     setFieldErrors({})
     try {
-      const create = role === 'LABORANT' ? adminApi.createLaborant : adminApi.createReceptionist
+      const create = {
+        LABORANT: adminApi.createLaborant,
+        CASHIER: adminApi.createCashier,
+        WAREHOUSE: adminApi.createWarehouse,
+      }[role] ?? adminApi.createReceptionist
       onSaved(await create({ ...form, phone: form.phone || null }))
     } catch (err) {
       setError(err.message)

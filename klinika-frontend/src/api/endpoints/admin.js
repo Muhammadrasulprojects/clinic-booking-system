@@ -35,6 +35,12 @@ export const adminApi = {
   updateRoom: (id, data) => api(`/api/admin/rooms/${id}`, { method: 'PUT', body: data }),
   removeRoom: (id) => api(`/api/admin/rooms/${id}`, { method: 'DELETE' }),
   createLaborant: (data) => api('/api/admin/users/laborants', { method: 'POST', body: data }),
+  createCashier: (data) => api('/api/admin/users/cashiers', { method: 'POST', body: data }),
+  createWarehouse: (data) => api('/api/admin/users/warehouse', { method: 'POST', body: data }),
+  errors: (resolved = false) => api('/api/admin/errors', { params: { resolved } }),
+  errorCount: () => api('/api/admin/errors/count'),
+  resolveError: (id) => api(`/api/admin/errors/${id}/resolve`, { method: 'POST' }),
+  resolveAllErrors: () => api('/api/admin/errors/resolve-all', { method: 'POST' }),
   report: (from, to) => api('/api/admin/reports', { params: { from, to, ...worldParams() } }),
   management: (from, to) => api('/api/admin/reports/management', { params: { from, to, ...worldParams() } }),
   exportManagement: (from, to) =>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { doctorApi, queueApi, receptionApi } from '../../api/endpoints.js'
 import Modal from '../../components/Modal.jsx'
 import LabUploadForm from '../../components/LabUploadForm.jsx'
@@ -11,21 +12,24 @@ import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
+import PatientLink from '../../components/PatientLink.jsx'
 import NewAppointmentDialog from './NewAppointmentDialog.jsx'
-import PatientPasswordDialog from './PatientPasswordDialog.jsx'
+import MoreMenu from '../../components/MoreMenu.jsx'
 import InvoiceDialog from './InvoiceDialog.jsx'
 import { INVOICE_STATUS, formatDateTime, formatLongDate, formatMoney, formatTime, isActiveStatus, toISODate } from '../../utils/format.js'
 import { t, td } from '../../i18n/index.js'
 
 export default function ReceptionPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const canBook = can(user, 'APPOINTMENTS')
   const canCash = can(user, 'CASH')
+  // Kassir tibbiy kartani ko'rmaydi (16.6): unga faqat ism va hisob kerak
+  const canCard = user.role !== 'CASHIER'
   const today = toISODate(new Date())
   const [date, setDate] = useState(today)
   const [doctorId, setDoctorId] = useState('')
   const [creating, setCreating] = useState(false)
-  const [passwordFor, setPasswordFor] = useState(false)
   const [toCancel, setToCancel] = useState(null)
   const [labFor, setLabFor] = useState(null)
   const [invoiceFor, setInvoiceFor] = useState(null)
@@ -74,9 +78,6 @@ export default function ReceptionPage() {
           <a href="/queue" target="_blank" rel="noreferrer" className="btn btn-ghost">
             {t("Navbat ekrani")}
           </a>
-          <button type="button" className="btn btn-ghost" onClick={() => setPasswordFor(true)}>
-            {t("Bemor paroli")}
-          </button>
           {canBook && (
             <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
               {t("Bemorni yozish")}
@@ -139,15 +140,14 @@ export default function ReceptionPage() {
                   <span className="appt-date">{t("{0} gacha", { 0: formatTime(a.endAt) })}</span>
                 </div>
                 <div className="appt-main">
-                  <span className="appt-title">{a.patientName}</span>
-                  {a.accountName && <span className="muted small">{t("Akkaunt egasi: {0}", { 0: a.accountName })}</span>}
-                  <span className="muted">
-                    {a.patientPhone ?? t("Telefon yo'q")}
-                  </span>
+                  <PatientLink patientId={canCard ? a.patientId : null} memberId={a.familyMemberId}>{a.patientName}</PatientLink>
                   <span className="muted small">
+                    {[a.patientPhone ?? t("Telefon yo'q"), a.accountName && t("akkaunt: {0}", { 0: a.accountName })].filter(Boolean).join(' · ')}
+                  </span>
+                  <span className="small">
                     {a.doctorName}
-                    {a.serviceName && `, ${td(a.serviceName)}`}
-                    {a.price != null && `, ${formatMoney(a.price)}`}
+                    {a.serviceName && ` · ${td(a.serviceName)}`}
+                    {a.price != null && ` · ${formatMoney(a.price)}`}
                   </span>
                 </div>
                 <span className="appt-badges">
@@ -169,16 +169,11 @@ export default function ReceptionPage() {
                       ) : t("Hisob ochish")}
                     </button>
                   )}
-                  {canBook && a.status !== 'CANCELLED' && (
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLabFor(a)}>
-                      {t("Tahlil yuklash")}
-                    </button>
-                  )}
-                  {canBook && active && (
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToCancel(a)}>
-                      {t("Bekor qilish")}
-                    </button>
-                  )}
+                  <MoreMenu items={[
+                    canBook && a.status !== 'CANCELLED' && { label: t("Tahlil faylini yuklash"), onClick: () => setLabFor(a) },
+                    canCard && a.patientId && { label: t("Tibbiy kartani ochish"), onClick: () => navigate(`/patients/${a.patientId}${a.familyMemberId ? `?member=${a.familyMemberId}` : ''}`) },
+                    canBook && active && { label: t("Qabulni bekor qilish"), onClick: () => setToCancel(a), danger: true },
+                  ]} />
                 </div>
               </li>
             )
@@ -186,7 +181,6 @@ export default function ReceptionPage() {
         </ul>
       )}
 
-      {passwordFor && <PatientPasswordDialog onClose={() => setPasswordFor(false)} />}
 
       {creating && (
         <NewAppointmentDialog

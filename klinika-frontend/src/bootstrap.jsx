@@ -4,8 +4,10 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { LangProvider } from './i18n/LangContext.jsx'
 import App from './App.jsx'
+import { installErrorReporting } from './utils/errorReport.js'
 
 export default function start() {
+  installErrorReporting()
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <BrowserRouter>

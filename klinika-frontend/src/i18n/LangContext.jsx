@@ -1,5 +1,5 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { applyLang, getLang, hasChosenLang } from './index.js'
+import { applyLang, getLang, hasChosenLang, loadDict } from './index.js'
 import { profileApi } from '../api/endpoints.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 
@@ -14,11 +14,24 @@ export function LangProvider({ children }) {
   const { user } = useAuth()
   const [lang] = useState(getLang())
 
-  // Til almashganda sahifa qayta yuklanadi: hamma matnlar (modul o'zgarmaslari ham) yangi tilda chiqadi
+  // Til almashganda sahifa qayta yuklanadi: hamma matnlar (modul o'zgarmaslari ham) yangi tilda chiqadi.
+  // Sakrash bo'lmasligi uchun: kontent avval yumshoq so'nadi, yangi tilda esa yumshoq paydo bo'ladi (main.jsx).
   const setLang = useCallback(async (value) => {
     if (value === getLang()) return
     applyLang(value)
-    if (user) await profileApi.setLang(value).catch(() => {})
+    const root = document.documentElement
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!calm) {
+      root.classList.add('lang-leaving')
+      try {
+        sessionStorage.setItem('klinika.lang.switched', '1')
+      } catch { /* xususiy rejim: shunchaki animatsiyasiz */ }
+    }
+    await Promise.all([
+      user ? profileApi.setLang(value).catch(() => {}) : null,
+      loadDict(value).catch(() => {}), // lug'at keshga tushadi: yangi sahifa tezroq chiziladi
+      new Promise((r) => setTimeout(r, calm ? 0 : 260)),
+    ])
     window.location.reload()
   }, [user])
 

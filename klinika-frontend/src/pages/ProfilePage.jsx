@@ -5,13 +5,13 @@ import { familyApi, profileApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
 import Field from '../components/Field.jsx'
 import Alert from '../components/Alert.jsx'
-import Modal from '../components/Modal.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-import { RELATIONS, formatAge, relationLabel, toISODate } from '../utils/format.js'
+import { formatAge, relationLabel } from '../utils/format.js'
 import { t } from '../i18n/index.js'
 import SecuritySection from './profile/SecuritySection.jsx'
 import CalendarSection from './profile/CalendarSection.jsx'
 import InviteSection from './profile/InviteSection.jsx'
+import FamilyMemberDialog from '../components/FamilyMemberDialog.jsx'
 import PaymentsSection from './profile/PaymentsSection.jsx'
 
 export default function ProfilePage() {
@@ -130,8 +130,9 @@ function FamilySection() {
       )}
 
       {editing && (
-        <MemberDialog
+        <FamilyMemberDialog
           member={editing}
+          save={(body) => (editing.id ? familyApi.update(editing.id, body) : familyApi.create(body))}
           onClose={() => setEditing(null)}
           onDone={() => {
             setEditing(null)
@@ -155,63 +156,6 @@ function FamilySection() {
         </ConfirmDialog>
       )}
     </section>
-  )
-}
-
-function MemberDialog({ member, onClose, onDone }) {
-  const [form, setForm] = useState({ fullName: member.fullName, birthDate: member.birthDate, relation: member.relation })
-  const [fieldErrors, setFieldErrors] = useState({})
-  const [error, setError] = useState(null)
-  const [busy, setBusy] = useState(false)
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    setFieldErrors({})
-    try {
-      const body = { ...form, birthDate: form.birthDate || null }
-      if (member.id) await familyApi.update(member.id, body)
-      else await familyApi.create(body)
-      onDone()
-    } catch (err) {
-      setError(err.message)
-      setFieldErrors(err.fieldErrors ?? {})
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Modal
-      title={member.id ? t("Oila a'zosini tahrirlash") : t("Oila a'zosini qo'shish")}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
-            {t('Ortga')}
-          </button>
-          <button type="submit" form="member-form" className="btn btn-primary" disabled={busy}>
-            {busy ? t('Saqlanmoqda') : t('Saqlash')}
-          </button>
-        </>
-      }
-    >
-      <form id="member-form" className="stack" onSubmit={submit} noValidate>
-        <Alert>{error}</Alert>
-        <Field label={t('Ism va familiya')} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
-        <Field label={t("Tug'ilgan sana")} name="birthDate" type="date" max={toISODate(new Date())} value={form.birthDate}
-          onChange={onChange} error={fieldErrors.birthDate} />
-        <div className="field">
-          <label htmlFor="relation">{t('Kim')}</label>
-          <select id="relation" name="relation" value={form.relation} onChange={onChange}>
-            {RELATIONS.map((r) => (
-              <option key={r.key} value={r.key}>{t(r.label)}</option>
-            ))}
-          </select>
-        </div>
-      </form>
-    </Modal>
   )
 }
 

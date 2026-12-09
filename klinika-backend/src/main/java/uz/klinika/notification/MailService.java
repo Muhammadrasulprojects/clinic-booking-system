@@ -69,6 +69,24 @@ public class MailService {
                 body, "PASSWORD_RESET");
     }
 
+    /** Ro'yxatdan o'tish: emailni tasdiqlash kodi. Kutib turilmaydi (foydalanuvchi sahifada kodni kutadi). */
+    @Async
+    public void sendVerificationCode(String to, String name, String lang, String code) {
+        String body = NotificationTexts.greeting(name, lang) + "\n\n"
+                + I18n.pick(lang,
+                "BaxaMed klinikasida ro'yxatdan o'tishni yakunlash uchun tasdiqlash kodi:",
+                "Код подтверждения для завершения регистрации в клинике BaxaMed:",
+                "Your confirmation code to finish signing up at BaxaMed clinic:")
+                + "\n\n    " + code + "\n\n"
+                + I18n.pick(lang,
+                "Kod 15 daqiqa amal qiladi. Uni hech kimga aytmang: klinika xodimlari kodni so'ramaydi.\nAgar siz ro'yxatdan o'tmagan bo'lsangiz, xatni e'tiborsiz qoldiring.",
+                "Код действует 15 минут. Никому его не сообщайте: сотрудники клиники не спрашивают код.\nЕсли вы не регистрировались, просто проигнорируйте письмо.",
+                "The code is valid for 15 minutes. Do not share it: clinic staff never ask for it.\nIf you did not sign up, ignore this email.")
+                + "\n\n" + NotificationTexts.signature(lang) + "\n";
+        deliver(to, I18n.pick(lang, "BaxaMed: tasdiqlash kodi " + code, "BaxaMed: код подтверждения " + code,
+                "BaxaMed: confirmation code " + code), body, "EMAIL_VERIFY");
+    }
+
     /** Hisobga yangi qurilmadan kirildi yoki 2FA o'zgardi: egasi bilmasa, darhol choralar ko'radi. */
     @Async
     public void sendSecurityNotice(String to, String name, String lang, String text) {

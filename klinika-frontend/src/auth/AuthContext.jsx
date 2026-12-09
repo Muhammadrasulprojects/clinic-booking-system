@@ -46,7 +46,14 @@ export function AuthProvider({ children }) {
 
   const verifyTwoFactor = useCallback(async (challenge, code) => accept(await authApi.twoFactor(challenge, code)), [accept])
 
-  const register = useCallback(async (data) => accept(await authApi.register({ ...data, lang: getLang() })), [accept])
+  /** Natija: foydalanuvchi yoki { verifyEmail } — emailga kelgan kodni kiritish kerak (16.6). */
+  const register = useCallback(async (data) => {
+    const res = await authApi.register({ ...data, lang: getLang() })
+    if (res.verifyEmail) return { verifyEmail: res.verifyEmail }
+    return accept(res)
+  }, [accept])
+
+  const verifyEmail = useCallback(async (email, code) => accept(await authApi.verifyEmail(email, code)), [accept])
 
   const logout = useCallback(async () => {
     try {
@@ -59,8 +66,8 @@ export function AuthProvider({ children }) {
 
   /** Parol almashganda yoki boshqa holatlarda server yangi token va foydalanuvchini qaytaradi. */
   const value = useMemo(
-    () => ({ user, ready, login, demoLogin, verifyTwoFactor, register, logout, setUser, accept, clear }),
-    [user, ready, login, demoLogin, verifyTwoFactor, register, logout, accept, clear],
+    () => ({ user, ready, login, demoLogin, verifyTwoFactor, register, verifyEmail, logout, setUser, accept, clear }),
+    [user, ready, login, demoLogin, verifyTwoFactor, register, verifyEmail, logout, accept, clear],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

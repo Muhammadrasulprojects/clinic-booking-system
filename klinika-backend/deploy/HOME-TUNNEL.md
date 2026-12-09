@@ -102,14 +102,21 @@ Cloudflare panelidagi tunnel holati **Healthy** bo'ladi.
 
 ## 8. Yangi versiyani o'rnatish
 
-Yangi zip'larni avvalgidek eski papkalar ustidan oching, keyin:
+Yangi zip'larni avvalgidek eski papkalar ustidan oching, keyin **bitta buyruq**:
 
 ```powershell
 cd C:\Users\user\Desktop\Clinic\klinika-backend
-docker compose -f docker-compose.prod.yml --profile tunnel up -d --build
+powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1
 ```
 
-Baza, fayllar va `.env` saqlanib qoladi.
+Skript quyidagilarni bajaradi:
+1. `.env` yo'qolgan bo'lsa, uni Desktop'dagi `baxamed-env-zaxira.txt` dan tiklaydi. Bor bo'lsa, zaxira nusxasini yangilaydi.
+2. Saytni qayta yig'adi.
+3. API ishga tushishini kutib, versiyani ko'rsatadi.
+
+Yig'ishda xato bo'lsa, sayt eski versiyada ishlashda davom etadi. Baza va fayllar saqlanib qoladi.
+
+Qo'lda o'rnatish ham avvalgidek ishlaydi: `docker compose -f docker-compose.prod.yml --profile tunnel up -d --build`.
 
 Lokal ishlab chiqish (`docker compose up` va `npm run dev`) avvalgidek ishlaydi va production'ga tegmaydi. Ikkalasini birga yoqsangiz, kompyuterda kamida 8 GB RAM bo'lishi kerak.
 
@@ -125,16 +132,85 @@ Lokal ishlab chiqish (`docker compose up` va `npm run dev`) avvalgidek ishlaydi 
 
 ## 10. Parolni unutdim
 
-- **Bemor:** "Parolni unutdim" sahifasi. Email yoki Telegram ulangan bo'lsa, havola o'sha yerga boradi. Ulanmagan bo'lsa, registrator **Qabulxona → bemorni toping → "Bemor paroli"** tugmasi bilan vaqtinchalik parol beradi. Bemor u bilan kirib, darhol o'z parolini qo'yadi.
-- **Xodim (shifokor, registrator, laborant):** admin **Foydalanuvchilar → "Vaqtinchalik parol"** bilan beradi.
-- **Adminning o'zi:** `.env` ni oching va ikki qatorni o'zgartiring:
-  ```
-  ADMIN_PASSWORD=YangiVaqtinchalikParol123
-  RESET_ADMIN_PASSWORD=true
-  ```
-  Keyin `docker compose -f docker-compose.prod.yml --profile tunnel up -d` bajaring. Natijada admin paroli shu parolga qaytadi, 2 bosqichli kirish o'chadi va barcha eski sessiyalar chiqib ketadi. Shu parol bilan kiring va yangi parol qo'ying. **Keyin albatta** `.env` da `RESET_ADMIN_PASSWORD=false` qilib, yana `up -d` bajaring. Aks holda har qayta ishga tushganda parol qaytadan tiklanadi.
+| Kim | Qanday tiklaydi |
+|---|---|
+| **Bemor** | "Parolni unutdim" sahifasi: havola emailga keladi (11-bo'lim), Telegram ulangan bo'lsa, u yerga ham. Havola 30 daqiqa amal qiladi va bir marta ishlaydi. Email ham, Telegram ham bo'lmasa: registrator **bemor kartasi → "Parolni tiklash"** bilan vaqtinchalik parol beradi. |
+| **Xodim** (shifokor, registrator, laborant, kassir, omborchi) | Admin **Akkauntlar → "Vaqtinchalik parol"** bilan beradi. Telefonini yo'qotgan bo'lsa, admin 2 bosqichli kirishni ham o'chiradi. |
+| **Adminning o'zi** | Quyidagi `RESET_ADMIN_PASSWORD` usuli |
+
+Barcha yo'llarda yangi parol qo'yilgach, barcha qurilmalardan chiqiladi. Vaqtinchalik parol bilan kirgan foydalanuvchi esa o'z parolini qo'ymaguncha boshqa sahifa ocha olmaydi.
+
+**Admin parolini tiklash.** `.env` ni oching va ikki qatorni o'zgartiring:
+```
+ADMIN_PASSWORD=YangiVaqtinchalikParol123
+RESET_ADMIN_PASSWORD=true
+```
+Keyin `docker compose -f docker-compose.prod.yml --profile tunnel up -d` bajaring. Natijada admin paroli shu parolga qaytadi, 2 bosqichli kirish o'chadi va barcha seanslar yopiladi. Shu parol bilan kiring va yangi parol qo'ying. **Keyin albatta** `RESET_ADMIN_PASSWORD=false` qilib, yana `up -d` bajaring.
 
 Demo akkauntlarning paroli yo'q: ular "Demo sifatida kirish" tugmasi bilan kiradi.
+
+## 11. Email: ro'yxatdan o'tish kodi va parolni tiklash (Gmail, bepul)
+
+16.6-versiyadan boshlab saytda ro'yxatdan o'tgan bemor emailiga **6 xonali kod** boradi va kodni kiritmaguncha akkaunt ishlamaydi. Shunday qilib, o'ylab topilgan yoki birovning emaili bilan ro'yxatdan o'tib bo'lmaydi. Email sozlanmaguncha saytda **"Onlayn ro'yxatdan o'tish vaqtincha yopiq"** yozuvi turadi. Bu vaqtda bemorlarni registratura yozadi, demo kirish esa ishlayveradi.
+
+1. Gmail akkauntingizda (masalan, `baxamed.klinika@gmail.com`) **2 bosqichli tasdiqlashni** yoqing: <https://myaccount.google.com/security>.
+2. <https://myaccount.google.com/apppasswords> sahifasini oching → nom: `baxamed` → **Create**. 16 harfli parol chiqadi (masalan `abcd efgh ijkl mnop`). Uni nusxalang.
+3. `.env` dagi email qatorlarini shunday qiling:
+   ```
+   MAIL_ENABLED=true
+   MAIL_HOST=smtp.gmail.com
+   MAIL_PORT=587
+   MAIL_USERNAME=baxamed.klinika@gmail.com
+   MAIL_PASSWORD=abcdefghijklmnop
+   MAIL_FROM=BaxaMed klinikasi <baxamed.klinika@gmail.com>
+   ```
+   `MAIL_PASSWORD` ga 2-qadamdagi parolni bo'sh joylarsiz yozing. Bu oddiy Gmail parolingiz emas.
+4. `docker compose -f docker-compose.prod.yml --profile tunnel up -d`
+5. Tekshiring: saytda yangi email bilan ro'yxatdan o'ting, kod 1 daqiqa ichida kelishi kerak (kelmasa, "Spam" papkasini ko'ring). Muammo bo'lsa: `docker compose -f docker-compose.prod.yml logs api --tail 50 | findstr Xat`.
+
+Gmail kuniga 500 tagacha xat yuboradi. Portfolio uchun bu yetarli.
+
+## 12. Telegram bot (bepul)
+
+Bot quyidagi xabarlarni yuboradi:
+- **Bemorga:** qabul tasdiqlandi, eslatma, tahlil natijasi tayyor, parolni tiklash havolasi.
+- **Shifokorga:** unga yangi qabul yozildi.
+- **Adminga:** shifokordan yangi so'rov keldi, serverda yangi xato chiqdi, zaxira nusxa olinmay qoldi.
+
+Bot "long polling" usulida ishlaydi, shuning uchun qo'shimcha domen yoki port sozlash kerak emas.
+
+1. Telegram'da **@BotFather** ni oching → `/newbot`.
+   - Nomi: `BaxaMed klinikasi`.
+   - Foydalanuvchi nomi `bot` bilan tugashi kerak, masalan `baxamed_klinika_bot`.
+2. BotFather token beradi (masalan `7412345678:AAH...`). `.env` ga yozing:
+   ```
+   TELEGRAM_BOT_TOKEN=7412345678:AAH...
+   ```
+3. `docker compose -f docker-compose.prod.yml --profile tunnel up -d`
+4. Saytda **Profil → Telegram → "Ulash"** tugmasini bosing. Telegram ochiladi, u yerda **Start** ni bosing. Admin, shifokor va bemor ham shunday ulaydi.
+5. Tekshirish: "Parolni unutdim" sahifasida endi "Telegram'ga" yo'li ham ko'rinadi.
+
+Token parol kabi maxfiy: uni hech kimga bermang va GitHub'ga yuklamang (`.env` `.gitignore` da).
+
+## 13. Kassir va omborchi
+
+Admin **Akkauntlar** sahifasida "Kassirlar" va "Omborchilar" tablaridan yangi xodim qo'shadi:
+- **Kassir** faqat kassa bilan ishlaydi: hisob, to'lov, qaytarish, smena. Bugungi qabullar ro'yxatini ko'radi, lekin bemorni yoza olmaydi va tibbiy kartani ko'rmaydi.
+- **Omborchi** faqat ombor bilan ishlaydi: kirim, chiqim, hisobdan chiqarish, buyurtma ro'yxati.
+
+Ikkalasiga ham admin xohlasa "Hisobot" ruxsatini berishi mumkin. Demo kirishda ikkalasi uchun ham tugma bor.
+
+## 14. Avtomatik tekshiruv (GitHub Actions)
+
+Loyihani GitHub'ga yuklaganingizda har bir `git push` dan keyin GitHub o'zi tekshiradi:
+- **Backend:** yig'ish va barcha testlar, haqiqiy PostgreSQL bilan.
+- **Frontend:** lint, build, brauzer testlari va qulaylik (axe) tekshiruvi.
+
+Natija repozitoriyaning **Actions** bo'limida ko'rinadi: yashil belgi hammasi joyida, qizil esa xato borligini bildiradi. Xatoli versiyani saytga o'rnatmang.
+
+Workflow fayllari:
+- Har bir papka alohida repozitoriya bo'lsa: `klinika-backend/.github/workflows/ci.yml` va `klinika-frontend/.github/workflows/ci.yml`. Ular tayyor.
+- Ikkala papka bitta repozitoriyada bo'lsa: `klinika-backend/deploy/ci-monorepo.yml` ni repozitoriya ildiziga `.github/workflows/ci.yml` nomi bilan ko'chiring.
 
 **Hech qachon** sababsiz `down -v` bajarmang: `-v` production bazasi va fayllarini o'chiradi.
 

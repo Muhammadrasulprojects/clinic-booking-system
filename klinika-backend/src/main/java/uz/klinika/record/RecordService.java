@@ -13,6 +13,7 @@ import uz.klinika.audit.AuditAction;
 import uz.klinika.audit.AuditService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.NotFoundException;
+import uz.klinika.common.World;
 import uz.klinika.config.AppProperties;
 import uz.klinika.doctor.Doctor;
 import uz.klinika.doctor.DoctorRepository;
@@ -55,6 +56,7 @@ public class RecordService {
     private final StockService stockService;
     private final PrescriptionDispenseService prescriptionDispenseService;
     private final AuditService auditService;
+    private final World world;
     private final ObjectMapper objectMapper;
     private final AppProperties props;
     private final Clock clock;
@@ -155,15 +157,19 @@ public class RecordService {
 
     /**
      * Bitta kishining klinikadagi barcha tibbiy yozuvlari (boshqa shifokorlarniki ham).
-     * Faqat shu akkaunt bilan kamida bitta qabuli bo'lgan shifokor ko'ra oladi.
+     * 16.4 dan: istalgan shifokor (shu dunyodagi) ko'ra oladi; har bir ko'rish jurnalga yoziladi.
      * memberId: oila a'zosi (null = akkaunt egasining o'zi). Ona va bolaning tarixi aralashmaydi.
      */
     @Transactional
     public List<RecordResponse> patientRecordsForDoctor(Long doctorUserId, Long patientId, Long memberId) {
-        Doctor doctor = doctorByUser(doctorUserId);
-        if (!appointmentRepository.existsByDoctorIdAndPatientId(doctor.getId(), patientId)) {
-            throw new NotFoundException("Bemor topilmadi");
-        }
+        doctorByUser(doctorUserId);
+        return recordsForStaff(patientId, memberId);
+    }
+
+    /** Xodim (shifokor, registrator, laborant, admin): bitta kishining barcha yozuvlari, ko'rish jurnalga yoziladi. */
+    @Transactional
+    public List<RecordResponse> recordsForStaff(Long patientId, Long memberId) {
+        world.patient(patientId);
         auditService.log(AuditAction.RECORD_HISTORY_VIEWED, "patient", patientId,
                 memberId == null ? null : "oila a'zosi #" + memberId);
         return recordRepository.findDetailedByPatientId(patientId).stream()

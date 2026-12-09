@@ -64,6 +64,16 @@ public class AdminUserService {
         return createStaff(req, Role.LABORANT, AuditAction.LABORANT_CREATED);
     }
 
+    @Transactional
+    public AdminUserResponse createCashier(CreateStaffRequest req) {
+        return createStaff(req, Role.CASHIER, AuditAction.CASHIER_CREATED);
+    }
+
+    @Transactional
+    public AdminUserResponse createWarehouse(CreateStaffRequest req) {
+        return createStaff(req, Role.WAREHOUSE, AuditAction.WAREHOUSE_CREATED);
+    }
+
     private AdminUserResponse createStaff(CreateStaffRequest req, Role role, AuditAction action) {
         String email = AuthService.normalize(req.email());
         if (userRepository.existsByEmail(email)) {
@@ -209,9 +219,8 @@ public class AdminUserService {
 
     private User loadManageable(Long id) {
         User user = userRepository.findById(id).orElseThrow(() -> new NotFoundException("Foydalanuvchi topilmadi"));
-        if (user.getRole() != Role.PATIENT && user.getRole() != Role.RECEPTIONIST
-                && user.getRole() != Role.LABORANT) {
-            throw new BadRequestException("Bu yerda faqat bemor, registrator va laborant akkauntlarini bloklash mumkin");
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.DOCTOR) {
+            throw new BadRequestException("Bu yerda faqat bemor, registrator, laborant, kassir va omborchi akkauntlarini bloklash mumkin");
         }
         return user;
     }

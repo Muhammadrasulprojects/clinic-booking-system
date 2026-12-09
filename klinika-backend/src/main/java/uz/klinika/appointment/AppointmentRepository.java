@@ -30,6 +30,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
     List<Appointment> findByDoctorIdAndStartAtGreaterThanEqualAndStartAtLessThanOrderByStartAtAsc(
             Long doctorId, LocalDateTime from, LocalDateTime to);
 
+    /** Xodim kartasi (16.4): bemorning so'nggi 100 qabuli, oila a'zolari bilan birga. */
+    @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
+    List<Appointment> findTop100ByPatientIdOrderByStartAtDesc(Long patientId);
+
     /** Bemor tarixi: o'tkazilgan qabullar, eng yangisi birinchi. */
     @EntityGraph(attributePaths = {"patient", "familyMember", "doctor", "doctor.user", "doctor.specialty"})
     List<Appointment> findByPatientIdAndStatusOrderByStartAtDesc(Long patientId, AppointmentStatus status);

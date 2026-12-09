@@ -66,6 +66,19 @@ public class World {
         if (owner.isDemo() != demo()) throw new NotFoundException("Topilmadi");
     }
 
+    /**
+     * Xodim bemor kartasiga murojaat qilganda: bemor bormi va shu dunyodami. Aks holda "Bemor topilmadi".
+     * 16.4: bemorning tibbiy kartasini barcha xodimlar (shifokor, registrator, laborant, admin) ko'radi,
+     * har bir ko'rish audit jurnaliga yoziladi.
+     */
+    public User patient(Long patientId) {
+        User u = userRepository.findById(patientId)
+                .filter(p -> p.getRole() == Role.PATIENT)
+                .orElseThrow(() -> new NotFoundException("Bemor topilmadi"));
+        if (active() && u.isDemo() != demo()) throw new NotFoundException("Bemor topilmadi");
+        return u;
+    }
+
     /** Demo dunyoda bu amal yo'q (masalan, haqiqiy ombordagi dori qoldig'ini o'zgartirish). */
     public void denyDemo(String message) {
         if (demo()) throw new ForbiddenException(message);

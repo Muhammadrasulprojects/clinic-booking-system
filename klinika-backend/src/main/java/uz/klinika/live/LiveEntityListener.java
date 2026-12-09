@@ -31,7 +31,7 @@ import java.util.Set;
  */
 public class LiveEntityListener {
 
-    private static final Set<Role> FRONT_DESK = Set.of(Role.ADMIN, Role.RECEPTIONIST);
+    private static final Set<Role> FRONT_DESK = Set.of(Role.ADMIN, Role.RECEPTIONIST, Role.CASHIER);
 
     @PostPersist
     @PostUpdate
@@ -44,7 +44,7 @@ public class LiveEntityListener {
     static LiveMessage toMessage(Object entity) {
         if (entity instanceof Appointment a) {
             // Shifokor sahifasi faqat o'z qabullarini qayta yuklaydi (doctorId bo'yicha frontend filtrlaydi)
-            return new LiveMessage(LiveMessage.APPOINTMENTS, Set.of(Role.ADMIN, Role.RECEPTIONIST, Role.DOCTOR),
+            return new LiveMessage(LiveMessage.APPOINTMENTS, Set.of(Role.ADMIN, Role.RECEPTIONIST, Role.CASHIER, Role.DOCTOR),
                     ids(a.getPatient()), data("id", a.getId(), "doctorId", a.getDoctor() == null ? null : a.getDoctor().getId()));
         }
         if (entity instanceof Invoice i) {
@@ -65,7 +65,7 @@ public class LiveEntityListener {
                     v.getPatientId() == null ? Set.of() : Set.of(v.getPatientId()), Map.of());
         }
         if (entity instanceof StockItem || entity instanceof StockBatch || entity instanceof StockMovement) {
-            return new LiveMessage(LiveMessage.STOCK, Set.of(Role.ADMIN, Role.RECEPTIONIST, Role.DOCTOR), Set.of(), Map.of());
+            return new LiveMessage(LiveMessage.STOCK, Set.of(Role.ADMIN, Role.RECEPTIONIST, Role.WAREHOUSE, Role.DOCTOR), Set.of(), Map.of());
         }
         if (entity instanceof ChangeRequest || entity instanceof TimeOff) {
             return new LiveMessage(LiveMessage.REQUESTS, Set.of(Role.ADMIN, Role.DOCTOR), Set.of(), Map.of());

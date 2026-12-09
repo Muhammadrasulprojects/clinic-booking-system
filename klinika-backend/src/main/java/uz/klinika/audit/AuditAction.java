@@ -8,7 +8,7 @@ public enum AuditAction {
     RECORD_CREATED(Category.MEDICAL),          // shifokor tibbiy kartani to'ldirdi
     RECORD_UPDATED(Category.MEDICAL),          // erkin tahrir muddati ichida o'zgartirdi
     RECORD_AMENDED(Category.MEDICAL),          // muddatdan keyin sababi bilan tuzatdi
-    RECORD_HISTORY_VIEWED(Category.MEDICAL),   // shifokor bemorning tibbiy tarixini ochdi
+    RECORD_HISTORY_VIEWED(Category.MEDICAL),   // xodim bemorning tibbiy kartasini ochdi
     RECORD_PDF_DOWNLOADED(Category.MEDICAL),
     LAB_RESULT_UPLOADED(Category.MEDICAL),
     LAB_RESULT_DOWNLOADED(Category.MEDICAL),
@@ -18,6 +18,8 @@ public enum AuditAction {
     USER_BLOCKED(Category.STAFF),
     USER_UNBLOCKED(Category.STAFF),
     RECEPTIONIST_CREATED(Category.STAFF),
+    CASHIER_CREATED(Category.STAFF),
+    WAREHOUSE_CREATED(Category.STAFF),
     DOCTOR_CREATED(Category.STAFF),
     DOCTOR_UPDATED(Category.STAFF),
     DOCTOR_DEACTIVATED(Category.STAFF),
@@ -71,6 +73,7 @@ public enum AuditAction {
     PASSWORD_CHANGED(Category.SECURITY),
     PASSWORD_RESET_REQUESTED(Category.SECURITY),
     PASSWORD_RESET(Category.SECURITY),
+    EMAIL_VERIFIED(Category.SECURITY),
     TWO_FACTOR_ENABLED(Category.SECURITY),
     TWO_FACTOR_DISABLED(Category.SECURITY),
     TWO_FACTOR_RESET(Category.SECURITY),    // admin xodimning 2FA'sini o'chirdi (telefon yo'qolgan)

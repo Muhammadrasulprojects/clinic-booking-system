@@ -20,15 +20,15 @@ public enum Permission {
     /** Qabulga yozish, bekor qilish, "keldi" belgilash, yangi bemor qo'shish, tahlil faylini yuklash. */
     APPOINTMENTS(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
     /** Kassa: hisob ochish, to'lov qabul qilish, smena, kunlik kassa hisoboti. */
-    CASH(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
+    CASH(Set.of(Role.RECEPTIONIST, Role.CASHIER), Set.of(Role.RECEPTIONIST, Role.CASHIER)),
     /** To'lovni va paketni qaytarish (pul qaytadi, shuning uchun alohida). */
-    REFUNDS(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
+    REFUNDS(Set.of(Role.RECEPTIONIST, Role.CASHIER), Set.of(Role.RECEPTIONIST, Role.CASHIER)),
     /** Mijozlar bilan ishlash (CRM): qo'ng'iroqlar, xabarlar. */
     CRM(Set.of(Role.RECEPTIONIST), Set.of(Role.RECEPTIONIST)),
-    /** Ombor: registrator uchun to'liq boshqaruv, shifokor uchun dori berish. */
-    STOCK(Set.of(Role.RECEPTIONIST, Role.DOCTOR), Set.of(Role.RECEPTIONIST, Role.DOCTOR)),
+    /** Ombor: registrator va omborchi uchun to'liq boshqaruv, shifokor uchun dori berish. */
+    STOCK(Set.of(Role.RECEPTIONIST, Role.DOCTOR, Role.WAREHOUSE), Set.of(Role.RECEPTIONIST, Role.DOCTOR, Role.WAREHOUSE)),
     /** Rahbar hisoboti, statistika va moliyaviy hisobotlarni ko'rish (ish haqisiz). Standart: faqat admin. */
-    REPORTS(Set.of(Role.RECEPTIONIST, Role.DOCTOR, Role.LABORANT), Set.of());
+    REPORTS(Set.of(Role.RECEPTIONIST, Role.DOCTOR, Role.LABORANT, Role.CASHIER, Role.WAREHOUSE), Set.of());
 
     private final Set<Role> applicable;
     private final Set<Role> byDefault;

@@ -592,3 +592,53 @@ Frontend nginx endi oldidagi proksidan (Caddy) kelgan haqiqiy foydalanuvchi IP m
 Internetdagi saytda backend ishlamasa, mehmonlar texnik buyruqlarni emas, oddiy xabarni ko'radi.
 
 Versiya: `{"version":"16.3","schema":22}`. Test: `Stage163IntegrationTest`.
+
+## 16.4-versiya: bemor kartasi barcha xodimlarga, registrator oila a'zosini qo'shadi (migratsiya yo'q)
+
+- **Bemor kartasi:** `GET /api/staff/patients?q=` (qidiruv) va `GET /api/staff/patients/{id}/card?memberId=`. Shifokor, registrator, laborant va admin ko'radi (`/api/staff/**`). Kartada: sog'liq profili, qabullar, xulosa va retseptlar, tahlil fayllari (`GET /api/staff/lab-results/{id}/file`), ko'rsatkichlar, oila a'zolari. Har bir ochilish jurnalga `RECORD_HISTORY_VIEWED` bo'lib yoziladi (kim, qaysi bemor). Demo xodim faqat demo bemorni ochadi (`World.patient`).
+- Shifokor endi qabul qilmagan bemorining tarixini ham ko'radi (avval faqat qabul qilgan bemorini ko'rardi).
+- **Oila a'zolari registraturada:** `GET/POST /api/reception/patients/{id}/family`, `PUT .../family/{memberId}` (APPOINTMENTS ruxsati). Qoidalar bemorning o'zi qo'shgandagi bilan bir xil.
+- `POST /api/reception/appointments` endi `familyMemberId` qabul qiladi: registrator bola yoki ota-onani bemor akkaunti orqali yozadi. Boshqa bemorning oila a'zosi berilsa, "topilmadi".
+- `OrderResponse` ga `patientId` va `familyMemberId` qo'shildi (laboratoriyada bemor ismidan kartaga o'tish uchun).
+
+Versiya: `{"version":"16.4","schema":22}`. Test: `Stage164IntegrationTest`.
+
+## 16.5-versiya: admin hamma ishni qila oladi (migratsiya yo'q)
+
+- `/api/lab/**` endi ADMIN uchun ham ochiq: admin laborant o'rniga natija kirita oladi (`SecurityConfig`).
+- Admin registratura, kassa, CRM va bemor kartasiga avvaldan kira olardi. Endi bularning hammasi frontenddagi admin bosh sahifasida (`/admin`) bitta joyda.
+
+Versiya: `{"version":"16.5","schema":22}`.
+
+## 16.6-versiya: haqiqiy email, kassir va omborchi, Telegram xabarlari, xatolar jurnali, CI (migratsiya V23)
+
+- **Yangi rollar:** `CASHIER` (kassir) va `WAREHOUSE` (omborchi).
+  - Ruxsatlari `Permission` orqali: kassirga standart CASH va REFUNDS, omborchiga STOCK. Ikkalasiga REPORTS ixtiyoriy.
+  - Admin ularni `POST /api/admin/users/cashiers` va `/warehouse` bilan yaratadi.
+  - Kassir `/api/reception/**` ni faqat o'qiy oladi: yozish, CRM va parol tiklash ruxsat bilan yopiq. Tibbiy kartani ko'rmaydi.
+  - Ikkalasi uchun demo akkaunt bor.
+- **Haqiqiy email:**
+  - Saytda ro'yxatdan o'tganda emailga 6 xonali kod boradi (`EmailVerificationService`): 15 daqiqa amal qiladi, 5 ta urinish beriladi, qayta yuborish ≥60 soniyada bir va soatiga 5 tagacha. Bazada kodning xeshi saqlanadi.
+  - Kod kiritilmaguncha kirishda `403 EMAIL_NOT_VERIFIED` qaytadi.
+  - Endpointlar: `POST /api/auth/verify-email` va `/verify-email/resend`.
+  - Tasdiqlanmagan emailni haqiqiy egasi qayta ro'yxatdan o'tib egallay oladi.
+  - Email sozlanmagan bo'lsa, onlayn ro'yxatdan o'tish yopiq (`/api/auth/recovery` → `registration: false`).
+  - Mavjud akkauntlar tasdiqlangan hisoblanadi. Testlarda `app.auth.verify-email=false`.
+- **Parol tiklash:**
+  - `GET /api/auth/reset-password/{token}` havola yaroqliligini oldindan aytadi.
+  - Email orqali tiklash emailni ham tasdiqlaydi.
+  - Barcha yo'llar `deploy/HOME-TUNNEL.md` 10-bo'limida.
+- **Telegram xabarlari (`StaffAlerts`):**
+  - Shifokorga: yangi qabul.
+  - Adminga: yangi so'rov, yangi server xatosi, kunlik zaxira nusxa tekshiruvi (09:10).
+  - Bot sozlash yo'riqnomasi HOME-TUNNEL 12-bo'limida.
+- **Xatolar jurnali (`error_events`):**
+  - Brauzer xatolari `POST /api/errors` orqali, server xatolari esa `GlobalExceptionHandler` orqali yoziladi.
+  - Bir xil xato bitta yozuvga birlashadi.
+  - Admin ularni `/api/admin/errors` orqali ko'radi.
+  - 90 kundan eskilari o'chiriladi.
+- **Testlar:** `Stage166IntegrationTest`. Unda email kodi, yangi rollar va **8 ta parallel yozilishdan faqat bittasi o'tishi** tekshiriladi.
+- **CI:** `.github/workflows/ci.yml` (`mvn verify` Testcontainers bilan). Monorepo uchun `deploy/ci-monorepo.yml`.
+- **O'rnatish:** `deploy/deploy.ps1` `.env` ni tekshiradi yoki tiklaydi, saytni yig'adi va API versiyasini ko'rsatadi.
+
+Versiya: `{"version":"16.6","schema":23}`.

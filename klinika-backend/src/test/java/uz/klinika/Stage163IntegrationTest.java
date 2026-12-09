@@ -93,7 +93,7 @@ class Stage163IntegrationTest {
         signIn(user(Role.RECEPTIONIST, false));
         assertThat(receptionService.searchPatients(tag)).extracting("id").containsExactly(realPatient.getId());
         // Haqiqiy registrator demo bemorni qabulga yoza olmaydi
-        assertThatThrownBy(() -> appointmentService.bookByStaff(1L, demoPatient.getId(), doctor(true).getId(), null,
+        assertThatThrownBy(() -> appointmentService.bookByStaff(1L, demoPatient.getId(), null, doctor(true).getId(), null,
                 LocalDate.now().plusDays(3).atTime(11, 0))).isInstanceOf(NotFoundException.class);
     }
 

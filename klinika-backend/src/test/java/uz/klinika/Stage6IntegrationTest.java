@@ -157,17 +157,17 @@ class Stage6IntegrationTest {
     }
 
     @Test
-    void healthProfileIsPerPersonAndDoctorNeedsPriorVisit() {
+    void healthProfileIsPerPersonAndVisibleToAnyDoctor() {
         healthService.save(patient.getId(), null, patient.getId(), new HealthDtos.Request(LocalDate.of(1990, 5, 3), "MALE", "A",
                 "POSITIVE", 178, new BigDecimal("80.5"), "Penitsillin", "Gipertoniya", null, null));
         HealthDtos.Response mine = healthService.get(patient.getId(), null);
         assertThat(mine.allergies()).isEqualTo("Penitsillin");
         assertThat(mine.filled()).isTrue();
 
-        // Shu akkaunt bilan qabuli yo'q shifokor ko'ra olmaydi
-        assertThatThrownBy(() -> healthService.getForDoctor(doctorUser.getId(), patient.getId(), null))
+        // 16.4: qabuli bo'lmasa ham istalgan shifokor ko'radi; bemor bo'lmagan id esa "topilmadi"
+        assertThat(healthService.getForDoctor(doctorUser.getId(), patient.getId(), null).bloodGroup()).isEqualTo("A");
+        assertThatThrownBy(() -> healthService.getForDoctor(doctorUser.getId(), doctorUser.getId(), null))
                 .isInstanceOf(NotFoundException.class);
-        completedAt(LocalDate.now(clock).minusDays(1).atTime(9, 0));
         assertThat(healthService.getForDoctor(doctorUser.getId(), patient.getId(), null).bloodGroup()).isEqualTo("A");
     }
 

@@ -38,6 +38,19 @@ public class AuthController {
         return cookies.apply(authService.login(req, ClientInfo.of(http)), response);
     }
 
+    /** Ro'yxatdan o'tgandan keyin emailga kelgan 6 xonali kod: to'g'ri bo'lsa, darhol tizimga kiradi. */
+    @PostMapping("/verify-email")
+    public AuthResponse verifyEmail(@Valid @RequestBody AuthDtos.VerifyEmailRequest req, HttpServletRequest http,
+                                    HttpServletResponse response) {
+        return cookies.apply(authService.verifyEmail(req.email(), req.code(), ClientInfo.of(http)), response);
+    }
+
+    @PostMapping("/verify-email/resend")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resendVerification(@Valid @RequestBody AuthDtos.ForgotPasswordRequest req) {
+        authService.resendVerification(req.email());
+    }
+
     /** "Parolni unutdingizmi?" sahifasi: email va Telegram orqali tiklash yoqilganmi. */
     @GetMapping("/recovery")
     public AuthService.RecoveryOptions recovery() {
@@ -92,6 +105,11 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void forgot(@Valid @RequestBody AuthDtos.ForgotPasswordRequest req) {
         authService.forgotPassword(req.email());
+    }
+
+    @GetMapping("/reset-password/{token}")
+    public java.util.Map<String, Boolean> resetTokenValid(@org.springframework.web.bind.annotation.PathVariable String token) {
+        return java.util.Map.of("valid", authService.resetTokenValid(token));
     }
 
     @PostMapping("/reset-password")

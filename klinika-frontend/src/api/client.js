@@ -35,12 +35,13 @@ export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn
 }
 
-/** Backend qaytargan ApiError: { status, message, fieldErrors }. */
+/** Backend qaytargan ApiError: { status, message, fieldErrors, code }. code: masalan "EMAIL_NOT_VERIFIED". */
 export class ApiError extends Error {
-  constructor(status, message, fieldErrors = null) {
+  constructor(status, message, fieldErrors = null, code = null) {
     super(message)
     this.status = status
     this.fieldErrors = fieldErrors
+    this.code = code
   }
 }
 
@@ -125,7 +126,8 @@ async function toError(response, fallback) {
   const fieldErrors = data?.fieldErrors
     ? Object.fromEntries(Object.entries(data.fieldErrors).map(([k, v]) => [k, t(v)]))
     : null
-  return new ApiError(response.status, data?.message ? t(data.message) : `${fallback} (${response.status})`, fieldErrors)
+  return new ApiError(response.status, data?.message ? t(data.message) : `${fallback} (${response.status})`, fieldErrors,
+    data?.error ?? null)
 }
 
 /** form: FormData (fayl yuklash). Bunda Content-Type sarlavhasini brauzer o'zi qo'yadi. */

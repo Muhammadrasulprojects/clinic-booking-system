@@ -51,6 +51,12 @@ public class LabResultController {
         return file(labService.downloadForDoctor(current.id(), id));
     }
 
+    /** Bemor kartasidan (barcha xodimlar): /api/staff/** SecurityConfig'da xodim rollari bilan cheklangan. */
+    @GetMapping("/api/staff/lab-results/{id}/file")
+    public ResponseEntity<byte[]> staffDownload(@PathVariable Long id) {
+        return file(labService.downloadForStaff(id));
+    }
+
     @DeleteMapping("/api/doctor/lab-results/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void doctorDelete(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {

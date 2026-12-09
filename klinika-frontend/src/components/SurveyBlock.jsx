@@ -25,13 +25,14 @@ function hide(id) {
 /**
  * Qabuldan keyingi so'rov. Har bir tugagan qabul uchun: "Qabul qanday o'tdi?" (shifokorga 1–5 yulduz).
  * "Klinikamizni do'stlaringizga tavsiya qilarmidingiz?" savoli esa bemorga faqat bir marta, birinchi
- * qabulidan keyin beriladi (server askClinic bilan belgilaydi). Bir vaqtda eng ko'pi bilan 2 ta kartochka.
+ * qabulidan keyin beriladi (server askClinic bilan belgilaydi). Sahifani band qilmasligi uchun bir vaqtda bitta kartochka.
  */
 export default function SurveyBlock({ refreshKey, onReviewed }) {
   const { data, reload } = useLoad(() => appointmentApi.surveys(), [refreshKey])
   const [thanks, setThanks] = useState(false)
   const [later, setLater] = useState(hiddenIds)
-  const items = (data ?? []).filter((s) => !later.includes(s.appointmentId)).slice(0, 2)
+  const open = (data ?? []).filter((s) => !later.includes(s.appointmentId))
+  const items = open.slice(0, 1)
   if (!items.length && !thanks) return null
 
   return (
@@ -42,6 +43,7 @@ export default function SurveyBlock({ refreshKey, onReviewed }) {
           onLater={() => { hide(s.appointmentId); setLater((ids) => [...ids, s.appointmentId]) }}
           onDone={() => { setThanks(true); reload(); onReviewed?.() }} />
       ))}
+      {open.length > 1 && <p className="muted small survey-more">{t("Yana {0} ta qabul baholanmagan", { 0: open.length - 1 })}</p>}
     </section>
   )
 }

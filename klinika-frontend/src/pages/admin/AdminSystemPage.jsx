@@ -5,6 +5,7 @@ import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import Kpi from '../../components/Kpi.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
+import ErrorsPanel from './ErrorsPanel.jsx'
 import { formatDate, formatDateTime, formatSize, parseLocal } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
 
@@ -54,6 +55,7 @@ export default function AdminSystemPage() {
         <div className={`stack${loading ? ' is-refreshing' : ''}`}>
           <BackupPanel backups={data.backups} compose={data.compose ?? 'docker compose'} busy={busy} onRun={runBackup}
             onError={setActionError} />
+          <ErrorsPanel />
           <AuditPanel audit={data.audit} onArchive={() => setConfirmArchive(true)} />
         </div>
       )}

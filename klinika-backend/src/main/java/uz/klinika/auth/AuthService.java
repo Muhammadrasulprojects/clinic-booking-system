@@ -63,28 +63,78 @@ public class AuthService {
     private final MailService mailService;
     private final AppProperties props;
     private final Clock clock;
+    private final EmailVerificationService emailVerification;
+
+    /** Testlarda false: ro'yxatdan o'tgan bemor darhol kiradi (kod tekshiruvi alohida testda). */
+    @org.springframework.beans.factory.annotation.Value("${app.auth.verify-email:true}")
+    private boolean requireEmailCode = true;
 
     /** body: JSON javob; session: cookie'ga qo'yiladigan yangi seans (2FA bosqichida null). */
     public record Result(AuthResponse body, SessionService.Issued session) {
     }
 
-    /** Ochiq ro'yxatdan o'tish faqat bemorlar uchun. Shifokorlarni admin yaratadi. */
+    /**
+     * Ochiq ro'yxatdan o'tish faqat bemorlar uchun. Shifokorlarni admin yaratadi.
+     *
+     * 16.6: email haqiqiy bo'lishi shart. Akkaunt yaratiladi, lekin emailga kelgan kod kiritilmaguncha
+     * kira olmaydi (javobda seans yo'q, faqat verifyEmail). Kimdir boshqa birovning emailini yozib,
+     * tasdiqlamay qoldirgan bo'lsa, haqiqiy egasi shu email bilan qaytadan ro'yxatdan o'ta oladi.
+     * Email xizmati sozlanmagan bo'lsa, onlayn ro'yxatdan o'tish yopiq (kodni yuborib bo'lmaydi).
+     */
     @Transactional
     public Result register(RegisterRequest req, ClientInfo client) {
         String email = normalize(req.email());
-        if (userRepository.existsByEmail(email)) {
+        if (requireEmailCode && !props.mail().enabled()) {
+            throw new BadRequestException("Onlayn ro'yxatdan o'tish vaqtincha yopiq. Klinikaga qo'ng'iroq qiling: registratura sizni yozib qo'yadi");
+        }
+        if (email.endsWith(MailService.LOCAL_EMAIL_SUFFIX)) {
+            throw new BadRequestException("Haqiqiy email manzilingizni kiriting");
+        }
+        User existing = userRepository.findByEmail(email).orElse(null);
+        if (existing != null && (existing.isEmailVerified() || existing.getRole() != Role.PATIENT)) {
             throw new ConflictException("Bu email bilan foydalanuvchi allaqachon mavjud");
         }
         PasswordPolicy.check(req.password(), email, req.fullName());
-        User user = new User(
+        User user = existing != null ? existing : new User(
                 email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.PATIENT);
+        if (existing != null) { // tasdiqlanmagan eski urinish: ma'lumotlar yangilanadi
+            user.setPasswordHash(passwordEncoder.encode(req.password()));
+            user.setFullName(req.fullName().trim());
+            user.setPhone(req.phone());
+        }
         if (req.lang() != null) {
             user.setLang(req.lang());
         }
         user.setPasswordChangedAt(LocalDateTime.now(clock));
+        user.setEmailVerified(!requireEmailCode);
         userRepository.save(user);
-        promoService.attachInviter(user.getId(), req.referralCode());
+        if (existing == null) {
+            promoService.attachInviter(user.getId(), req.referralCode());
+        }
+        if (requireEmailCode) {
+            emailVerification.start(user);
+            return new Result(AuthResponse.verifyEmail(email), null);
+        }
         return issue(user, client, true);
+    }
+
+    /** Emailga kelgan kod to'g'ri bo'lsa, akkaunt faollashadi va foydalanuvchi darhol tizimga kiradi. */
+    @Transactional(noRollbackFor = BadRequestException.class)
+    public Result verifyEmail(String rawEmail, String code, ClientInfo client) {
+        User user = userRepository.findByEmail(normalize(rawEmail))
+                .filter(u -> !u.isEmailVerified())
+                .orElseThrow(() -> new BadRequestException("Kod eskirgan. \"Kodni qayta yuborish\" tugmasini bosing"));
+        emailVerification.verify(user, code);
+        auditService.record(user, AuditAction.LOGIN_SUCCESS, "email tasdiqlandi");
+        return issue(user, client, true);
+    }
+
+    /** Kodni qayta yuborish. Akkaunt yo'q yoki allaqachon tasdiqlangan bo'lsa ham javob bir xil. */
+    @Transactional
+    public void resendVerification(String rawEmail) {
+        User user = userRepository.findByEmail(normalize(rawEmail)).orElse(null);
+        if (user == null || user.isEmailVerified() || !props.mail().enabled()) return;
+        emailVerification.resend(user);
     }
 
     /** Eski chaqiruvlar uchun (testlar): seans cookie'siz. */
@@ -112,6 +162,10 @@ public class AuthService {
             throw new DisabledException("Akkaunt bloklangan. Klinika ma'muriyatiga murojaat qiling");
         }
         rateLimiter.reset(key);
+        if (!user.isEmailVerified()) {
+            auditService.record(user, AuditAction.LOGIN_FAILED, "Email tasdiqlanmagan");
+            throw new EmailNotVerifiedException();
+        }
         if (user.isTotpEnabled()) {
             return new Result(AuthResponse.twoFactor(jwtService.challenge(user, req.rememberMe())), null);
         }
@@ -266,10 +320,20 @@ public class AuthService {
      * "klinikaga murojaat qiling" deydi (registrator yoki admin vaqtinchalik parol beradi).
      */
     public RecoveryOptions recoveryOptions() {
-        return new RecoveryOptions(props.mail().enabled(), telegramClient.configured());
+        boolean mail = props.mail().enabled();
+        return new RecoveryOptions(mail, telegramClient.configured(), mail || !requireEmailCode);
     }
 
-    public record RecoveryOptions(boolean email, boolean telegram) {
+    /** registration: saytda ro'yxatdan o'tish ochiqmi (email kodini yuborib bo'ladimi). */
+    public record RecoveryOptions(boolean email, boolean telegram, boolean registration) {
+    }
+
+    /** Havola hali yaroqlimi: sahifa formani ko'rsatishdan oldin so'raydi (eskirgan bo'lsa, darhol aytadi). */
+    @Transactional(readOnly = true)
+    public boolean resetTokenValid(String token) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return token != null && token.length() <= 100 && resetRepository.findByTokenHash(Tokens.sha256(token))
+                .filter(x -> x.getUsedAt() == null && x.getExpiresAt().isAfter(now)).isPresent();
     }
 
     /** Havoladagi kalit bilan yangi parol. Barcha seanslar yopiladi: foydalanuvchi yangi parol bilan kiradi. */
@@ -282,6 +346,9 @@ public class AuthService {
         User user = load(t.getUserId());
         PasswordPolicy.check(req.password(), user.getEmail(), user.getFullName());
         setPassword(user, req.password());
+        // Havola emailga borgan: uni ochgan odam email egasi, demak email ham tasdiqlandi.
+        // (Telegram orqali kelgan havola esa allaqachon tasdiqlangan akkauntga ulangan bo'ladi.)
+        user.setEmailVerified(true);
         resetRepository.invalidateAll(user.getId(), now);
         auditService.record(user, AuditAction.PASSWORD_RESET, null);
         mailService.sendSecurityNotice(user.getEmail(), user.getFullName(), user.getLang(), I18n.pick(user.getLang(),

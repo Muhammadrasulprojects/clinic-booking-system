@@ -7,6 +7,7 @@ import uz.klinika.appointment.AppointmentRepository;
 import uz.klinika.audit.AuditAction;
 import uz.klinika.audit.AuditService;
 import uz.klinika.common.NotFoundException;
+import uz.klinika.common.World;
 import uz.klinika.doctor.DoctorRepository;
 import uz.klinika.family.FamilyMember;
 import uz.klinika.family.FamilyMemberRepository;
@@ -24,6 +25,7 @@ public class HealthProfileService {
     private final DoctorRepository doctorRepository;
     private final AppointmentRepository appointmentRepository;
     private final AuditService auditService;
+    private final World world;
     private final Clock clock;
 
     /** Bemor o'zining (memberId == null) yoki oila a'zosining profilini ko'radi. */
@@ -40,7 +42,7 @@ public class HealthProfileService {
         return write(ownerId, memberId, actorId, req);
     }
 
-    /** Shifokor: shu akkaunt bilan kamida bitta qabuli bo'lsa ko'radi. */
+    /** Shifokor ko'radi (16.4 dan istalgan shifokor). */
     @Transactional(readOnly = true)
     public HealthDtos.Response getForDoctor(Long doctorUserId, Long patientId, Long memberId) {
         checkDoctor(doctorUserId, patientId);
@@ -87,12 +89,18 @@ public class HealthProfileService {
                 .orElseThrow(() -> new NotFoundException("Oila a'zosi topilmadi"));
     }
 
+    /** 16.4 dan: istalgan shifokor shu dunyodagi bemorning profilini ko'radi va aniqlashtiradi. */
     private void checkDoctor(Long doctorUserId, Long patientId) {
-        var doctor = doctorRepository.findByUserId(doctorUserId)
+        doctorRepository.findByUserId(doctorUserId)
                 .orElseThrow(() -> new NotFoundException("Shifokor profili topilmadi"));
-        if (!appointmentRepository.existsByDoctorIdAndPatientId(doctor.getId(), patientId)) {
-            throw new NotFoundException("Bemor topilmadi");
-        }
+        world.patient(patientId);
+    }
+
+    /** Xodim kartasi uchun: faqat o'qish. */
+    @Transactional(readOnly = true)
+    public HealthDtos.Response getForStaff(Long patientId, Long memberId) {
+        world.patient(patientId);
+        return get(patientId, memberId);
     }
 
     private HealthDtos.Response toResponse(HealthProfile h) {

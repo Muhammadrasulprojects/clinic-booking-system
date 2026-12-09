@@ -19,6 +19,8 @@ const TABS = [
   { role: 'PATIENT', label: t("Bemorlar"), one: t("Bemor"), block: true },
   { role: 'RECEPTIONIST', label: t("Registratorlar"), one: t("Registrator"), create: true, block: true, perms: true },
   { role: 'LABORANT', label: t("Laborantlar"), one: t("Laborant"), create: true, block: true, perms: true },
+  { role: 'CASHIER', label: t("Kassirlar"), one: t("Kassir"), create: true, block: true, perms: true },
+  { role: 'WAREHOUSE', label: t("Omborchilar"), one: t("Omborchi"), create: true, block: true, perms: true },
   { role: 'DOCTOR', label: t("Shifokorlar"), one: t("Shifokor"), perms: true },
   { role: 'ADMIN', label: t("Adminlar"), one: t("Admin") },
 ]

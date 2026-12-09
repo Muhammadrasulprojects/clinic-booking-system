@@ -10,8 +10,8 @@ import { t } from '../../i18n/index.js'
  * Bemor saytdagi parolini unutdi (klinikaga keldi yoki qo'ng'iroq qildi). Registrator: bemorni topadi →
  * shaxsini tekshiradi → vaqtinchalik parol beradi. Bemor u bilan kirib, o'zi yangi parol qo'yadi.
  */
-export default function PatientPasswordDialog({ onClose }) {
-  const [patient, setPatient] = useState(null)
+export default function PatientPasswordDialog({ initialPatient = null, onClose }) {
+  const [patient, setPatient] = useState(initialPatient)
   const [issued, setIssued] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)

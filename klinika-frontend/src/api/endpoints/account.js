@@ -11,6 +11,9 @@ export const authApi = {
   register: (data) => api('/api/auth/register', { method: 'POST', body: data }),
   logout: () => api('/api/auth/logout', { method: 'POST' }),
   forgotPassword: (email) => api('/api/auth/forgot-password', { method: 'POST', body: { email } }),
+  resetValid: (token) => api(`/api/auth/reset-password/${encodeURIComponent(token)}`),
+  verifyEmail: (email, code) => api('/api/auth/verify-email', { method: 'POST', body: { email, code } }),
+  resendVerification: (email) => api('/api/auth/verify-email/resend', { method: 'POST', body: { email } }),
   resetPassword: (token, password) => api('/api/auth/reset-password', { method: 'POST', body: { token, password } }),
 }
 

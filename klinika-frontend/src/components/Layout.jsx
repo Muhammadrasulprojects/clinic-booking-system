@@ -21,6 +21,7 @@ const NAV = {
   ],
   DOCTOR: [
     { to: '/doctor', label: t("Qabullar"), end: true },
+    { to: '/patients', label: t("Bemorlar") },
     { to: '/doctor/schedule', label: t("Ish jadvali") },
     { to: '/doctor/templates', label: t("Shablonlar") },
     { to: '/doctor/earnings', label: t("Daromad") },
@@ -28,14 +29,21 @@ const NAV = {
     { to: '/profile', label: t("Profil") },
   ],
   ADMIN: [
+    // Hammasi bosh sahifada (/admin) guruhlab ko'rsatilgan; menyuda faqat eng ko'p ishlatiladiganlari
+    { to: '/admin', label: t("Bosh sahifa"), end: true },
+    { to: '/reception', label: t("Registratura"), end: true },
+    { to: '/patients', label: t("Bemorlar") },
+    { to: '/lab', label: t("Laboratoriya"), more: true },
     { to: '/admin/management', label: t("Hisobot") },
     { to: '/admin/requests', label: t("So'rovlar"), badge: 'requests' },
-    { to: '/admin/appointments', label: t("Qabullar") },
-    { to: '/admin/doctors', label: t("Shifokorlar") },
-    { to: '/admin/finance', label: t("Moliya") },
-    { to: '/admin/services', label: t("Xizmatlar"), more: true },
+    { to: '/reception/cash', label: t("Kassa"), more: true },
+    { to: '/reception/crm', label: t("Mijozlar"), more: true },
+    { to: '/admin/appointments', label: t("Barcha qabullar"), more: true },
+    { to: '/admin/finance', label: t("Moliya"), more: true },
     { to: '/admin/stats', label: t("Statistika"), more: true },
     { to: '/admin/stock', label: t("Ombor"), more: true },
+    { to: '/admin/doctors', label: t("Shifokorlar"), more: true },
+    { to: '/admin/services', label: t("Xizmatlar"), more: true },
     { to: '/admin/marketing', label: t("Promo-kodlar"), more: true },
     { to: '/admin/specialties', label: t("Sozlamalar"), more: true },
     { to: '/admin/users', label: t("Akkauntlar"), more: true },
@@ -44,6 +52,7 @@ const NAV = {
   ],
   RECEPTIONIST: [
     { to: '/reception', label: t("Registratura"), end: true },
+    { to: '/patients', label: t("Bemorlar") },
     { to: '/reception/cash', label: t("Kassa"), perm: 'CASH' },
     { to: '/reception/crm', label: t("Mijozlar"), perm: 'CRM' },
     { to: '/reception/stock', label: t("Ombor"), perm: 'STOCK' },
@@ -51,8 +60,21 @@ const NAV = {
     { to: '/doctors', label: t("Shifokorlar"), more: true },
     { to: '/profile', label: t("Profil"), more: true },
   ],
+  // 16.6: kassir faqat kassa bilan, omborchi faqat ombor bilan ishlaydi
+  CASHIER: [
+    { to: '/reception/cash', label: t("Kassa") },
+    { to: '/reception', label: t("Bugungi qabullar"), end: true },
+    { to: '/admin/management', label: t("Hisobot"), perm: 'REPORTS' },
+    { to: '/profile', label: t("Profil") },
+  ],
+  WAREHOUSE: [
+    { to: '/reception/stock', label: t("Ombor") },
+    { to: '/admin/management', label: t("Hisobot"), perm: 'REPORTS' },
+    { to: '/profile', label: t("Profil") },
+  ],
   LABORANT: [
     { to: '/lab', label: t("Tahlillar") },
+    { to: '/patients', label: t("Bemorlar") },
     { to: '/admin/management', label: t("Hisobot"), perm: 'REPORTS' },
     { to: '/profile', label: t("Profil") },
   ],
@@ -65,6 +87,7 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const [open, setOpen] = useState(false)
+  const [nextLang, setNextLang] = useState(null) // bosilgan til: belgi darhol siljiydi, sahifa keyin almashadi
   // Admin belgilagan ruxsat bo'lmasa, menyu bandi ko'rinmaydi (backend ham baribir rad etadi)
   const all = NAV[user?.role ?? 'GUEST'].filter((l) => !l.perm || can(user, l.perm))
   const links = all.filter((l) => !l.more)
@@ -168,7 +191,9 @@ export default function Layout() {
                 </Link>
               </div>
             )}
-            <div className="lang-switch" role="group" aria-label={t('Til')}>
+            <div className="lang-switch" role="group" aria-label={t('Til')}
+              style={{ '--i': Math.max(0, LANGS.findIndex((l) => l.code === (nextLang ?? lang))) }}>
+              <span className="lang-pill" aria-hidden="true" />
               {LANGS.map((l) => (
                 <button
                   key={l.code}
@@ -176,8 +201,11 @@ export default function Layout() {
                   lang={l.code}
                   title={l.label}
                   aria-pressed={lang === l.code}
-                  className={`lang-btn${lang === l.code ? ' is-active' : ''}`}
-                  onClick={() => setLang(l.code)}
+                  className={`lang-btn${(nextLang ?? lang) === l.code ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setNextLang(l.code)
+                    setLang(l.code)
+                  }}
                 >
                   {l.short}
                 </button>
@@ -191,7 +219,10 @@ export default function Layout() {
         {/* Sahifa yuklanayotganda menyu joyida qoladi, faqat kontent qismida kutish belgisi chiqadi */}
         <ErrorBoundary resetKey={location.pathname}>
         <Suspense fallback={<Loading />}>
-          {user?.mustChangePassword ? <ForcePasswordChange /> : <Outlet />}
+          {/* Har bir sahifa yumshoq paydo bo'ladi (key: yo'l o'zgarganda animatsiya qayta boshlanadi) */}
+          <div key={location.pathname} className="page-enter">
+            {user?.mustChangePassword ? <ForcePasswordChange /> : <Outlet />}
+          </div>
         </Suspense>
         </ErrorBoundary>
       </main>

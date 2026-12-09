@@ -51,6 +51,16 @@ export const receptionApi = {
   searchPatients: (q) => api('/api/reception/patients', { params: { q } }),
   createPatient: (data) => api('/api/reception/patients', { method: 'POST', body: data }),
   patientTempPassword: (id) => api(`/api/reception/patients/${id}/temp-password`, { method: 'POST' }),
+  family: (id) => api(`/api/reception/patients/${id}/family`),
+  addFamily: (id, data) => api(`/api/reception/patients/${id}/family`, { method: 'POST', body: data }),
+  updateFamily: (id, memberId, data) => api(`/api/reception/patients/${id}/family/${memberId}`, { method: 'PUT', body: data }),
+}
+
+/** Bemor kartasi: barcha xodimlar (shifokor, registrator, laborant, admin). Har bir ochilish jurnalga yoziladi. */
+export const staffApi = {
+  searchPatients: (q) => api('/api/staff/patients', { params: { q } }),
+  card: (id, memberId) => api(`/api/staff/patients/${id}/card`, { params: { memberId } }),
+  labFile: (r) => downloadFile(`/api/staff/lab-results/${r.id}/file`, r.fileName),
 }
 
 /** Ombor: katalog, kirim, berish, hisobdan chiqarish. */
