@@ -77,4 +77,59 @@ public class TelegramClient {
             return false;
         }
     }
+
+    // ---------- 16.7: tugmali menyular ----------
+
+    /** HTML matn va tugmalar bilan xabar. Xato bo'lsa false (istisno tashlamaydi). */
+    public boolean send(long chatId, BotReply reply) {
+        return post("/sendMessage", body(chatId, reply));
+    }
+
+    /** Tugma bosilganda o'sha xabarni almashtiradi: yangi xabarlar chatni to'ldirmaydi. */
+    public boolean edit(long chatId, long messageId, BotReply reply) {
+        Map<String, Object> b = body(chatId, reply);
+        b.put("message_id", messageId);
+        return post("/editMessageText", b);
+    }
+
+    /** Tugma bosilganini tasdiqlash (aks holda Telegram'da soat belgisi aylanib turadi). text: qisqa bildirishnoma. */
+    public void answerCallback(String callbackId, String text) {
+        Map<String, Object> b = new java.util.HashMap<>();
+        b.put("callback_query_id", callbackId);
+        if (text != null) b.put("text", text);
+        post("/answerCallbackQuery", b);
+    }
+
+    /** Telegram'dagi "Menyu" tugmasida ko'rinadigan buyruqlar, har bir til uchun. */
+    public void setCommands(java.util.List<Map<String, String>> commands, String languageCode) {
+        Map<String, Object> b = new java.util.HashMap<>();
+        b.put("commands", commands);
+        if (languageCode != null) b.put("language_code", languageCode);
+        post("/setMyCommands", b);
+    }
+
+    private static Map<String, Object> body(long chatId, BotReply reply) {
+        Map<String, Object> b = new java.util.HashMap<>();
+        b.put("chat_id", chatId);
+        b.put("text", reply.text());
+        b.put("parse_mode", "HTML");
+        b.put("disable_web_page_preview", true);
+        Map<String, Object> markup = reply.markup();
+        if (markup != null) b.put("reply_markup", markup);
+        return b;
+    }
+
+    private boolean post(String method, Map<String, Object> body) {
+        if (!configured) return false;
+        try {
+            http.post().uri(method).contentType(MediaType.APPLICATION_JSON).body(body).retrieve().toBodilessEntity();
+            return true;
+        } catch (Exception e) {
+            // "message is not modified": foydalanuvchi bir tugmani ikki marta bosdi, xato emas
+            if (!String.valueOf(e.getMessage()).contains("not modified")) {
+                log.warn("Telegram {} bajarilmadi: {}", method, e.getMessage());
+            }
+            return false;
+        }
+    }
 }

@@ -172,12 +172,27 @@ Gmail kuniga 500 tagacha xat yuboradi. Portfolio uchun bu yetarli.
 
 ## 12. Telegram bot (bepul)
 
-Bot quyidagi xabarlarni yuboradi:
-- **Bemorga:** qabul tasdiqlandi, eslatma, tahlil natijasi tayyor, parolni tiklash havolasi.
-- **Shifokorga:** unga yangi qabul yozildi.
-- **Adminga:** shifokordan yangi so'rov keldi, serverda yangi xato chiqdi, zaxira nusxa olinmay qoldi.
+Bot to'liq tugmalar bilan ishlaydi: buyruq yodlash shart emas. Telegram'dagi **Menyu** tugmasida ham buyruqlar ro'yxati bor. Har bir foydalanuvchi o'z rolining menyusini ko'radi:
 
-Bot "long polling" usulida ishlaydi, shuning uchun qo'shimcha domen yoki port sozlash kerak emas.
+| Kim | Botda nima qila oladi |
+|---|---|
+| **Bemor** | 🗓 Qabullarim (bir bosishda bekor qilish), ➕ Qabulga yozilish (mutaxassislik → shifokor → kun → vaqt), 🎫 Navbatim (talon raqami va oldingizda necha kishi borligi), 🧪 Tahlil natijalari, 🏥 Klinika manzili va xaritasi, 🌐 Til |
+| **Shifokor** | 📅 Bugungi va 📆 ertangi jadval (kim keldi, kim kutmoqda); yangi qabul yozilganda xabar |
+| **Registrator, kassir** | 📊 Bugungi holat: qabullar, kutayotganlar, yakunlanganlar, tushum (kassa ruxsati bo'lsa) |
+| **Laborant** | 🧪 Tahlil navbati |
+| **Omborchi** | 📦 Kam qolgan va muddati yaqinlashayotgan dorilar |
+| **Admin** | 📊 Bugungi holat: tushum, yangi bemorlar, kutayotgan so'rovlar, ochiq xatolar; yangi so'rov, server xatosi va zaxira muammosi haqida darhol xabar |
+
+Qabul haqidagi xabarlarda ham tugmalar bor: "Qabullarim", "Navbatim", bekor qilinganda esa "Boshqa vaqtga yozilish".
+
+**Bot xavfsizligi:**
+- Bot faqat shaxsiy chatda ishlaydi, guruhda ishlamaydi.
+- Ulanmagan chat faqat klinika ma'lumotini ko'radi.
+- Saytdagi barcha qoidalar botda ham amal qiladi: bekor qilish muddati, band vaqt, faqat o'z qabulini boshqarish mumkin.
+- Bitta chat juda ko'p bossa, ortiqcha bosishlar e'tiborsiz qoldiriladi.
+- Tahlil fayllari Telegram'ga yuborilmaydi: ular saytda, parol bilan ochiladi.
+
+### Ulash
 
 1. Telegram'da **@BotFather** ni oching → `/newbot`.
    - Nomi: `BaxaMed klinikasi`.
@@ -186,9 +201,11 @@ Bot "long polling" usulida ishlaydi, shuning uchun qo'shimcha domen yoki port so
    ```
    TELEGRAM_BOT_TOKEN=7412345678:AAH...
    ```
-3. `docker compose -f docker-compose.prod.yml --profile tunnel up -d`
-4. Saytda **Profil → Telegram → "Ulash"** tugmasini bosing. Telegram ochiladi, u yerda **Start** ni bosing. Admin, shifokor va bemor ham shunday ulaydi.
-5. Tekshirish: "Parolni unutdim" sahifasida endi "Telegram'ga" yo'li ham ko'rinadi.
+3. `powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1` buyrug'ini bajaring (yoki `docker compose -f docker-compose.prod.yml --profile tunnel up -d`).
+4. Tekshiring: `docker compose -f docker-compose.prod.yml logs api | findstr Telegram`. Unda `Telegram bot ishga tushdi: @baxamed_klinika_bot` chiqishi kerak.
+5. Saytda **Profil → Telegram → "Ulash"** tugmasini bosing. Telegram ochiladi, u yerda **Start** ni bosing va menyu chiqadi.
+
+Ixtiyoriy: BotFather'da `/setuserpic` buyrug'i bilan botga rasm, `/setdescription` buyrug'i bilan esa qisqa tavsif qo'yish mumkin. Masalan: "BaxaMed klinikasi: qabulga yozilish, navbat va tahlil natijalari".
 
 Token parol kabi maxfiy: uni hech kimga bermang va GitHub'ga yuklamang (`.env` `.gitignore` da).
 

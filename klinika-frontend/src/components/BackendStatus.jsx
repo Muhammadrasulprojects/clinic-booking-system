@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { t } from '../i18n/index.js'
 
 /** Backend shu versiyada bo'lishi kerak (klinika-backend: config/VersionController.VERSION). */
-export const EXPECTED_VERSION = '16.6'
+export const EXPECTED_VERSION = '16.7'
 export const EXPECTED_SCHEMA = 23
 
 /**

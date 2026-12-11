@@ -52,3 +52,17 @@ test('parolni tiklash: eskirgan havola darhol aytiladi', async ({ page, api }) =
   await expect(page.getByText('Havola eskirgan yoki allaqachon ishlatilgan')).toBeVisible()
   await expect(page.getByRole('link', { name: "Yangi havola so'rash" })).toBeVisible()
 })
+
+test('bosh sahifa: 3D sahna yuklanadi va "Keyingi shakl" shaklni almashtiradi', async ({ page }) => {
+  await page.goto('/')
+  const fact = page.locator('.hero3d-fact')
+  await expect(fact).toContainText('Klinika belgisi')
+  const canvas = page.locator('canvas.hero3d-canvas')
+  await expect(canvas).toHaveCount(1)
+  // WebGL bo'lmagan muhitda sahna yuklanmaydi, sahifa esa baribir ishlaydi (CSS fon)
+  if (await canvas.evaluate((c) => c.classList.contains('is-ready')).catch(() => false)) {
+    await page.getByRole('button', { name: /Keyingi shakl/ }).click()
+    await expect(fact).toContainText('Yurak')
+  }
+  await expect(page.locator('.stat').first()).toContainText('+')
+})

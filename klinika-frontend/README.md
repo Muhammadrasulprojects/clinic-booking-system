@@ -342,3 +342,21 @@ Har bir rol (mehmon, bemor, shifokor, registrator, laborant, admin) uchun 51 sah
   - har bir rol sahifalarida qulaylik (axe, WCAG 2.1 AA);
   - telefon o'lchami.
 - **CI:** `.github/workflows/ci.yml`: lint, build va brauzer testlari.
+
+## 16.7: 3D bosh sahifa
+- **"Tirik zarralar" sahnasi** (`pages/home/particleScene.js`, Three.js): 14 000 ta nuqta (telefonda 6 500) navbatma-navbat yig'iladi:
+  - klinika belgisi → uradigan yurak → aylanayotgan DNK → "BaxaMed" yozuvi → hujayra.
+  - O'tishlar GPU'da hisoblanadi: girdob va har nuqtaning o'z kechikishi bilan.
+  - Sichqoncha zarralarni itaradi, bosilganda zarb to'lqini chiqadi va keyingi shaklga o'tiladi.
+  - Har bir shakl ostida qisqa, haqiqiy fakt chiqadi.
+- **Sahifa elementlari:**
+  - so'zlar birin-ketin ko'tariladigan sarlavha;
+  - qorong'i qism ustida shaffof sarlavha paneli;
+  - sanab chiqadigan raqamlar (tajriba yili, yo'nalish va shifokorlar soni API'dan);
+  - sichqoncha ortidan 3D og'adigan mutaxassislik kartalari;
+  - aylantirganda paydo bo'ladigan bo'limlar (`hooks/useReveal.js`).
+- **Ishlash tezligi:**
+  - Three.js faqat bosh sahifada, alohida faylda yuklanadi (~119 KB gzip).
+  - Sahna ko'rinmay qolganda to'xtaydi.
+  - WebGL bo'lmasa, CSS fon qoladi.
+  - `prefers-reduced-motion` yoqilgan bo'lsa, bitta tinch kadr chiziladi.

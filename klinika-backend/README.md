@@ -642,3 +642,21 @@ Versiya: `{"version":"16.5","schema":22}`.
 - **O'rnatish:** `deploy/deploy.ps1` `.env` ni tekshiradi yoki tiklaydi, saytni yig'adi va API versiyasini ko'rsatadi.
 
 Versiya: `{"version":"16.6","schema":23}`.
+
+## 16.7-versiya: kuchaytirilgan Telegram bot (migratsiya yo'q)
+
+- **Tugmali menyular:** `BotRouter`, `BotReply`, inline klaviatura (`callback_data` qisqa kodlar). Tugma bosilganda xabar almashtiriladi (`editMessageText`), shuning uchun chat to'lib ketmaydi. Telegram'ning "Menyu" tugmasidagi buyruqlar uz/ru/en tillarida (`setMyCommands`).
+- **Rolga qarab:**
+  - bemor: qabullar (bekor qilish bilan), botda qabulga yozilish (4 qadam, `AppointmentService.book` orqali), navbat va talon, natijalar;
+  - shifokor: bugungi va ertangi jadval;
+  - registrator, kassir, admin: bugungi ko'rsatkichlar;
+  - laborant: tahlil navbati;
+  - omborchi: ombor ogohlantirishlari.
+- **Qoidalar:**
+  - Har bir amal xizmat qatlami orqali, foydalanuvchi nomidan bajariladi (`SecurityContext`), shuning uchun audit va qoidalar saytdagidek ishlaydi.
+  - Bot faqat haqiqiy (demo emas) shifokorlarni ko'rsatadi.
+  - Chat bo'yicha cheklov: 10 soniyada 15 ta so'rov.
+- **Qabul xabarlari** tugmali va HTML formatda.
+- **Test:** `Stage167IntegrationTest`. Unda botda to'liq yozilish va bekor qilish, ulanmagan chat, begona qabulni bekor qilib bo'lmasligi, shifokor jadvali va admin ko'rsatkichlari tekshiriladi.
+
+Versiya: `{"version":"16.7","schema":23}`.

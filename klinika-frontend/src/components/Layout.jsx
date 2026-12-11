@@ -94,6 +94,20 @@ export default function Layout() {
   const more = all.filter((l) => l.more)
   const [pending, setPending] = useState(0)
 
+  // Bosh sahifaning qorong'i 3D qismi ustida sarlavha shaffof va oq matnli; pastga tushilgach odatiy holiga qaytadi
+  const isHome = location.pathname === '/'
+  const [overHero, setOverHero] = useState(isHome)
+  useEffect(() => {
+    if (!isHome) {
+      setOverHero(false)
+      return undefined
+    }
+    const onScroll = () => setOverHero(window.scrollY < window.innerHeight * 0.82 - 64)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [isHome])
+
   // Administratorga kutilayotgan so'rovlar soni nishonchada ko'rinadi (yangi so'rov kelishi bilan)
   const [requestsVersion, setRequestsVersion] = useState(0)
   useLive(user?.role === 'ADMIN' ? 'requests' : null, () => setRequestsVersion((v) => v + 1))
@@ -135,7 +149,7 @@ export default function Layout() {
           </div>
         </div>
       )}
-      <header className="header">
+      <header className={`header${overHero && !open ? ' header-dark' : ''}`}>
         <div className="container header-inner">
           <Link to="/" className="brand">
             <span className="brand-mark" aria-hidden="true" />
