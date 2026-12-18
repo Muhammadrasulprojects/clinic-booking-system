@@ -19,7 +19,7 @@ const EXPORTS = [
   { type: 'payments', label: t("Barcha to'lovlar") },
 ]
 
-/** Admin hisoboti: pul, qabullar, bemorlar. Jadvallarni Excel'da ochiladigan CSV qilib yuklab olish mumkin. */
+/** Admin hisoboti: pul, qabullar, bemorlar. Jadvallarni chiroyli Excel (.xlsx) fayli qilib yuklab olish mumkin. */
 export default function AdminReportsPage() {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(toISODate(new Date()))
@@ -109,7 +109,7 @@ export default function AdminReportsPage() {
             <div className="head-actions">
               {EXPORTS.map((x) => (
                 <button key={x.type} type="button" className="btn btn-ghost btn-sm" onClick={() => exportCsv(x.type)}>
-                  {t("{0} (CSV)", { 0: x.label })}
+                  {t("{0} (Excel)", { 0: x.label })}
                 </button>
               ))}
             </div>

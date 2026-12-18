@@ -36,7 +36,10 @@ public class QueueController {
 
     /** Ochiq: jonli oqim. Brauzerda: new EventSource('/api/queue/stream'). */
     @GetMapping(value = "/api/queue/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream() {
+    public SseEmitter stream(jakarta.servlet.http.HttpServletResponse response) {
+        // 16.9: Cloudflare va boshqa proksilar oqimni siqmasin va bufferlamasin (aks holda ekran kechikib yangilanadi)
+        response.setHeader("Cache-Control", "no-cache, no-transform");
+        response.setHeader("X-Accel-Buffering", "no");
         boolean demo = world.demo();
         return broadcaster.subscribe(queueService.board(demo), demo);
     }

@@ -69,6 +69,21 @@ public class OrderController {
         return orderService.labDone();
     }
 
+    @GetMapping("/lab/orders/cancelled")
+    public List<OrderResponse> cancelled() {
+        return orderService.labCancelled();
+    }
+
+    /** 16.11: laborant buyurtmani sababi bilan bekor qiladi. Body: {"reason": "..."} */
+    @PostMapping("/lab/orders/{id}/cancel")
+    public OrderResponse labCancel(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id,
+                                   @Valid @RequestBody CancelRequest req) {
+        return orderService.labCancel(current.id(), id, req.reason());
+    }
+
+    public record CancelRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 300) String reason) {
+    }
+
     @PatchMapping("/lab/orders/{id}/start")
     public OrderResponse start(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
         return orderService.start(current.id(), id);

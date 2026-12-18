@@ -131,6 +131,47 @@ class Stage167IntegrationTest {
         assertThat(pulse.text()).contains("Qabullar", "Tushum", "Ochiq xatolar");
     }
 
+    @Test
+    void menusFollowRolesAndPermissions() {
+        // Bemor: dorilar va to'lovlar (16.12)
+        User patient = user(Role.PATIENT, false);
+        long pc = linkChat(patient);
+        assertThat(buttons(router.onText(pc, "/menu", "uz"))).contains("md", "pay");
+        assertThat(router.onText(pc, "/dorilar", "uz").text()).contains("Bugungi dorilar");
+        assertThat(router.onText(pc, "/tolovlar", "uz").text()).contains("Qarz yo'q");
+        // Bemor xodim bo'limini ocholmaydi
+        assertThat(router.onCallback(pc, "cs", "uz").text()).doesNotContain("Kassa");
+
+        // Registrator: standart ruxsatlar bilan ertangi qabullar va qo'ng'iroqlar bor
+        User rec = user(Role.RECEPTIONIST, false);
+        long rc = linkChat(rec);
+        assertThat(buttons(router.onText(rc, "/menu", "uz"))).contains("st", "tm", "cr", "cs", "sk");
+        assertThat(router.onCallback(rc, "tm", "uz").text()).contains("qabul");
+        assertThat(router.onCallback(rc, "cr", "uz").text()).contains("qo'ng'iroq");
+
+        // Admin ombor va CRM ruxsatini olib qo'ydi: tugmalar ham, buyruqlar ham yo'q
+        rec.setPermissions("APPOINTMENTS,CASH");
+        userRepository.save(rec);
+        List<String> after = buttons(router.onText(rc, "/menu", "uz"));
+        assertThat(after).contains("tm", "cs").doesNotContain("sk", "cr");
+        assertThat(router.onCallback(rc, "sk", "uz").text()).doesNotContain("Ombor holati");
+        assertThat(router.onCallback(rc, "cr", "uz").text()).doesNotContain("qo'ng'iroq qilish kerak");
+
+        // Omborchidan ombor olinsa, menyuda ombor yo'q
+        User wh = user(Role.WAREHOUSE, false);
+        wh.setPermissions("");
+        userRepository.save(wh);
+        long wc = linkChat(wh);
+        assertThat(buttons(router.onText(wc, "/menu", "uz"))).doesNotContain("sk");
+
+        // Admin: hafta va tizim
+        User admin = user(Role.ADMIN, false);
+        long ac = linkChat(admin);
+        assertThat(buttons(router.onText(ac, "/menu", "uz"))).contains("wk", "sy", "tm", "cr", "lq");
+        assertThat(router.onCallback(ac, "wk", "uz").text()).contains("Oxirgi 7 kun", "Saytga kirganlar");
+        assertThat(router.onCallback(ac, "sy", "uz").text()).contains("Tizim holati", "Ochiq xatolar");
+    }
+
     private long linkChat(User u) {
         long chat = 900_000L + u.getId();
         u.setTelegramChatId(chat);

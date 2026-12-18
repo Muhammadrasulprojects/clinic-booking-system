@@ -88,7 +88,7 @@ export default function HomePage() {
 
       <section className="stats-band" aria-label={t("Klinika raqamlarda")}>
         <div className="container">
-          <div className="stats-grid">
+          <div className="home-stats">
             <Stat value={years} suffix="+" label={t("yil tajriba")} />
             <Stat value={specialties?.length} label={t("yo'nalish")} />
             <Stat value={doctors?.totalElements} label={t("shifokor")} />
@@ -192,7 +192,7 @@ function Stat({ value, suffix = '', label }) {
     }
   }, [value])
   return (
-    <div className="stat" ref={ref}>
+    <div className="home-stat" ref={ref}>
       <strong>{value == null ? '—' : `${shown}${suffix}`}</strong>
       <span>{label}</span>
     </div>

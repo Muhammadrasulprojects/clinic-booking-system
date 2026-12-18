@@ -58,13 +58,13 @@ public class BackupStatusService {
             java.util.regex.Pattern.compile("[A-Za-z0-9_.-]{1,120}\\.(dump|tar\\.gz)");
 
     /**
-     * Yuklab olish uchun: faqat daily/ yoki weekly/ ichidagi nusxa fayli (nomda "../" va boshqa yo'llar bo'lmaydi).
+     * Yuklab olish uchun: faqat daily/, weekly/ yoki monthly/ ichidagi nusxa fayli (nomda "../" va boshqa yo'llar bo'lmaydi).
      */
     public Path resolve(String name) {
         if (name == null || !SAFE_NAME.matcher(name).matches()) {
             throw new uz.klinika.common.NotFoundException("Nusxa topilmadi");
         }
-        for (String sub : List.of("daily", "weekly")) {
+        for (String sub : List.of("daily", "weekly", "monthly")) {
             Path folder = dir.resolve(sub).normalize();
             Path file = folder.resolve(name).normalize();
             if (file.startsWith(folder) && Files.isRegularFile(file)) return file;
@@ -79,6 +79,7 @@ public class BackupStatusService {
         List<BackupFile> files = new ArrayList<>();
         files.addAll(list("daily"));
         files.addAll(list("weekly"));
+        files.addAll(list("monthly"));
         files.sort(Comparator.comparing(BackupFile::createdAt).reversed());
         long total = files.stream().mapToLong(BackupFile::sizeBytes).sum();
         LocalDateTime heartbeat = modified(dir.resolve("heartbeat"));

@@ -16,25 +16,45 @@ export default function MyMedicationsPage() {
   const [actionError, setActionError] = useState(null)
   const today = toISODate(new Date())
 
+  // 16.10: "Ichdim" belgilari darhol ko'rinadi (server javobi kelguncha kutilmaydi), xato bo'lsa qaytariladi
+  const [overrides, setOverrides] = useState({})
+  const plans = (data ?? []).map((p) => (overrides[p.id] ? { ...p, ...overrides[p.id] } : p))
+
+  const markIntake = async (plan, time) => {
+    setActionError(null)
+    const before = plan.takenToday ?? []
+    const taken = !before.includes(time)
+    const takenToday = taken ? [...before, time].sort() : before.filter((x) => x !== time)
+    setOverrides((o) => ({ ...o, [plan.id]: { takenToday, takenTotal: (plan.takenTotal ?? 0) + (taken ? 1 : -1) } }))
+    try {
+      const saved = await appointmentApi.markIntake(plan.id, today, time, taken)
+      setOverrides((o) => ({ ...o, [plan.id]: saved }))
+    } catch (err) {
+      setOverrides((o) => ({ ...o, [plan.id]: undefined }))
+      setActionError(err.message)
+    }
+  }
+
   const toggle = async (plan) => {
     setActionError(null)
     try {
-      await appointmentApi.setMedication(plan.id, !plan.enabled)
+      const saved = await appointmentApi.setMedication(plan.id, !plan.enabled)
+      setOverrides((o) => ({ ...o, [plan.id]: saved }))
       reload()
     } catch (err) {
       setActionError(err.message)
     }
   }
 
-  const active = (data ?? []).filter((p) => p.endDate >= today)
-  const finished = (data ?? []).filter((p) => p.endDate < today)
+  const active = plans.filter((p) => p.endDate >= today)
+  const finished = plans.filter((p) => p.endDate < today)
 
   return (
     <div className="container page narrow">
       <RecordsTabs />
       <div className="page-head"><h1>{t('Dorilar')}</h1></div>
       <p className="muted measure">
-        {t("Shifokor yozgan dorilar va ichish vaqtlari. Vaqti kelganda Telegram'ga eslatma keladi, kerak bo'lmasa o'chirib qo'yishingiz mumkin.")}
+        {t("Shifokor yozgan dorilar va ichish vaqtlari. Dorini ichganingizda vaqtini bosib belgilang. Vaqti kelganda Telegram'ga eslatma keladi, kerak bo'lmasa o'chirib qo'yishingiz mumkin.")}
       </p>
       {tg && tg.available && !tg.linked && (
         <Alert tone="info">
@@ -49,7 +69,7 @@ export default function MyMedicationsPage() {
       ) : data && (
         <>
           <ul className="med-list">
-            {active.map((p) => <Plan key={p.id} plan={p} today={today} onToggle={toggle} />)}
+            {active.map((p) => <Plan key={p.id} plan={p} today={today} onToggle={toggle} onIntake={markIntake} />)}
           </ul>
           {finished.length > 0 && (
             <>
@@ -63,14 +83,35 @@ export default function MyMedicationsPage() {
   )
 }
 
-function Plan({ plan, today, onToggle }) {
+function Plan({ plan, today, onToggle, onIntake }) {
   const finished = plan.endDate < today
+  const started = plan.startDate <= today
   const left = Math.max(0, Math.round((new Date(plan.endDate) - new Date(today)) / 86400000) + 1)
+  const taken = plan.takenToday ?? []
   return (
     <li className={`med${finished || !plan.enabled ? ' is-off' : ''}`}>
       <div>
         <strong>{plan.drugName}</strong>{plan.dosage && <span className="muted"> · {plan.dosage}</span>}
-        <div className="med-times">{plan.times.map((time) => <span key={time} className="chip">{time}</span>)}</div>
+        {!finished && started && onIntake ? (
+          <div className="med-times" role="group" aria-label={t('Bugungi dozalar')}>
+            {plan.times.map((time) => {
+              const done = taken.includes(time)
+              return (
+                <button key={time} type="button" className={`chip intake${done ? ' is-done' : ''}`} aria-pressed={done}
+                  title={done ? t('Belgini olib tashlash') : t('Ichdim deb belgilash')} onClick={() => onIntake(plan, time)}>
+                  {done ? '✓ ' : ''}{time}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="med-times">{plan.times.map((time) => <span key={time} className="chip">{time}</span>)}</div>
+        )}
+        {plan.dueTotal > 0 && (
+          <div className="small med-progress">
+            {t('Ichilgan: {0} / {1} doza', { 0: plan.takenTotal, 1: plan.dueTotal })}
+          </div>
+        )}
         <div className="muted small">
           {plan.personName} · {formatDayMonth(plan.startDate)} – {formatDayMonth(plan.endDate)}
           {!finished && ` · ${t('{n} kun qoldi', { n: left })}`}

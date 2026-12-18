@@ -43,6 +43,16 @@ public class ErrorLogService {
         record("SERVER", message, sw.toString(), firstFrame, path, null, null);
     }
 
+    /**
+     * Xat yuborilmadi (16.9): sabab turi (AUTH, CONNECT ...) bo'yicha bitta yozuv, server javobidagi o'zgaruvchan
+     * raqamlar yozuvlarni ko'paytirmaydi. Alohida tranzaksiyada: ro'yxatdan o'tish bekor bo'lsa ham jurnalda qoladi.
+     */
+    @org.springframework.transaction.annotation.Transactional(
+            propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void mail(String category, String message, String detail) {
+        record("SERVER", "Email yuborilmadi: " + message, detail, "mail:" + category, "email", null, null);
+    }
+
     public void client(String message, String stack, String path, String userAgent, String version) {
         String firstLine = stack == null ? "" : stack.lines().skip(1).findFirst().orElse("").trim();
         record("CLIENT", message, stack, firstLine, path, userAgent, version);

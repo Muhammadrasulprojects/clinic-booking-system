@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { adminApi, specialtyApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
+import Avatar from '../../components/Avatar.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
@@ -33,9 +34,12 @@ export default function AdminDoctorsPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  const onSaved = (doctor, isNew) => {
+  const onSaved = (doctor, isNew, photoError) => {
     setEditing(null)
-    setNotice(isNew ? t("{0} qo'shildi", { 0: doctor.fullName }) : t("{0} ma'lumotlari saqlandi", { 0: doctor.fullName }))
+    const done = isNew ? t("{0} qo'shildi", { 0: doctor.fullName }) : t("{0} ma'lumotlari saqlandi", { 0: doctor.fullName })
+    setNotice(photoError
+      ? `${done}. ${t("Lekin rasm yuklanmadi: {0}. \"Tahrirlash\" orqali qaytadan yuklang.", { 0: photoError })}`
+      : done)
     reload()
   }
 
@@ -75,8 +79,13 @@ export default function AdminDoctorsPage() {
               {data?.content.map((d) => (
                 <tr key={d.id} className={d.active ? '' : 'is-off'}>
                   <td>
-                    {d.fullName}
-                    <div className="muted small">{d.phone ?? t("Telefon yo'q")}</div>
+                    <div className="person-cell">
+                      <Avatar name={d.fullName} src={d.photoUrl} size="sm" />
+                      <div>
+                        {d.fullName}
+                        <div className="muted small">{d.phone ?? t("Telefon yo'q")}</div>
+                      </div>
+                    </div>
                   </td>
                   <td>{t(d.specialty.name)}</td>
                   <td>{d.room ?? '—'}</td>
@@ -149,14 +158,40 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
     slotMinutes: doctor?.slotMinutes ?? 30,
     roomId: doctor?.roomId ?? '',
     consultationPrice: 150000,
-    photoUrl: doctor?.photoUrl ?? '',
     bio: doctor?.bio ?? '',
   })
+  // 16.9: rasm kompyuter yoki telefondan yuklanadi (havola yozish shart emas)
+  const [photo, setPhoto] = useState({ blob: null, preview: doctor?.photoUrl ?? null, removed: false })
+  const [photoError, setPhotoError] = useState(null)
+  const fileRef = useRef(null)
+  useEffect(() => () => {
+    if (photo.blob && photo.preview) URL.revokeObjectURL(photo.preview)
+  }, [photo])
   const [error, setError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // xuddi shu faylni qayta tanlash ham ishlasin
+    if (!file) return
+    setPhotoError(null)
+    if (!file.type.startsWith('image/')) return setPhotoError(t('Rasm faylini tanlang (JPG yoki PNG)'))
+    if (file.size > 20 * 1024 * 1024) return setPhotoError(t('Rasm hajmi 20 MB dan oshmasin'))
+    try {
+      const blob = await squarePhoto(file)
+      setPhoto({ blob, preview: URL.createObjectURL(blob), removed: false })
+    } catch {
+      setPhotoError(t("Bu rasmni ochib bo'lmadi. JPG yoki PNG rasm tanlang"))
+    }
+  }
+
+  const removePhoto = () => {
+    setPhotoError(null)
+    setPhoto({ blob: null, preview: null, removed: true })
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -170,7 +205,7 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
       experienceYears: Number(form.experienceYears),
       slotMinutes: Number(form.slotMinutes),
       roomId: form.roomId ? Number(form.roomId) : null,
-      photoUrl: form.photoUrl || null,
+      photoUrl: doctor?.photoUrl ?? null, // rasm alohida so'rov bilan (pastda) yuklanadi yoki o'chiriladi
       bio: form.bio || null,
     }
     try {
@@ -182,7 +217,15 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
             consultationPrice: Number(form.consultationPrice),
           })
         : await adminApi.updateDoctor(doctor.id, payload)
-      onSaved(saved, isNew)
+      // Ma'lumotlar saqlandi; endi rasm. U yuklanmasa ham shifokor saqlangan bo'ladi (xabarda aytiladi)
+      let photoFailed = null
+      try {
+        if (photo.blob) await adminApi.uploadDoctorPhoto(saved.id, photo.blob)
+        else if (photo.removed && doctor?.photoUrl) await adminApi.removeDoctorPhoto(saved.id)
+      } catch (err) {
+        photoFailed = err.message
+      }
+      onSaved(saved, isNew, photoFailed)
     } catch (err) {
       setError(err.message)
       setFieldErrors(err.fieldErrors ?? {})
@@ -207,6 +250,27 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
     >
       <form id="doctor-form" className="form-grid" onSubmit={submit} noValidate>
         <Alert>{error}</Alert>
+        <div className="photo-field span-2">
+          <Avatar name={form.fullName || '?'} src={photo.preview} size="xl" />
+          <div className="photo-field-text">
+            <strong>{t('Rasm')}</strong>
+            <p className="muted small">{t("Kompyuter yoki telefondan tanlang: rasm kvadrat qilib qirqiladi, yuz tepada bo'lsin.")}</p>
+            <div className="row-actions">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()}>
+                {photo.preview ? t('Boshqa rasm tanlash') : t('Rasm yuklash')}
+              </button>
+              {photo.preview && (
+                <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={removePhoto}>
+                  {t('Rasmni olib tashlash')}
+                </button>
+              )}
+            </div>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/*" className="visually-hidden"
+              tabIndex={-1} aria-label={t('Rasm yuklash')} data-testid="doctor-photo-input" onChange={pickPhoto} />
+            {photoError && <p className="field-error">{photoError}</p>}
+            {photo.blob && <p className="muted small">{t('Rasm "Saqlash" bosilganda yuklanadi.')}</p>}
+          </div>
+        </div>
         {isNew && (
           <>
             <Field label={t("Email (login)")} name="email" type="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
@@ -242,11 +306,34 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
             value={form.consultationPrice} onChange={onChange} error={fieldErrors.consultationPrice}
             hint={t("Boshqa xizmatlarni keyin \"Xizmatlar\" tugmasi orqali qo'shasiz")} />
         )}
-        <Field label={t("Rasm havolasi")} name="photoUrl" type="url" placeholder="https://" value={form.photoUrl}
-          onChange={onChange} error={fieldErrors.photoUrl} />
         <Field label={t("Shifokor haqida")} name="bio" as="textarea" value={form.bio} onChange={onChange}
           error={fieldErrors.bio} className="span-2" />
       </form>
     </Modal>
   )
+}
+
+/**
+ * Rasmni brauzerning o'zida kvadrat qilib kichraytiradi (600x600 JPEG, ~60-150 KB). Telefon rasmi bir necha MB
+ * bo'lsa ham tez yuklanadi, ichidagi EXIF ma'lumotlari (masalan, suratga olingan joy) serverga bormaydi.
+ * Tik (portret) rasmda yuqori qismi olinadi: odatda yuz shu yerda bo'ladi.
+ */
+export async function squarePhoto(file, size = 600) {
+  const bitmap = await createImageBitmap(file)
+  const side = Math.min(bitmap.width, bitmap.height)
+  const sx = (bitmap.width - side) / 2
+  const sy = bitmap.height > bitmap.width ? (bitmap.height - side) * 0.2 : (bitmap.height - side) / 2
+  const out = Math.min(size, side)
+  const canvas = document.createElement('canvas')
+  canvas.width = out
+  canvas.height = out
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#ffffff' // shaffof PNG qora fonga aylanmasin
+  ctx.fillRect(0, 0, out, out)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, out, out)
+  bitmap.close?.()
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob'))), 'image/jpeg', 0.86)
+  })
 }

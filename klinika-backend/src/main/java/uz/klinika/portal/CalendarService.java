@@ -23,6 +23,7 @@ import uz.klinika.user.UserRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -37,6 +38,7 @@ import java.util.List;
 public class CalendarService {
 
     static final String CLINIC = "BaxaMed klinikasi, Toshkent";
+    static final String PHONE = "+998 71 200 00 00";
     static final int ALARM_MINUTES = 120;
 
     private final AppointmentRepository appointmentRepository;
@@ -100,7 +102,10 @@ public class CalendarService {
                             doctor.getId(), now.minusDays(7), now.plusDays(90))
                     .stream().filter(a -> a.getStatus().isActive() || a.getStatus() == AppointmentStatus.COMPLETED)
                     .map(a -> doctorEvent(a, lang)).toList();
-            return Ics.calendar(I18n.pick(lang, "BaxaMed: qabullarim", "BaxaMed: мои приёмы", "BaxaMed: my appointments"),
+            return Ics.calendar(new Ics.Meta(I18n.pick(lang, "BaxaMed: qabullarim", "BaxaMed: мои приёмы", "BaxaMed: my appointments"),
+                    I18n.pick(lang, "Qabullar jadvali (7 kun oldin va 90 kun oldinga). Soatiga yangilanadi.",
+                            "График приёмов (7 дней назад и 90 вперёд). Обновляется ежечасно.",
+                            "Appointment schedule (7 days back, 90 ahead). Refreshes hourly.")),
                     events, clock.instant());
         }
         List<Ics.Event> events = appointmentRepository.findByPatientIdAndStartAtGreaterThanEqual(user.getId(),
@@ -108,7 +113,10 @@ public class CalendarService {
                 .stream().filter(a -> a.getStartAt().isBefore(now.plusDays(90)))
                 .filter(a -> a.getStatus().isActive() || a.getStatus() == AppointmentStatus.COMPLETED)
                 .map(a -> patientEvent(a, lang)).toList();
-        return Ics.calendar(I18n.pick(lang, "BaxaMed qabullari", "Приёмы в BaxaMed", "BaxaMed appointments"),
+        return Ics.calendar(new Ics.Meta(I18n.pick(lang, "BaxaMed qabullari", "Приёмы в BaxaMed", "BaxaMed appointments"),
+                I18n.pick(lang, "BaxaMed klinikasidagi qabullaringiz. Bir kun va 2 soat oldin eslatadi, soatiga yangilanadi.",
+                        "Ваши приёмы в клинике BaxaMed. Напоминание за день и за 2 часа, обновляется ежечасно.",
+                        "Your BaxaMed clinic appointments. Reminders a day and 2 hours before; refreshes hourly.")),
                 events, clock.instant());
     }
 
@@ -116,36 +124,86 @@ public class CalendarService {
         String doctor = a.getDoctor().getUser().getFullName();
         String specialty = NotificationTexts.specialty(a.getDoctor().getSpecialty().getName(), lang);
         String room = a.getDoctor().getRoom() == null ? null : a.getDoctor().getRoom().getName();
-        String summary = I18n.pick(lang, "Qabul: ", "Приём: ", "Appointment: ") + specialty
-                + (a.getFamilyMemberId() != null ? " (" + a.getPersonName() + ")" : "");
-        StringBuilder description = new StringBuilder();
-        description.append(I18n.pick(lang, "Shifokor: ", "Врач: ", "Doctor: ")).append(doctor);
-        if (a.getServiceName() != null) {
-            description.append('\n').append(I18n.pick(lang, "Xizmat: ", "Услуга: ", "Service: ")).append(a.getServiceName());
+        boolean member = a.getFamilyMemberId() != null;
+        String summary = mark(a) + I18n.pick(lang, "Qabul: ", "Приём: ", "Visit: ") + specialty + " · " + shortName(doctor)
+                + (member ? " (" + a.getPersonName() + ")" : "");
+        List<String> lines = new ArrayList<>();
+        lines.add(state(a, lang));
+        lines.add("");
+        lines.add(I18n.pick(lang, "Shifokor: ", "Врач: ", "Doctor: ") + doctor);
+        lines.add(I18n.pick(lang, "Yo'nalish: ", "Направление: ", "Specialty: ") + specialty);
+        if (a.getServiceName() != null) lines.add(I18n.pick(lang, "Xizmat: ", "Услуга: ", "Service: ") + a.getServiceName());
+        if (room != null) lines.add(I18n.pick(lang, "Xona: ", "Кабинет: ", "Room: ") + room);
+        if (member) lines.add(I18n.pick(lang, "Bemor: ", "Пациент: ", "Patient: ") + a.getPersonName());
+        lines.add("");
+        if (a.getStatus().isActive()) {
+            lines.add(I18n.pick(lang,
+                    "10 daqiqa oldin keling, pasport yoki ID-kartani oling.",
+                    "Приходите за 10 минут, возьмите паспорт или ID-карту.",
+                    "Please arrive 10 minutes early with your passport or ID card."));
+            lines.add(I18n.pick(lang,
+                    "Ko'chirish yoki bekor qilish (kamida 2 soat oldin): ",
+                    "Перенести или отменить (минимум за 2 часа): ",
+                    "Reschedule or cancel (at least 2 hours ahead): ") + props.mail().siteUrl() + "/my/appointments");
         }
-        if (room != null) description.append('\n').append(I18n.pick(lang, "Xona: ", "Кабинет: ", "Room: ")).append(room);
-        description.append('\n').append(I18n.pick(lang,
-                "Rejangiz o'zgarsa, qabulni kamida 2 soat oldin bekor qiling: ",
-                "Если планы изменятся, отмените приём минимум за 2 часа: ",
-                "If your plans change, cancel at least 2 hours ahead: ")).append(props.mail().siteUrl()).append("/my/appointments");
-        return event(a, summary, description.toString(), room == null ? CLINIC : CLINIC + ", " + room);
+        lines.add(I18n.pick(lang, "Telefon: ", "Телефон: ", "Phone: ") + PHONE);
+        return event(a, summary, String.join("\n", lines), address(lang), props.mail().siteUrl() + "/my/appointments",
+                List.of(1440, ALARM_MINUTES), lang);
     }
 
     private Ics.Event doctorEvent(Appointment a, String lang) {
         // Kalendar Google/Apple serverlariga sinxronlanadi: tashxis yo'q, bemor ismi qisqartirilgan
-        String summary = I18n.pick(lang, "Qabul: ", "Приём: ", "Appointment: ") + shortName(a.getPersonName());
-        String description = a.getServiceName() == null ? null : a.getServiceName();
-        return event(a, summary, description, CLINIC);
+        String summary = mark(a) + shortName(a.getPersonName())
+                + (a.getServiceName() == null ? "" : " · " + a.getServiceName());
+        List<String> lines = new ArrayList<>();
+        lines.add(state(a, lang));
+        if (a.getServiceName() != null) lines.add(I18n.pick(lang, "Xizmat: ", "Услуга: ", "Service: ") + a.getServiceName());
+        if (a.getFamilyMemberId() != null) {
+            lines.add(I18n.pick(lang, "Oila a'zosi (akkaunt egasi orqali yozilgan)", "Член семьи (записан владельцем аккаунта)",
+                    "Family member (booked by the account owner)"));
+        }
+        lines.add(I18n.pick(lang, "Qabullar paneli: ", "Панель приёмов: ", "Appointments panel: ") + props.mail().siteUrl() + "/doctor");
+        return event(a, summary, String.join("\n", lines), CLINIC, props.mail().siteUrl() + "/doctor", List.of(15), lang);
     }
 
-    private Ics.Event event(Appointment a, String summary, String description, String location) {
+    /** Sarlavha boshidagi belgi: kalendarda bir qarashda holat ko'rinadi. */
+    private static String mark(Appointment a) {
+        return switch (a.getStatus()) {
+            case COMPLETED -> "✅ ";
+            case PENDING -> "⏳ ";
+            case CANCELLED, NO_SHOW -> "✖ ";
+            default -> "🩺 ";
+        };
+    }
+
+    private static String state(Appointment a, String lang) {
+        return switch (a.getStatus()) {
+            case CONFIRMED -> I18n.pick(lang, "Holat: tasdiqlangan", "Статус: подтверждён", "Status: confirmed");
+            case PENDING -> I18n.pick(lang, "Holat: shifokor tasdiqlashi kutilmoqda", "Статус: ожидает подтверждения врача",
+                    "Status: awaiting doctor's confirmation");
+            case COMPLETED -> I18n.pick(lang, "Holat: qabul bo'lib o'tdi", "Статус: приём состоялся", "Status: completed");
+            default -> I18n.pick(lang, "Holat: bekor qilingan", "Статус: отменён", "Status: cancelled");
+        };
+    }
+
+    static String address(String lang) {
+        return I18n.pick(lang,
+                "BaxaMed klinikasi, Toshkent, Chilonzor tumani, Bunyodkor shoh ko'chasi, 12",
+                "Клиника BaxaMed, Ташкент, Чиланзарский район, проспект Бунёдкор, 12",
+                "BaxaMed clinic, 12 Bunyodkor Avenue, Chilonzor district, Tashkent");
+    }
+
+    private Ics.Event event(Appointment a, String summary, String description, String location, String url,
+                            List<Integer> alarms, String lang) {
         ZoneId zone = clock.getZone();
         LocalDateTime end = a.getEndAt() != null ? a.getEndAt() : a.getStartAt().plusMinutes(30);
+        boolean cancelled = a.getStatus() == AppointmentStatus.CANCELLED || a.getStatus() == AppointmentStatus.NO_SHOW;
+        String status = cancelled ? "CANCELLED" : a.getStatus() == AppointmentStatus.PENDING ? "TENTATIVE" : "CONFIRMED";
         return new Ics.Event("appointment-" + a.getId() + "@baxamed.uz",
                 a.getStartAt().atZone(zone).toInstant(), end.atZone(zone).toInstant(),
-                summary, description, location,
-                a.getStatus() == AppointmentStatus.CANCELLED || a.getStatus() == AppointmentStatus.NO_SHOW,
-                a.getStatus().isActive() ? ALARM_MINUTES : 0);
+                summary, description, location, url, status,
+                a.getStatus().isActive() ? alarms : List.of(),
+                I18n.pick(lang, "Tibbiy qabul", "Медицинский приём", "Medical appointment"), null);
     }
 
     /** "Aliyev Valijon Karimovich" -> "Aliyev V." */

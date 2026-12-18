@@ -213,6 +213,16 @@ public class BillingService {
         return receiptPdfService.build(inv);
     }
 
+    /** 16.11: bemor o'z hisobini to'lovlar tarixi bilan ochadi. */
+    @Transactional(readOnly = true)
+    public InvoiceResponse getForPatient(Long patientId, Long invoiceId) {
+        InvoiceResponse inv = get(invoiceId);
+        if (!inv.patientId().equals(patientId)) {
+            throw new NotFoundException("Hisob topilmadi");
+        }
+        return inv;
+    }
+
     /** Berilgan kundagi qabullarning hisoblari (qabul bo'yicha qidirish uchun). */
     @Transactional(readOnly = true)
     public List<InvoiceResponse> forDay(LocalDate date) {

@@ -204,6 +204,15 @@ public class PromoService {
 
     // ---------- Do'stingni chaqir ----------
 
+    /** Ro'yxatdan o'tish formasidagi taklif kodi mavjudmi (16.9: noto'g'ri kod jim o'tib ketmaydi). */
+    @Transactional(readOnly = true)
+    public boolean referralCodeExists(String rawCode) {
+        if (rawCode == null || rawCode.isBlank()) return false;
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM users WHERE referral_code = ?", Integer.class,
+                rawCode.trim().toUpperCase(Locale.ROOT));
+        return n != null && n > 0;
+    }
+
     /** Ro'yxatdan o'tishda: taklif kodi to'g'ri bo'lsa, bemor taklif qilgan odamga bog'lanadi. */
     @Transactional
     public void attachInviter(Long newUserId, String rawCode) {

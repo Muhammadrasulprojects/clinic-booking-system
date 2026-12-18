@@ -45,10 +45,10 @@ public class AuthController {
         return cookies.apply(authService.verifyEmail(req.email(), req.code(), ClientInfo.of(http)), response);
     }
 
+    /** activated=true: email ishlamagani uchun kod o'rniga akkaunt darhol faollashtirildi (16.10), endi kirish mumkin. */
     @PostMapping("/verify-email/resend")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resendVerification(@Valid @RequestBody AuthDtos.ForgotPasswordRequest req) {
-        authService.resendVerification(req.email());
+    public java.util.Map<String, Boolean> resendVerification(@Valid @RequestBody AuthDtos.ForgotPasswordRequest req) {
+        return java.util.Map.of("activated", authService.resendVerification(req.email()));
     }
 
     /** "Parolni unutdingizmi?" sahifasi: email va Telegram orqali tiklash yoqilganmi. */

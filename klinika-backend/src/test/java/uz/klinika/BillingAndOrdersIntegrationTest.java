@@ -130,6 +130,12 @@ class BillingAndOrdersIntegrationTest {
         assertThat(paid.status()).isEqualTo(InvoiceStatus.PAID);
         assertThat(paid.payments()).hasSize(2);
 
+        // 16.11: bemor o'z hisobini to'lovlar tarixi bilan ochadi; boshqa bemor ocholmaydi
+        InvoiceResponse mineOne = billingService.getForPatient(paid.patientId(), invoice.id());
+        assertThat(mineOne.payments()).hasSize(2);
+        assertThatThrownBy(() -> billingService.getForPatient(paid.patientId() + 100000, invoice.id()))
+                .isInstanceOf(uz.klinika.common.NotFoundException.class);
+
         CashReport cash = billingService.cash(LocalDate.now(clock));
         assertThat(cash.total().subtract(cashBefore)).isEqualByComparingTo("90000");
         assertThat(cash.byMethod().get(PaymentMethod.CARD)).isGreaterThanOrEqualTo(new BigDecimal("40000"));
@@ -195,11 +201,42 @@ class BillingAndOrdersIntegrationTest {
         assertThat(orderService.labQueue()).noneMatch(o -> o.id().equals(order.id()));
         assertThat(orderService.mine(patientId)).anyMatch(o -> o.id().equals(order.id()));
 
-        // Bajarilgan buyurtmaga qayta natija yuklab bo'lmaydi, shifokor ham bekor qila olmaydi
-        assertThatThrownBy(() -> orderService.uploadResult(laborant.getId(), order.id(), "Yana",
-                new MockMultipartFile("file", "qon.pdf", "application/pdf", pdf), true))
-                .isInstanceOf(BadRequestException.class);
+        // 16.12: bajarilgan buyurtmaga 24 soat ichida yana fayl qo'shiladi (holat o'zgarmaydi, bemorga qayta xabar yo'q);
+        // shifokor esa bajarilgan buyurtmani bekor qila olmaydi
+        OrderResponse again = orderService.uploadResult(laborant.getId(), order.id(), "Yana",
+                new MockMultipartFile("file", "qon2.pdf", "application/pdf", pdf), true);
+        assertThat(again.status()).isEqualTo(OrderStatus.DONE);
         assertThatThrownBy(() -> orderService.cancel(doctorUser.getId(), order.id()))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void laborantCancelsOrderWithReasonAndPatientSeesIt() {
+        Long appointmentId = book(tomorrowAt10.plusHours(4));
+        Long patientId = lastPatientId;
+        User laborant = userRepository.save(new User(unique("lab"), "x", "Laborant", null, Role.LABORANT));
+        OrderResponse order = orderService.create(doctorUser.getId(), appointmentId,
+                new OrderRequest(OrderKind.LAB, "Biokimyo", null, null));
+
+        // Sabab majburiy
+        assertThatThrownBy(() -> orderService.labCancel(laborant.getId(), order.id(), " "))
+                .isInstanceOf(BadRequestException.class);
+
+        OrderResponse cancelled = orderService.labCancel(laborant.getId(), order.id(), "Namuna yaroqsiz");
+        assertThat(cancelled.status()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(cancelled.cancelReason()).isEqualTo("Namuna yaroqsiz");
+        assertThat(cancelled.cancelledAt()).isNotNull();
+        assertThat(orderService.labQueue()).noneMatch(o -> o.id().equals(order.id()));
+        assertThat(orderService.labCancelled()).anyMatch(o -> o.id().equals(order.id()));
+        assertThat(orderService.mine(patientId)).anyMatch(o -> o.id().equals(order.id()) && o.cancelReason() != null);
+        assertThat(orderService.forAppointment(doctorUser.getId(), appointmentId))
+                .anyMatch(o -> o.id().equals(order.id()) && "Namuna yaroqsiz".equals(o.cancelReason()));
+
+        // Ikkinchi marta bekor qilib ham, natija yuklab ham bo'lmaydi
+        assertThatThrownBy(() -> orderService.labCancel(laborant.getId(), order.id(), "Yana"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> orderService.uploadResult(laborant.getId(), order.id(), "Qon",
+                new MockMultipartFile("file", "qon.pdf", "application/pdf", "%PDF-1.4 x".getBytes()), true))
                 .isInstanceOf(BadRequestException.class);
     }
 

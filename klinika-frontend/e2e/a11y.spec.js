@@ -7,13 +7,13 @@ import { test, expect } from './support.js'
  */
 const PAGES = {
   null: ['/', '/doctors', '/login', '/register', '/forgot-password'],
-  PATIENT: ['/my/appointments', '/my/health', '/profile'],
+  PATIENT: ['/my/appointments', '/my/health', '/profile', '/my/payments', '/my/certificates'],
   DOCTOR: ['/doctor', '/patients'],
   RECEPTIONIST: ['/reception', '/reception/cash', '/patients', '/patients/5'],
   LABORANT: ['/lab'],
   CASHIER: ['/reception/cash'],
   WAREHOUSE: ['/reception/stock'],
-  ADMIN: ['/admin', '/admin/users', '/admin/system'],
+  ADMIN: ['/admin', '/admin/users', '/admin/system', '/admin/certificates'],
 }
 
 for (const [role, paths] of Object.entries(PAGES)) {

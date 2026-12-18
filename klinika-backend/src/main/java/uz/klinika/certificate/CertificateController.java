@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import uz.klinika.security.CurrentUser;
@@ -55,6 +56,19 @@ public class CertificateController {
     @PostMapping("/admin/certificates/{id}/revoke")
     public CertificateDtos.Response adminRevoke(@PathVariable Long id, @Valid @RequestBody CertificateDtos.RevokeRequest req) {
         return service.revokeByAdmin(id, req.reason());
+    }
+
+    /** 16.11: admin ro'yxati (qidiruv, holat bo'yicha filtr) va PDF. */
+    @GetMapping("/admin/certificates")
+    public uz.klinika.common.PageResponse<CertificateDtos.AdminRow> adminList(
+            @RequestParam(required = false) String q, @RequestParam(required = false) String state,
+            @RequestParam(defaultValue = "0") int page) {
+        return service.adminSearch(q, state, page);
+    }
+
+    @GetMapping("/admin/certificates/{id}/pdf")
+    public ResponseEntity<byte[]> adminPdf(@PathVariable Long id) {
+        return pdf(service.pdfForAdmin(id), id);
     }
 
     // ---------- Bemor ----------

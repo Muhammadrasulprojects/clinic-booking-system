@@ -5,8 +5,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import uz.klinika.appointment.Appointment;
 import uz.klinika.appointment.AppointmentRepository;
@@ -26,6 +24,7 @@ import uz.klinika.user.UserRepository;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -51,6 +50,7 @@ public class LabResultService {
     private final FileStorage storage;
     private final AuditService auditService;
     private final Clock clock;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     // ===================== yuklash =====================
 
@@ -145,7 +145,10 @@ public class LabResultService {
         return file(result);
     }
 
-    /** Faqat yuklagan shifokorning o'zi o'chira oladi (xato fayl yuklangan bo'lsa). */
+    /**
+     * Faqat yuklagan shifokorning o'zi "o'chira" oladi (xato fayl yuklangan bo'lsa). 16.12: yozuv va fayl saqlanadi,
+     * faqat hamma ro'yxatdan yashiriladi; admin ko'radi va qaytara oladi — hech narsa yo'qolmaydi.
+     */
     @Transactional
     public void deleteByDoctor(Long doctorUserId, Long id) {
         LabResult result = load(id);
@@ -153,20 +156,55 @@ public class LabResultService {
         if (!result.getUploadedBy().equals(doctorUserId)) {
             throw new ForbiddenException("Faqat o'zingiz yuklagan faylni o'chira olasiz");
         }
-        String key = result.getStorageKey();
-        labRepository.delete(result);
+        result.setDeletedAt(LocalDateTime.now(clock));
+        result.setDeletedBy(doctorUserId);
         auditService.log(AuditAction.LAB_RESULT_DELETED, "lab_result", id, result.getTitle());
-        // Fayl ombordan faqat baza o'zgarishi saqlangandan keyin o'chadi: aks holda yozuv qolib, fayl yo'qolishi mumkin
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    storage.delete(key);
-                } catch (RuntimeException e) {
-                    log.warn("Fayl ombordan o'chmadi ({}): {}", key, e.getMessage());
-                }
-            }
-        });
+    }
+
+    // ===================== admin: o'chirilgan fayllar (16.12) =====================
+
+    public record DeletedFile(Long id, String title, String fileName, long sizeBytes, String patientName,
+                              String uploadedByName, LocalDateTime createdAt, LocalDateTime deletedAt, String deletedByName) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeletedFile> deleted() {
+        return jdbc.query("""
+                SELECT r.id, r.title, r.file_name, r.size_bytes, COALESCE(fm.full_name, p.full_name) AS patient_name,
+                       r.uploaded_by_name, r.created_at, r.deleted_at, d.full_name AS deleted_by_name
+                  FROM lab_results r
+                  JOIN users p ON p.id = r.patient_id
+                  LEFT JOIN family_members fm ON fm.id = r.family_member_id
+                  LEFT JOIN users d ON d.id = r.deleted_by
+                 WHERE r.deleted_at IS NOT NULL AND p.demo = ?
+                 ORDER BY r.deleted_at DESC LIMIT 200
+                """, (rs, n) -> new DeletedFile(rs.getLong("id"), rs.getString("title"), rs.getString("file_name"),
+                rs.getLong("size_bytes"), rs.getString("patient_name"), rs.getString("uploaded_by_name"),
+                rs.getTimestamp("created_at").toLocalDateTime(), rs.getTimestamp("deleted_at").toLocalDateTime(),
+                rs.getString("deleted_by_name")), world.demo());
+    }
+
+    /** Admin o'chirilgan natijani qaytaradi: bemor va shifokor yana ko'radi. */
+    @Transactional
+    public void restore(Long id) {
+        int n = jdbc.update("""
+                UPDATE lab_results r SET deleted_at = NULL, deleted_by = NULL
+                  FROM users p WHERE p.id = r.patient_id AND r.id = ? AND r.deleted_at IS NOT NULL AND p.demo = ?
+                """, id, world.demo());
+        if (n == 0) throw new NotFoundException("Fayl topilmadi");
+        auditService.log(AuditAction.LAB_RESULT_RESTORED, "lab_result", id, null);
+    }
+
+    /** Admin o'chirilgan faylni ochib ko'radi (qaytarishdan oldin). */
+    @Transactional(readOnly = true)
+    public LabFile deletedFile(Long id) {
+        List<LabFile> found = jdbc.query("""
+                SELECT r.storage_key, r.file_name, r.content_type FROM lab_results r JOIN users p ON p.id = r.patient_id
+                 WHERE r.id = ? AND r.deleted_at IS NOT NULL AND p.demo = ?
+                """, (rs, n) -> new LabFile(storage.get(rs.getString("storage_key")), rs.getString("file_name"),
+                rs.getString("content_type")), id, world.demo());
+        if (found.isEmpty()) throw new NotFoundException("Fayl topilmadi");
+        return found.get(0);
     }
 
     // ===================== xodim kartasi =====================

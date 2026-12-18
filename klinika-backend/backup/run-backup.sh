@@ -3,7 +3,8 @@
 #   1) pg_dump (siqilgan, -Fc) -> /backups/daily/klinika_YYYY-MM-DD_HHMMSS.dump
 #   2) tiklash sinovi: nusxa vaqtinchalik bazaga tiklanadi va jadvallar/qabullar soni asl baza bilan solishtiriladi
 #   3) yuklangan fayllar (tahlil natijalari): /backups/files ga nusxa; yakshanba kuni arxiv (.tar.gz)
-#   4) eskilarini o'chirish: 7 ta kunlik, 4 ta haftalik qoladi
+#   4) eskilarini o'chirish: 7 ta kunlik, 4 ta haftalik, 12 ta oylik qoladi (16.12: oylik — har oyning birinchi
+#      muvaffaqiyatli nusxasi, bir yil orqaga qaytish mumkin)
 #   5) natija /backups/status.json ga yoziladi (admin "Tizim" sahifasida ko'rinadi)
 set -u
 B=${BACKUP_ROOT:-/backups}
@@ -12,6 +13,7 @@ DB=${PGDATABASE:-klinika}
 CHECK_DB="${DB}_restore_check"
 KEEP_DAILY=${KEEP_DAILY:-7}
 KEEP_WEEKLY=${KEEP_WEEKLY:-4}
+KEEP_MONTHLY=${KEEP_MONTHLY:-12}
 LOCK=/tmp/backup.lock
 
 # Bir vaqtda ikkita nusxa olinmasin
@@ -24,7 +26,7 @@ trap 'rmdir "$LOCK"' EXIT
 START=$(date +%s)
 STAMP=$(date +%Y-%m-%d_%H%M%S)
 FILE="$B/daily/klinika_$STAMP.dump"
-mkdir -p "$B/daily" "$B/weekly" "$B/files"
+mkdir -p "$B/daily" "$B/weekly" "$B/monthly" "$B/files"
 
 status() { # ok restore message
   SIZE=0
@@ -80,10 +82,16 @@ if [ "$(date +%u)" = "7" ]; then
   fi
 fi
 
+# ---- Oylik nusxa: shu oyda hali yo'q bo'lsa (faqat tiklash sinovidan o'tgan nusxa) ----
+if [ "$RESTORE" = "ok" ] && ! ls "$B"/monthly/klinika_"$(date +%Y-%m)"-*.dump >/dev/null 2>&1; then
+  cp "$FILE" "$B/monthly/"
+fi
+
 # ---- Eskilarini o'chirish ----
 ls -1t "$B"/daily/*.dump 2>/dev/null | tail -n +$((KEEP_DAILY + 1)) | xargs -r rm -f
 ls -1t "$B"/weekly/*.dump 2>/dev/null | tail -n +$((KEEP_WEEKLY + 1)) | xargs -r rm -f
 ls -1t "$B"/weekly/*.tar.gz 2>/dev/null | tail -n +$((KEEP_WEEKLY + 1)) | xargs -r rm -f
+ls -1t "$B"/monthly/*.dump 2>/dev/null | tail -n +$((KEEP_MONTHLY + 1)) | xargs -r rm -f
 
 if [ "$RESTORE" = "ok" ]; then
   status true ok ""

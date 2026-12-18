@@ -17,7 +17,9 @@ import uz.klinika.common.ConflictException;
 import uz.klinika.common.I18n;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.config.AppProperties;
+import uz.klinika.common.FieldException;
 import uz.klinika.notification.MailService;
+import uz.klinika.notification.MailSettingsService;
 import uz.klinika.promo.PromoService;
 import uz.klinika.security.JwtService;
 import uz.klinika.security.LoginRateLimiter;
@@ -61,6 +63,8 @@ public class AuthService {
     private final PasswordResetTokenRepository resetRepository;
     private final AuditService auditService;
     private final MailService mailService;
+    /** 16.9: email sozlamasi .env dan yoki admin panelidan: ro'yxatdan o'tish ochiqligi shunga bog'liq. */
+    private final MailSettingsService mailSettings;
     private final AppProperties props;
     private final Clock clock;
     private final EmailVerificationService emailVerification;
@@ -84,17 +88,24 @@ public class AuthService {
     @Transactional
     public Result register(RegisterRequest req, ClientInfo client) {
         String email = normalize(req.email());
-        if (requireEmailCode && !props.mail().enabled()) {
-            throw new BadRequestException("Onlayn ro'yxatdan o'tish vaqtincha yopiq. Klinikaga qo'ng'iroq qiling: registratura sizni yozib qo'yadi");
-        }
+        // 16.10: ro'yxatdan o'tish doim ochiq. Email ishlasa kod so'raladi, ishlamasa akkaunt darhol ochiladi
+        boolean codeNeeded = codeNeeded();
         if (email.endsWith(MailService.LOCAL_EMAIL_SUFFIX)) {
-            throw new BadRequestException("Haqiqiy email manzilingizni kiriting");
+            throw new FieldException("email", "Haqiqiy email manzilingizni kiriting");
         }
         User existing = userRepository.findByEmail(email).orElse(null);
         if (existing != null && (existing.isEmailVerified() || existing.getRole() != Role.PATIENT)) {
             throw new ConflictException("Bu email bilan foydalanuvchi allaqachon mavjud");
         }
-        PasswordPolicy.check(req.password(), email, req.fullName());
+        try {
+            PasswordPolicy.check(req.password(), email, req.fullName());
+        } catch (BadRequestException e) {
+            throw new FieldException("password", e.getMessage()); // forma xabarni parol maydoni ostida ko'rsatadi
+        }
+        String referral = req.referralCode() == null ? "" : req.referralCode().trim();
+        if (!referral.isEmpty() && !promoService.referralCodeExists(referral)) {
+            throw new FieldException("referralCode", "Bunday taklif kodi topilmadi. Kodni tekshiring yoki maydonni bo'sh qoldiring");
+        }
         User user = existing != null ? existing : new User(
                 email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.PATIENT);
         if (existing != null) { // tasdiqlanmagan eski urinish: ma'lumotlar yangilanadi
@@ -106,14 +117,17 @@ public class AuthService {
             user.setLang(req.lang());
         }
         user.setPasswordChangedAt(LocalDateTime.now(clock));
-        user.setEmailVerified(!requireEmailCode);
+        user.setEmailVerified(!codeNeeded);
         userRepository.save(user);
-        if (existing == null) {
-            promoService.attachInviter(user.getId(), req.referralCode());
+        if (!referral.isEmpty()) {
+            promoService.attachInviter(user.getId(), referral);
         }
-        if (requireEmailCode) {
-            emailVerification.start(user);
-            return new Result(AuthResponse.verifyEmail(email), null);
+        if (codeNeeded) {
+            if (emailVerification.start(user)) {
+                return new Result(AuthResponse.verifyEmail(email), null);
+            }
+            // Pochta serveri hozir ishlamadi: bemor kutib qolmaydi, akkaunt darhol ochiladi (sabab adminga ko'rinadi)
+            user.setEmailVerified(true);
         }
         return issue(user, client, true);
     }
@@ -131,10 +145,13 @@ public class AuthService {
 
     /** Kodni qayta yuborish. Akkaunt yo'q yoki allaqachon tasdiqlangan bo'lsa ham javob bir xil. */
     @Transactional
-    public void resendVerification(String rawEmail) {
+    public boolean resendVerification(String rawEmail) {
         User user = userRepository.findByEmail(normalize(rawEmail)).orElse(null);
-        if (user == null || user.isEmailVerified() || !props.mail().enabled()) return;
-        emailVerification.resend(user);
+        if (user == null || user.isEmailVerified()) return false;
+        if (codeNeeded() && emailVerification.resend(user)) return false;
+        // Kodni yuborib bo'lmadi (email ishlamayapti): akkaunt bloklanib qolmasin, darhol faollashadi
+        user.setEmailVerified(true);
+        return true;
     }
 
     /** Eski chaqiruvlar uchun (testlar): seans cookie'siz. */
@@ -163,8 +180,11 @@ public class AuthService {
         }
         rateLimiter.reset(key);
         if (!user.isEmailVerified()) {
-            auditService.record(user, AuditAction.LOGIN_FAILED, "Email tasdiqlanmagan");
-            throw new EmailNotVerifiedException();
+            if (codeNeeded()) {
+                auditService.record(user, AuditAction.LOGIN_FAILED, "Email tasdiqlanmagan");
+                throw new EmailNotVerifiedException();
+            }
+            user.setEmailVerified(true); // email o'chirilgan: kod yuborib bo'lmaydi, akkaunt bloklanib qolmasin
         }
         if (user.isTotpEnabled()) {
             return new Result(AuthResponse.twoFactor(jwtService.challenge(user, req.rememberMe())), null);
@@ -320,8 +340,13 @@ public class AuthService {
      * "klinikaga murojaat qiling" deydi (registrator yoki admin vaqtinchalik parol beradi).
      */
     public RecoveryOptions recoveryOptions() {
-        boolean mail = props.mail().enabled();
-        return new RecoveryOptions(mail, telegramClient.configured(), mail || !requireEmailCode);
+        boolean mail = mailSettings.ready();
+        return new RecoveryOptions(mail, telegramClient.configured(), true);
+    }
+
+    /** Ro'yxatdan o'tishda email kodi so'raladimi: sozlamada yoqilgan va email haqiqatan ishlaydi. */
+    private boolean codeNeeded() {
+        return requireEmailCode && mailSettings.ready();
     }
 
     /** registration: saytda ro'yxatdan o'tish ochiqmi (email kodini yuborib bo'ladimi). */

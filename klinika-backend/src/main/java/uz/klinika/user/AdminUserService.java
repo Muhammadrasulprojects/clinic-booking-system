@@ -139,6 +139,8 @@ public class AdminUserService {
         if (!before.equals(after)) {
             auditService.log(AuditAction.PERMISSIONS_CHANGED, "user", user.getId(),
                     user.getEmail() + ": " + (before.isEmpty() ? "-" : before) + " → " + (after.isEmpty() ? "-" : after));
+            // Xodimning ochiq sahifasi menyu va tugmalarni darhol yangilaydi (qayta kirish shart emas)
+            uz.klinika.live.LiveEvents.publish(uz.klinika.live.LiveMessage.account(user.getId()));
         }
         return PermissionsResponse.of(user);
     }

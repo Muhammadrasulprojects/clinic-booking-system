@@ -39,7 +39,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CrmService {
 
-    public static final List<String> SEGMENTS = List.of("LAPSED", "FOLLOWUP", "NOSHOW", "DEBT", "BIRTHDAY", "NEW");
+    /**
+     * 16.12: TOMORROW — ertangi qabulini tasdiqlash uchun qo'ng'iroq; NEVER — ro'yxatdan o'tgan, lekin hali
+     * birorta qabulga kelmagan va yozilmagan bemorlar.
+     */
+    public static final List<String> SEGMENTS = List.of("TOMORROW", "FOLLOWUP", "NOSHOW", "DEBT", "NEVER", "LAPSED", "BIRTHDAY", "NEW");
     private static final int LIMIT = 300;
     private static final DateTimeFormatter MD = DateTimeFormatter.ofPattern("MM-dd");
     private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -49,6 +53,8 @@ public class CrmService {
     /** Kelmay qolganlar va qayta qabul muddati o'tganlar shu kunlar ichida qidiriladi (eski yozuvlar ro'yxatni to'ldirmaydi). */
     static final int NOSHOW_DAYS = 30;
     static final int FOLLOWUP_DAYS = 90;
+    /** "Yozilmaganlar": ro'yxatdan o'tganiga shu kundan oshmagan bemorlar (eski akkauntlar ro'yxatni to'ldirmaydi). */
+    static final int NEVER_DAYS = 60;
 
     private final JdbcTemplate jdbc;
     private final World world;
@@ -184,6 +190,37 @@ public class CrmService {
                 list.add(0, Timestamp.valueOf(today.minusDays(8).atStartOfDay()));
                 args = list.toArray();
             }
+            case "TOMORROW" -> {
+                // Bir bemorning ertaga bir nechta qabuli bo'lsa — eng ertasi (qo'ng'iroq bitta)
+                inner = """
+                    SELECT DISTINCT ON (u.id) u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, v.last_visit,
+                           COALESCE(v.visits, 0) AS visits, CAST(a.start_at AS date) AS ev_date, NULL::numeric AS ev_num,
+                           to_char(a.start_at, 'HH24:MI') || ' · ' || du.full_name || COALESCE(' · ' || fm.full_name, '') AS ev_who,
+                           a.created_at AS trigger_at, extract(epoch FROM a.start_at) AS sort_key
+                      FROM appointments a
+                      JOIN users u ON u.id = a.patient_id
+                      JOIN doctors d ON d.id = a.doctor_id JOIN users du ON du.id = d.user_id
+                      LEFT JOIN family_members fm ON fm.id = a.family_member_id
+                      LEFT JOIN (%s) v ON v.patient_id = u.id
+                     WHERE a.start_at >= ? AND a.start_at < ? AND a.status IN ('PENDING', 'CONFIRMED') AND u.enabled
+                     ORDER BY u.id, a.start_at
+                    """.formatted(VISITS);
+                args = new Object[]{Timestamp.valueOf(today.plusDays(1).atStartOfDay()), Timestamp.valueOf(today.plusDays(2).atStartOfDay())};
+            }
+            case "NEVER" -> {
+                inner = """
+                    SELECT u.id, u.full_name, u.phone, u.telegram_chat_id IS NOT NULL AS tg, NULL::timestamp AS last_visit,
+                           0 AS visits, CAST(u.created_at AS date) AS ev_date, NULL::numeric AS ev_num, NULL AS ev_who,
+                           u.created_at AS trigger_at, -extract(epoch FROM u.created_at) AS sort_key
+                      FROM users u
+                     WHERE u.role = 'PATIENT' AND u.enabled AND u.created_at >= ? AND u.created_at < ?
+                       AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = u.id
+                                          AND (a.status = 'COMPLETED' OR (a.status IN ('PENDING', 'CONFIRMED') AND a.start_at >= ?)))
+                    """;
+                // Bugun ro'yxatdan o'tganlar hali o'zi yozilishga ulgurmagan bo'lishi mumkin: kechagacha
+                args = new Object[]{Timestamp.valueOf(today.minusDays(NEVER_DAYS).atStartOfDay()), Timestamp.valueOf(today.atStartOfDay()),
+                        Timestamp.valueOf(LocalDateTime.now(clock))};
+            }
             default -> throw new BadRequestException("Noma'lum ro'yxat");
         }
         return rows(key, inner, args, withDone, today);
@@ -244,6 +281,9 @@ public class CrmService {
                         "Last visit " + days + " days ago");
             }
             case "NEW" -> I18n.pick(lang, "Birinchi qabul: ", "Первый приём: ", "First visit: ") + date;
+            case "TOMORROW" -> I18n.pick(lang, "Ertaga qabul: ", "Завтра приём: ", "Visit tomorrow: ") + (who == null ? date : who);
+            case "NEVER" -> I18n.pick(lang, "Ro'yxatdan o'tgan: ", "Зарегистрирован: ", "Registered: ") + date
+                    + I18n.pick(lang, ", hali qabulga yozilmagan", ", ещё не записан на приём", ", has not booked yet");
             case "FOLLOWUP" -> I18n.pick(lang, "Qayta qabul muddati: ", "Срок повторного приёма: ", "Follow-up due: ") + date
                     + (who == null ? "" : " (" + who + ")");
             case "NOSHOW" -> I18n.pick(lang, "Kelmagan: ", "Не пришёл: ", "Missed: ") + date;

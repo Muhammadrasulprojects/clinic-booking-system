@@ -30,20 +30,28 @@ export function useQueueStream(onBoard, { demo = false } = {}) {
         clearInterval(timer)
       }
     }
+    const deliver = (board) => {
+      // Ulangan zahoti keladigan birinchi xabar o'zgarish emas, joriy holat
+      const initial = first.current
+      first.current = false
+      handler.current(board, { initial })
+    }
     const source = new EventSource('/api/queue/stream')
     source.onopen = () => setConnected(true)
     source.onerror = () => setConnected(false)
     source.addEventListener('queue', (event) => {
-      // Ulangan zahoti keladigan birinchi xabar o'zgarish emas, joriy holat
-      const initial = first.current
-      first.current = false
       try {
-        handler.current(JSON.parse(event.data), { initial })
+        deliver(JSON.parse(event.data))
       } catch {
         /* buzilgan xabarni o'tkazib yuboramiz */
       }
     })
-    return () => source.close()
+    // 16.9: proksi (masalan, Cloudflare) oqimni ushlab qolsa ham televizordagi ekran eskirib qolmasin
+    const timer = setInterval(() => queueApi.board().then(deliver).catch(() => {}), 30000)
+    return () => {
+      source.close()
+      clearInterval(timer)
+    }
   }, [demo])
 
   return connected

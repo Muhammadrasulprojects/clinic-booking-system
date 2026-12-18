@@ -24,6 +24,11 @@ public class PatientBillingController {
         return billingService.mine(current.id());
     }
 
+    @GetMapping("/{id}")
+    public InvoiceResponse one(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
+        return billingService.getForPatient(current.id(), id);
+    }
+
     @GetMapping("/{id}/receipt")
     public ResponseEntity<byte[]> receipt(@AuthenticationPrincipal CurrentUser current, @PathVariable Long id) {
         return BillingController.pdf(billingService.receiptForPatient(current.id(), id), id);

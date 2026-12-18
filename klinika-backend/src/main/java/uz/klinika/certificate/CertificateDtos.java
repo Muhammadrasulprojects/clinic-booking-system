@@ -33,17 +33,34 @@ public final class CertificateDtos {
 
     public record Response(Long id, String number, String token, Long appointmentId, CertificateType type, String title,
                            String body, String personName, String doctorName, LocalDate validFrom, LocalDate validTo,
-                           LocalDateTime issuedAt, boolean revoked, String revokedReason) {
+                           LocalDateTime issuedAt, boolean revoked, String revokedReason, String specialty,
+                           LocalDateTime revokedAt) {
         static Response from(Certificate c) {
             return new Response(c.getId(), c.getNumber(), c.getToken(), c.getAppointmentId(), c.getType(), c.getTitle(),
                     c.getBody(), c.getPersonName(), c.getDoctorName(), c.getValidFrom(), c.getValidTo(), c.getIssuedAt(),
-                    c.getRevokedAt() != null, c.getRevokedReason());
+                    c.getRevokedAt() != null, c.getRevokedReason(), c.getSpecialty(), c.getRevokedAt());
         }
     }
 
     /** Ommaviy tekshiruv javobi: shaxsiy ma'lumotlar yashiriladi (ism qisqartiriladi, tashxis ko'rsatilmaydi). */
     public record Verification(boolean found, boolean valid, String number, String title, String personMasked,
                                String doctorName, LocalDate validFrom, LocalDate validTo, LocalDateTime issuedAt,
-                               boolean revoked) {
+                               boolean revoked, CertificateType type, String specialty, LocalDateTime revokedAt,
+                               String state) {
+        static Verification notFound() {
+            return new Verification(false, false, null, null, null, null, null, null, null, false, null, null, null, "NOT_FOUND");
+        }
+    }
+
+    /** Admin ro'yxati uchun: ma'lumotnoma va bemor akkaunti. */
+    public record AdminRow(Long id, String number, String token, Long appointmentId, Long patientId, CertificateType type,
+                           String title, String body, String personName, String doctorName, String specialty,
+                           LocalDate validFrom, LocalDate validTo, LocalDateTime issuedAt, boolean revoked,
+                           LocalDateTime revokedAt, String revokedReason) {
+        static AdminRow from(Certificate c) {
+            return new AdminRow(c.getId(), c.getNumber(), c.getToken(), c.getAppointmentId(), c.getPatientId(), c.getType(),
+                    c.getTitle(), c.getBody(), c.getPersonName(), c.getDoctorName(), c.getSpecialty(), c.getValidFrom(),
+                    c.getValidTo(), c.getIssuedAt(), c.getRevokedAt() != null, c.getRevokedAt(), c.getRevokedReason());
+        }
     }
 }

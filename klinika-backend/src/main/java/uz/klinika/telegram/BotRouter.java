@@ -89,12 +89,19 @@ public class BotRouter {
     private final AppProperties props;
     private final Clock clock;
     private final TransactionTemplate readTx;
+    // 16.12: yangi bo'limlar (dorilar, CRM, sayt tashriflari, zaxira holati)
+    private final uz.klinika.medication.MedicationPlanService medications;
+    private final uz.klinika.crm.CrmService crm;
+    private final uz.klinika.visits.VisitService visits;
+    private final uz.klinika.system.BackupStatusService backups;
 
     public BotRouter(UserRepository users, TelegramService linking, AppointmentRepository appointments,
                      AppointmentService appointmentService, SlotService slots, DoctorRepository doctors,
                      LabResultRepository labResults, OrderRepository orders, StockService stock,
                      ChangeRequestRepository changeRequests, ErrorLogService errorLog, JdbcTemplate jdbc,
-                     AppProperties props, Clock clock, PlatformTransactionManager txManager) {
+                     AppProperties props, Clock clock, PlatformTransactionManager txManager,
+                     uz.klinika.medication.MedicationPlanService medications, uz.klinika.crm.CrmService crm,
+                     uz.klinika.visits.VisitService visits, uz.klinika.system.BackupStatusService backups) {
         this.users = users;
         this.linking = linking;
         this.appointments = appointments;
@@ -111,6 +118,10 @@ public class BotRouter {
         this.clock = clock;
         this.readTx = new TransactionTemplate(txManager);
         this.readTx.setReadOnly(true);
+        this.medications = medications;
+        this.crm = crm;
+        this.visits = visits;
+        this.backups = backups;
     }
 
     // =====================================================================
@@ -139,6 +150,9 @@ public class BotRouter {
             case "/bugun", "/today" -> "today";
             case "/klinika", "/clinic" -> "i";
             case "/til", "/lang", "/language" -> "l";
+            case "/dorilar", "/meds", "/medicines" -> "md";
+            case "/tolovlar", "/payments" -> "pay";
+            case "/ertaga", "/tomorrow" -> "tm";
             default -> "m";
         };
         return onCallback(chatId, data, tgLang);
@@ -179,14 +193,24 @@ public class BotRouter {
                     case PATIENT -> myQueue(user);
                     case DOCTOR -> doctorDay(user, 0);
                     case LABORANT -> labQueue(l);
-                    case WAREHOUSE -> stockAlerts(l);
+                    case WAREHOUSE -> canStock(user) ? stockAlerts(l) : menu(user);
                     default -> staffToday(user);
                 };
                 case "dt" -> doctorDay(user, 0);
                 case "dn" -> doctorDay(user, 1);
                 case "st" -> staffToday(user);
-                case "lq" -> labQueue(l);
-                case "sk" -> stockAlerts(l);
+                // Har bir amal rol va admin bergan ruxsat bilan (menyuda tugma bo'lmasa ham, qo'lda yuborilgan buyruq ishlamaydi)
+                case "lq" -> role == Role.LABORANT || role == Role.ADMIN ? labQueue(l) : menu(user);
+                case "sk" -> canStock(user) ? stockAlerts(l) : menu(user);
+                case "md" -> role == Role.PATIENT ? medsToday(user, null) : menu(user);
+                case "mt" -> role == Role.PATIENT ? medTaken(user, Long.parseLong(p[1]), p[2], p[3]) : menu(user);
+                case "pay" -> role == Role.PATIENT ? myPayments(user) : menu(user);
+                case "dr" -> role == Role.DOCTOR ? doctorResults(user) : menu(user);
+                case "tm" -> canTomorrow(user) ? tomorrow(user) : menu(user);
+                case "cr" -> canCrm(user) ? crmCalls(user) : menu(user);
+                case "cs" -> can(user, uz.klinika.user.Permission.CASH) && role != Role.DOCTOR ? cashToday(user) : menu(user);
+                case "wk" -> role == Role.ADMIN ? week(user) : menu(user);
+                case "sy" -> role == Role.ADMIN ? systemStatus(user) : menu(user);
                 default -> menu(user);
             };
         } catch (RuntimeException e) {
@@ -213,22 +237,67 @@ public class BotRouter {
     private BotReply withMenu(User user, BotReply head) {
         String l = user.getLang();
         BotReply.Builder b = BotReply.builder().line(head.text());
+        // 16.12: har bir rolga eng kerakli tugmalar; xodimda — faqat admin bergan ruxsatlar bo'yicha
+        List<BotReply.Button> items = new ArrayList<>();
         switch (user.getRole()) {
-            case PATIENT -> b
-                    .row(act(pick(l, "🗓 Qabullarim", "🗓 Мои приёмы", "🗓 My visits"), "a"),
-                            act(pick(l, "➕ Yozilish", "➕ Записаться", "➕ Book"), "b"))
-                    .row(act(pick(l, "🎫 Navbatim", "🎫 Моя очередь", "🎫 My queue"), "q"),
-                            act(pick(l, "🧪 Natijalar", "🧪 Результаты", "🧪 Results"), "r"));
-            case DOCTOR -> b.row(act(pick(l, "📅 Bugun", "📅 Сегодня", "📅 Today"), "dt"),
-                    act(pick(l, "📆 Ertaga", "📆 Завтра", "📆 Tomorrow"), "dn"));
-            case LABORANT -> b.row(act(pick(l, "🧪 Tahlil navbati", "🧪 Очередь анализов", "🧪 Test queue"), "lq"));
-            case WAREHOUSE -> b.row(act(pick(l, "📦 Ombor holati", "📦 Состояние склада", "📦 Stock status"), "sk"));
-            default -> b.row(act(pick(l, "📊 Bugungi holat", "📊 Сегодня в клинике", "📊 Today"), "st"));
+            case PATIENT -> {
+                items.add(act(pick(l, "🗓 Qabullarim", "🗓 Мои приёмы", "🗓 My visits"), "a"));
+                items.add(act(pick(l, "➕ Yozilish", "➕ Записаться", "➕ Book"), "b"));
+                items.add(act(pick(l, "🎫 Navbatim", "🎫 Моя очередь", "🎫 My queue"), "q"));
+                items.add(act(pick(l, "🧪 Natijalar", "🧪 Результаты", "🧪 Results"), "r"));
+                items.add(act(pick(l, "💊 Dorilar", "💊 Лекарства", "💊 Medicines"), "md"));
+                items.add(act(pick(l, "💳 To'lovlar", "💳 Оплаты", "💳 Payments"), "pay"));
+            }
+            case DOCTOR -> {
+                items.add(act(pick(l, "📅 Bugun", "📅 Сегодня", "📅 Today"), "dt"));
+                items.add(act(pick(l, "📆 Ertaga", "📆 Завтра", "📆 Tomorrow"), "dn"));
+                items.add(act(pick(l, "🧪 Tayyor tahlillar", "🧪 Готовые анализы", "🧪 Ready test results"), "dr"));
+            }
+            case LABORANT -> items.add(act(pick(l, "🧪 Tahlil navbati", "🧪 Очередь анализов", "🧪 Test queue"), "lq"));
+            case WAREHOUSE -> {
+                if (canStock(user)) items.add(act(pick(l, "📦 Ombor holati", "📦 Состояние склада", "📦 Stock status"), "sk"));
+            }
+            default -> {
+                items.add(act(pick(l, "📊 Bugungi holat", "📊 Сегодня в клинике", "📊 Today"), "st"));
+                if (user.getRole() == Role.ADMIN) items.add(act(pick(l, "📈 Hafta", "📈 Неделя", "📈 Week"), "wk"));
+                if (canTomorrow(user)) items.add(act(pick(l, "📅 Ertangi qabullar", "📅 Приёмы на завтра", "📅 Tomorrow's visits"), "tm"));
+                if (canCrm(user)) items.add(act(pick(l, "📞 Qo'ng'iroqlar", "📞 Обзвон", "📞 Calls to make"), "cr"));
+                if (can(user, uz.klinika.user.Permission.CASH)) items.add(act(pick(l, "💰 Kassa", "💰 Касса", "💰 Cash desk"), "cs"));
+                if (canStock(user)) items.add(act(pick(l, "📦 Ombor", "📦 Склад", "📦 Stock"), "sk"));
+                if (user.getRole() == Role.ADMIN) {
+                    items.add(act(pick(l, "🧪 Tahlil navbati", "🧪 Очередь анализов", "🧪 Test queue"), "lq"));
+                    items.add(act(pick(l, "🖥 Tizim", "🖥 Система", "🖥 System"), "sy"));
+                }
+            }
+        }
+        for (int i = 0; i < items.size(); i += 2) {
+            if (i + 1 < items.size()) b.row(items.get(i), items.get(i + 1));
+            else b.row(items.get(i));
         }
         b.row(act(pick(l, "🏥 Klinika", "🏥 Клиника", "🏥 Clinic"), "i"), act(pick(l, "🌐 Til", "🌐 Язык", "🌐 Language"), "l"));
         String site = site("/");
         if (site != null) b.row(link(pick(l, "Saytni ochish", "Открыть сайт", "Open the website"), site));
         return b.build();
+    }
+
+    // ---------- ruxsatlar (saytdagi bilan bir xil) ----------
+
+    private static boolean can(User u, uz.klinika.user.Permission p) {
+        return u.getRole() == Role.ADMIN || uz.klinika.user.Permission.effective(u.getRole(), u.getPermissions()).contains(p);
+    }
+
+    /** Ombor ogohlantirishlari: omborni boshqaradiganlarga (shifokor faqat dori beradi, unga kerak emas). */
+    private static boolean canStock(User u) {
+        return u.getRole() != Role.DOCTOR && u.getRole() != Role.PATIENT && can(u, uz.klinika.user.Permission.STOCK);
+    }
+
+    private static boolean canCrm(User u) {
+        return (u.getRole() == Role.ADMIN || u.getRole() == Role.RECEPTIONIST) && can(u, uz.klinika.user.Permission.CRM);
+    }
+
+    private static boolean canTomorrow(User u) {
+        return u.getRole() == Role.ADMIN || (u.getRole() == Role.RECEPTIONIST
+                && (can(u, uz.klinika.user.Permission.APPOINTMENTS) || can(u, uz.klinika.user.Permission.CRM)));
     }
 
     /** Ulanmagan chat: ochiq ma'lumot va ulash yo'li. */
@@ -621,6 +690,262 @@ public class BotRouter {
         String page = site("/reception/stock");
         if (page != null) b.row(link(pick(l, "Omborni ochish", "Открыть склад", "Open the stock page"), page));
         return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "sk"), back(l)).build();
+    }
+
+    // =====================================================================
+    // 16.12: bemor — dorilar va to'lovlar
+    // =====================================================================
+
+    private BotReply medsToday(User user, String notice) {
+        String l = user.getLang();
+        LocalDate today = LocalDate.now(clock);
+        String now = java.time.LocalTime.now(clock).format(HM);
+        List<uz.klinika.medication.MedicationResponse> plans = medications.forPatient(user.getId()).stream()
+                .filter(uz.klinika.medication.MedicationResponse::active).toList();
+        BotReply.Builder b = BotReply.builder();
+        if (notice != null) b.line(notice).line("");
+        b.line("💊 <b>" + pick(l, "Bugungi dorilar", "Лекарства на сегодня", "Today's medicines") + "</b>").line("");
+        if (plans.isEmpty()) {
+            b.line(pick(l, "Bugun ichiladigan dori yo'q.", "На сегодня лекарств нет.", "No medicines for today."));
+        }
+        List<BotReply.Button> buttons = new ArrayList<>();
+        for (uz.klinika.medication.MedicationResponse m : plans) {
+            StringBuilder head = new StringBuilder("• <b>").append(h(m.drugName())).append("</b>");
+            if (m.dosage() != null && !m.dosage().isBlank()) head.append(", ").append(h(m.dosage()));
+            if (m.personName() != null && !m.personName().equals(user.getFullName())) head.append(" (").append(h(m.personName())).append(")");
+            b.line(head.toString());
+            StringBuilder times = new StringBuilder("   ");
+            for (String t : m.times()) {
+                boolean taken = m.takenToday().contains(t);
+                boolean due = t.compareTo(now) <= 0;
+                times.append(taken ? "✅ " : due ? "⏰ " : "▫️ ").append(t).append("   ");
+                if (!taken && due && buttons.size() < 8) {
+                    String name = m.drugName().length() > 20 ? m.drugName().substring(0, 19) + "…" : m.drugName();
+                    buttons.add(act("✅ " + t + " · " + name, "mt:" + m.id() + ":" + today.format(DAY) + ":" + t.replace(":", "")));
+                }
+            }
+            b.line(times.toString().stripTrailing());
+        }
+        if (!plans.isEmpty()) {
+            b.line("").line(pick(l, "✅ ichildi · ⏰ vaqti keldi · ▫️ keyinroq", "✅ принято · ⏰ пора · ▫️ позже",
+                    "✅ taken · ⏰ due · ▫️ later"));
+        }
+        buttons.forEach(b::row);
+        String page = site("/my/medications");
+        if (page != null) b.row(link(pick(l, "Saytda ochish", "Открыть на сайте", "Open on the website"), page));
+        return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "md"), back(l)).build();
+    }
+
+    private BotReply medTaken(User user, long planId, String day, String hhmm) {
+        String l = user.getLang();
+        String time = hhmm.substring(0, 2) + ":" + hhmm.substring(2);
+        var r = medications.markIntake(user.getId(), planId, LocalDate.parse(day, DAY), time, true);
+        return medsToday(user, "✅ " + pick(l, "Belgilandi: ", "Отмечено: ", "Marked: ") + h(r.drugName()) + ", " + time);
+    }
+
+    private BotReply myPayments(User user) {
+        String l = user.getLang();
+        Map<String, Object> debt = jdbc.queryForMap("""
+                SELECT count(*) AS n, COALESCE(sum(amount - discount - paid), 0) AS sum FROM invoices
+                 WHERE patient_id = ? AND status IN ('UNPAID', 'PARTIAL')""", user.getId());
+        List<Map<String, Object>> recent = jdbc.queryForList("""
+                SELECT id, description, created_at, amount - discount AS payable, paid, status FROM invoices
+                 WHERE patient_id = ? AND status <> 'CANCELLED' ORDER BY created_at DESC LIMIT 5""", user.getId());
+        BigDecimal sum = (BigDecimal) debt.get("sum");
+        BotReply.Builder b = BotReply.builder().line("💳 <b>" + pick(l, "To'lovlar", "Оплаты", "Payments") + "</b>").line("");
+        if (sum.signum() > 0) {
+            b.line("⚠️ " + pick(l, "To'lanmagan: <b>", "Не оплачено: <b>", "Unpaid: <b>") + money(sum, l) + "</b> ("
+                    + debt.get("n") + pick(l, " ta hisob)", " счёт(а))", " invoices)"));
+            b.line(pick(l, "Klinika kassasida naqd yoki karta bilan to'lash mumkin.",
+                    "Оплатить можно в кассе клиники наличными или картой.", "You can pay at the clinic cashier in cash or by card."));
+        } else {
+            b.line("✅ " + pick(l, "Qarz yo'q.", "Долгов нет.", "No debt."));
+        }
+        if (!recent.isEmpty()) {
+            b.line("").line(pick(l, "<b>Oxirgi hisoblar</b>", "<b>Последние счета</b>", "<b>Recent invoices</b>"));
+            for (Map<String, Object> i : recent) {
+                String st = String.valueOf(i.get("status"));
+                String mark = "PAID".equals(st) ? "✅" : "PARTIAL".equals(st) ? "🟡" : "🔴";
+                LocalDate when = ((java.sql.Timestamp) i.get("created_at")).toLocalDateTime().toLocalDate();
+                b.line(mark + " " + NotificationTexts.day(when, l) + " — " + h(String.valueOf(i.get("description")))
+                        + " · " + money((BigDecimal) i.get("payable"), l));
+            }
+        }
+        String page = site("/my/payments");
+        if (page != null) b.row(link(pick(l, "📄 Kvitansiyalar", "📄 Квитанции", "📄 Receipts"), page));
+        return b.row(back(l)).build();
+    }
+
+    // =====================================================================
+    // 16.12: xodimlar — tayyor tahlillar, ertangi qabullar, qo'ng'iroqlar, kassa, hafta, tizim
+    // =====================================================================
+
+    private BotReply doctorResults(User user) {
+        String l = user.getLang();
+        Doctor d = doctors.findByUserId(user.getId()).orElseThrow(() -> new uz.klinika.common.NotFoundException("Shifokor profili topilmadi"));
+        List<Map<String, Object>> list = jdbc.queryForList("""
+                SELECT o.title, o.done_at, COALESCE(fm.full_name, u.full_name) AS person
+                  FROM clinical_orders o JOIN appointments a ON a.id = o.appointment_id
+                  JOIN users u ON u.id = a.patient_id LEFT JOIN family_members fm ON fm.id = a.family_member_id
+                 WHERE a.doctor_id = ? AND o.kind = 'LAB' AND o.status = 'DONE' AND o.done_at >= ?
+                 ORDER BY o.done_at DESC LIMIT 15""", d.getId(), LocalDateTime.now(clock).minusHours(48));
+        BotReply.Builder b = BotReply.builder().line("🧪 <b>" + pick(l, "Tayyor tahlillar (48 soat)", "Готовые анализы (48 ч)",
+                "Ready test results (48 h)") + "</b>").line("");
+        if (list.isEmpty()) b.line(pick(l, "Yangi natija yo'q.", "Новых результатов нет.", "No new results."));
+        for (Map<String, Object> r : list) {
+            LocalDateTime at = ((java.sql.Timestamp) r.get("done_at")).toLocalDateTime();
+            b.line("• " + at.format(HM) + " " + NotificationTexts.day(at.toLocalDate(), l) + " — " + h(String.valueOf(r.get("person")))
+                    + ": " + h(String.valueOf(r.get("title"))));
+        }
+        String page = site("/doctor");
+        if (page != null) b.row(link(pick(l, "Qabullar paneli", "Панель приёмов", "Appointments panel"), page));
+        return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "dr"), back(l)).build();
+    }
+
+    private BotReply tomorrow(User user) {
+        String l = user.getLang();
+        LocalDate day = LocalDate.now(clock).plusDays(1);
+        List<Map<String, Object>> list = jdbc.queryForList("""
+                SELECT a.start_at, a.status, COALESCE(fm.full_name, u.full_name) AS person, u.phone, du.full_name AS doctor
+                  FROM appointments a JOIN users u ON u.id = a.patient_id
+                  JOIN doctors d ON d.id = a.doctor_id JOIN users du ON du.id = d.user_id
+                  LEFT JOIN family_members fm ON fm.id = a.family_member_id
+                 WHERE NOT u.demo AND a.start_at >= ? AND a.start_at < ? AND a.status IN ('PENDING', 'CONFIRMED')
+                 ORDER BY a.start_at LIMIT 30""", day.atStartOfDay(), day.plusDays(1).atStartOfDay());
+        BotReply.Builder b = BotReply.builder().line("📅 <b>" + NotificationTexts.day(day, l) + "</b> · " + list.size()
+                + pick(l, " ta qabul", " приём(ов)", " visits")).line("");
+        if (list.isEmpty()) b.line(pick(l, "Ertaga qabul yo'q.", "На завтра приёмов нет.", "No visits tomorrow."));
+        for (Map<String, Object> a : list) {
+            LocalDateTime at = ((java.sql.Timestamp) a.get("start_at")).toLocalDateTime();
+            String doctor = String.valueOf(a.get("doctor"));
+            String[] parts = doctor.split("\\s+");
+            String shortDoctor = parts.length > 1 ? parts[0] + " " + parts[1].charAt(0) + "." : doctor;
+            b.line(("PENDING".equals(a.get("status")) ? "⏳ " : "🟢 ") + at.format(HM) + " — " + h(String.valueOf(a.get("person")))
+                    + " · " + h(shortDoctor) + (a.get("phone") != null ? " · " + h(String.valueOf(a.get("phone"))) : ""));
+        }
+        if (!list.isEmpty()) {
+            b.line("").line(pick(l, "🟢 tasdiqlangan · ⏳ tasdiqlanmagan. Raqamni bossangiz, qo'ng'iroq qilasiz.",
+                    "🟢 подтверждён · ⏳ не подтверждён. Нажмите на номер, чтобы позвонить.",
+                    "🟢 confirmed · ⏳ not confirmed. Tap a number to call."));
+        }
+        if (canCrm(user)) b.row(act(pick(l, "📞 Qo'ng'iroqlar", "📞 Обзвон", "📞 Calls to make"), "cr"));
+        return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "tm"), back(l)).build();
+    }
+
+    private BotReply crmCalls(User user) {
+        String l = user.getLang();
+        Map<String, Integer> counts = crm.summary(180).counts();
+        BotReply.Builder b = BotReply.builder().line("📞 <b>" + pick(l, "Kimga qo'ng'iroq qilish kerak", "Кому позвонить",
+                "Who to call") + "</b>").line("");
+        int total = 0;
+        for (Map.Entry<String, Integer> e : counts.entrySet()) {
+            total += e.getValue();
+            String label = switch (e.getKey()) {
+                case "TOMORROW" -> pick(l, "Ertangi qabulni tasdiqlash", "Подтвердить завтрашний приём", "Confirm tomorrow's visit");
+                case "FOLLOWUP" -> pick(l, "Qayta ko'rikka kelmaganlar", "Не пришли на повторный приём", "Missed follow-ups");
+                case "NOSHOW" -> pick(l, "Kelmay qolganlar", "Не пришли", "No-shows");
+                case "DEBT" -> pick(l, "Qarzdorlar", "Должники", "With debt");
+                case "NEVER" -> pick(l, "Yozilmagan yangi akkauntlar", "Новые, но не записались", "New, not booked yet");
+                case "LAPSED" -> pick(l, "Uzoq kelmaganlar", "Давно не были", "Lapsed patients");
+                case "BIRTHDAY" -> pick(l, "Tug'ilgan kunlar", "Дни рождения", "Birthdays");
+                case "NEW" -> pick(l, "Yangi bemorlar", "Новые пациенты", "New patients");
+                default -> e.getKey();
+            };
+            b.line((e.getValue() > 0 ? "• " : "◦ ") + label + ": <b>" + e.getValue() + "</b>");
+        }
+        if (total == 0) b.line("").line(pick(l, "Hammasi bajarilgan 🎉", "Всё сделано 🎉", "All done 🎉"));
+        String page = site("/reception/crm");
+        if (page != null) b.row(link(pick(l, "Ro'yxatni ochish", "Открыть список", "Open the list"), page));
+        return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "cr"), back(l)).build();
+    }
+
+    private BotReply cashToday(User user) {
+        String l = user.getLang();
+        LocalDateTime from = LocalDate.now(clock).atStartOfDay();
+        List<Map<String, Object>> byMethod = jdbc.queryForList("""
+                SELECT p.method, COALESCE(sum(p.amount), 0) AS sum, count(*) AS n FROM payments p
+                  JOIN invoices i ON i.id = p.invoice_id JOIN users u ON u.id = i.patient_id
+                 WHERE NOT u.demo AND p.paid_at >= ? AND p.paid_at < ? GROUP BY p.method ORDER BY sum DESC""",
+                from, from.plusDays(1));
+        Map<String, Object> debts = jdbc.queryForMap("""
+                SELECT count(DISTINCT i.patient_id) AS people, COALESCE(sum(i.amount - i.discount - i.paid), 0) AS sum
+                  FROM invoices i JOIN users u ON u.id = i.patient_id
+                 WHERE NOT u.demo AND i.status IN ('UNPAID', 'PARTIAL')""");
+        BigDecimal total = byMethod.stream().map(r -> (BigDecimal) r.get("sum")).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BotReply.Builder b = BotReply.builder().line("💰 <b>" + pick(l, "Kassa — bugun", "Касса — сегодня", "Cash desk — today")
+                + "</b>").line("").line(pick(l, "Tushum: <b>", "Выручка: <b>", "Revenue: <b>") + money(total, l) + "</b>");
+        for (Map<String, Object> r : byMethod) {
+            String m = String.valueOf(r.get("method"));
+            String name = switch (m) {
+                case "CASH" -> pick(l, "naqd", "наличные", "cash");
+                case "CARD" -> pick(l, "karta", "карта", "card");
+                case "TRANSFER" -> pick(l, "o'tkazma", "перевод", "transfer");
+                default -> m.toLowerCase();
+            };
+            b.line("  • " + name + ": " + money((BigDecimal) r.get("sum"), l) + " (" + r.get("n") + ")");
+        }
+        b.line("").line(pick(l, "To'lanmagan hisoblar: ", "Неоплаченные счета: ", "Unpaid invoices: ") + money((BigDecimal) debts.get("sum"), l)
+                + pick(l, ", bemorlar: ", ", пациентов: ", ", patients: ") + debts.get("people"));
+        String page = site("/reception/cash");
+        if (page != null) b.row(link(pick(l, "Kassani ochish", "Открыть кассу", "Open the cash desk"), page));
+        return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "cs"), back(l)).build();
+    }
+
+    private BotReply week(User user) {
+        String l = user.getLang();
+        LocalDate today = LocalDate.now(clock);
+        LocalDateTime from = today.minusDays(6).atStartOfDay();
+        LocalDateTime to = today.plusDays(1).atStartOfDay();
+        Map<String, Object> a = jdbc.queryForMap("""
+                SELECT COUNT(*) FILTER (WHERE a.status = 'COMPLETED') AS done,
+                       COUNT(*) FILTER (WHERE a.status = 'NO_SHOW') AS noshow,
+                       COUNT(*) FILTER (WHERE a.status = 'CANCELLED') AS cancelled
+                  FROM appointments a JOIN users u ON u.id = a.patient_id
+                 WHERE NOT u.demo AND a.start_at >= ? AND a.start_at < ?""", from, to);
+        BigDecimal revenue = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(p.amount), 0) FROM payments p JOIN invoices i ON i.id = p.invoice_id
+                  JOIN users u ON u.id = i.patient_id WHERE NOT u.demo AND p.paid_at >= ? AND p.paid_at < ?""",
+                BigDecimal.class, from, to);
+        Long newPatients = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE role = 'PATIENT' AND NOT demo AND created_at >= ?",
+                Long.class, from);
+        var v = visits.stats(7);
+        BotReply.Builder b = BotReply.builder()
+                .line("📈 <b>" + pick(l, "Oxirgi 7 kun", "Последние 7 дней", "Last 7 days") + "</b>").line("")
+                .line(pick(l, "✅ Qabullar o'tkazildi: <b>", "✅ Проведено приёмов: <b>", "✅ Visits done: <b>") + a.get("done") + "</b>")
+                .line(pick(l, "🚫 Kelmadi: ", "🚫 Не пришли: ", "🚫 No-shows: ") + a.get("noshow")
+                        + pick(l, " · bekor: ", " · отменено: ", " · cancelled: ") + a.get("cancelled"))
+                .line(pick(l, "💰 Tushum: <b>", "💰 Выручка: <b>", "💰 Revenue: <b>") + money(revenue, l) + "</b>")
+                .line(pick(l, "👤 Yangi bemorlar: ", "👤 Новых пациентов: ", "👤 New patients: ") + newPatients)
+                .line(pick(l, "🌐 Saytga kirganlar: ", "🌐 Посетители сайта: ", "🌐 Website visitors: ") + v.periodVisitors()
+                        + pick(l, " (bugun ", " (сегодня ", " (today ") + v.todayVisitors() + ")");
+        String page = site("/admin/stats");
+        if (page != null) b.row(link(pick(l, "Statistika", "Статистика", "Statistics"), page));
+        return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "wk"), back(l)).build();
+    }
+
+    private BotReply systemStatus(User user) {
+        String l = user.getLang();
+        var o = backups.overview();
+        BotReply.Builder b = BotReply.builder().line("🖥 <b>" + pick(l, "Tizim holati", "Состояние системы", "System status") + "</b>").line("");
+        if (!o.available()) {
+            b.line("⚪ " + pick(l, "Zaxira xizmati ulanmagan", "Резервное копирование не подключено", "Backup service is not connected"));
+        } else {
+            Map<String, Object> last = o.last();
+            boolean ok = last != null && Boolean.TRUE.equals(last.get("ok")) && "ok".equals(last.get("restoreCheck"));
+            b.line((ok ? "✅ " : "🛑 ") + pick(l, "Oxirgi zaxira nusxa: ", "Последняя копия: ", "Last backup: ")
+                    + (last == null ? "—" : h(String.valueOf(last.get("time")).replace('T', ' '))));
+            if (Boolean.FALSE.equals(o.alive())) {
+                b.line("🛑 " + pick(l, "Zaxira xizmati javob bermayapti", "Служба копирования не отвечает", "The backup service is not responding"));
+            }
+        }
+        long errors = errorLog.openCount();
+        long[] v = visits.today();
+        b.line((errors > 0 ? "🛑 " : "✅ ") + pick(l, "Ochiq xatolar: ", "Открытые ошибки: ", "Open errors: ") + errors)
+                .line("🌐 " + pick(l, "Saytda hozir: ", "Сейчас на сайте: ", "On the site now: ") + v[3]
+                        + pick(l, " · bugun ", " · сегодня ", " · today ") + v[0]);
+        String page = site("/admin/system");
+        if (page != null) b.row(link(pick(l, "Tizim sahifasi", "Страница «Система»", "System page"), page));
+        return b.row(act(pick(l, "🔄 Yangilash", "🔄 Обновить", "🔄 Refresh"), "sy"), back(l)).build();
     }
 
     // =====================================================================

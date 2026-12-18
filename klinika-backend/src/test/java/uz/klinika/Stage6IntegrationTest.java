@@ -89,6 +89,7 @@ class Stage6IntegrationTest {
     @Autowired ReferralService referralService;
     @Autowired PromoService promoService;
     @Autowired CrmService crmService;
+    @Autowired uz.klinika.visits.VisitService visitService;
     @Autowired DoctorRepository doctorRepository;
     @Autowired UserRepository userRepository;
     @Autowired SpecialtyRepository specialtyRepository;
@@ -188,9 +189,20 @@ class Stage6IntegrationTest {
         assertThat(v.personMasked()).isEqualTo("A***** V*****");
         assertThat(certificateService.pdfForPatient(patient.getId(), c.id())).startsWith("%PDF".getBytes());
         assertThat(certificateService.verify("noto'g'ri").found()).isFalse();
+        // 16.11: holat, katta harf, bo'linib qolgan (qisqa) havola va admin ro'yxati
+        assertThat(v.state()).isEqualTo("VALID");
+        assertThat(certificateService.verify(c.token().toUpperCase()).found()).isTrue();
+        assertThat(certificateService.verify(c.token().substring(0, 12)).number()).isEqualTo(c.number());
+        assertThat(certificateService.verify(c.token().substring(0, 5)).found()).isFalse();
+        assertThat(certificateService.adminSearch(c.number(), null, 0).content())
+                .extracting(CertificateDtos.AdminRow::id).contains(c.id());
+        assertThat(certificateService.pdfForAdmin(c.id())).startsWith("%PDF".getBytes());
 
         certificateService.revokeByDoctor(doctorUser.getId(), c.id(), "Xato");
         assertThat(certificateService.verify(c.token()).valid()).isFalse();
+        assertThat(certificateService.verify(c.token()).state()).isEqualTo("REVOKED");
+        assertThat(certificateService.adminSearch(c.number(), "ACTIVE", 0).content()).isEmpty();
+        assertThat(certificateService.adminSearch(c.number(), "REVOKED", 0).content()).hasSize(1);
     }
 
     @Test
@@ -285,7 +297,50 @@ class Stage6IntegrationTest {
         // Telegram ulanmagan bemorga xabar yuborib bo'lmaydi
         assertThatThrownBy(() -> crmService.sendMessage(staff.getId(), new CrmDtos.MessageRequest(patient.getId(), "Salom", "LAPSED")))
                 .isInstanceOf(BadRequestException.class);
-        assertThat(crmService.summary(180).counts()).containsKeys("LAPSED", "BIRTHDAY", "DEBT");
+        assertThat(crmService.summary(180).counts()).containsKeys("LAPSED", "BIRTHDAY", "DEBT", "TOMORROW", "NEVER");
+    }
+
+    @Test
+    void siteVisitsAreCountedAnonymouslyAndBotsIgnored() {
+        String chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
+        String vid = "v-" + UUID.randomUUID();
+        long before = visitService.stats(7).todayVisitors();
+        assertThat(visitService.record(vid, "/", "https://www.google.com/search?q=x", chrome, "GUEST")).isTrue();
+        assertThat(visitService.record(vid, "/", null, chrome, "GUEST")).isTrue();          // o'sha sahifa: views oshadi
+        assertThat(visitService.record(vid, "/doctors/5", null, chrome, "PATIENT")).isTrue();
+        assertThat(visitService.record("v-" + UUID.randomUUID(), "/", null, "Googlebot/2.1", "GUEST")).isFalse();
+        assertThat(visitService.record("x", "/", null, chrome, "GUEST")).isFalse();          // noto'g'ri identifikator
+
+        uz.klinika.visits.VisitService.Stats st = visitService.stats(7);
+        assertThat(st.todayVisitors()).isEqualTo(before + 1);
+        assertThat(st.online()).isGreaterThanOrEqualTo(1);
+        assertThat(st.pages()).extracting(uz.klinika.visits.VisitService.Row::label).contains("/", "/doctors/:id");
+        assertThat(st.referrers()).extracting(uz.klinika.visits.VisitService.Row::label).contains("google.com");
+        assertThat(st.daily()).hasSize(7);
+        // Bazada asl identifikator yo'q, faqat xesh
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM site_visits WHERE visitor = ?", Long.class, vid)).isZero();
+    }
+
+    @Test
+    void crmTomorrowConfirmationsAndNeverBookedAccounts() {
+        // Ertaga qabuli bor bemor "Ertangi qabullar" ro'yxatida; tasdiqlagach chiqadi
+        bookTomorrow(9);
+        assertThat(crmService.segment("TOMORROW", 180)).filteredOn(r -> r.patientId().equals(patient.getId()))
+                .singleElement().extracting(CrmDtos.Row::detail).asString().contains("09:00");
+        crmService.log(staff.getId(), new CrmDtos.ContactRequest(patient.getId(), "CALL", "REACHED", "TOMORROW", "Keladi", null));
+        assertThat(crmService.segment("TOMORROW", 180)).noneMatch(r -> r.patientId().equals(patient.getId()));
+
+        // Kecha ro'yxatdan o'tgan, hech qayerga yozilmagan bemor — "Yozilmagan yangi akkauntlar"
+        User fresh = userRepository.save(new User(unique("fresh"), "x", "Yangi Bemor", "+998901112233", Role.PATIENT));
+        jdbc.update("UPDATE users SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.valueOf(LocalDate.now(clock).minusDays(1).atTime(12, 0)), fresh.getId());
+        assertThat(crmService.segment("NEVER", 180)).anyMatch(r -> r.patientId().equals(fresh.getId()));
+        // Yozilgach ro'yxatdan chiqadi
+        Appointment fa = new Appointment(fresh, doctor, LocalDate.now(clock).plusDays(4).atTime(10, 0),
+                LocalDate.now(clock).plusDays(4).atTime(10, 30));
+        fa.setStatus(AppointmentStatus.CONFIRMED);
+        appointmentRepository.save(fa);
+        assertThat(crmService.segment("NEVER", 180)).noneMatch(r -> r.patientId().equals(fresh.getId()));
     }
 
     // ---------------- yordamchi ----------------

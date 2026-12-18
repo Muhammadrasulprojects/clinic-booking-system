@@ -2,9 +2,7 @@ package uz.klinika.notification;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import uz.klinika.common.I18n;
 import uz.klinika.config.AppProperties;
@@ -17,8 +15,9 @@ public class MailService {
     /** Emaili yo'q bemorlar uchun ichki, mavjud bo'lmagan manzil qo'shimchasi. */
     public static final String LOCAL_EMAIL_SUFFIX = "@baxamed.local";
 
-    private final JavaMailSender mailSender;
     private final AppProperties props;
+    /** 16.9: SMTP sozlamasi .env dan yoki admin panelidan (Tizim → Email). */
+    private final MailSettingsService settings;
 
     public void send(AppointmentMailEvent e) {
         String l = e.lang();
@@ -69,9 +68,12 @@ public class MailService {
                 body, "PASSWORD_RESET");
     }
 
-    /** Ro'yxatdan o'tish: emailni tasdiqlash kodi. Kutib turilmaydi (foydalanuvchi sahifada kodni kutadi). */
-    @Async
-    public void sendVerificationCode(String to, String name, String lang, String code) {
+    /**
+     * Ro'yxatdan o'tish: emailni tasdiqlash kodi. 16.9: fonda emas, darhol yuboriladi. Xat ketmasa, foydalanuvchi
+     * "kod yubordik" deb aldanib kutib qolmaydi: xato qaytadi (503), ro'yxatdan o'tish bekor bo'ladi, admin esa
+     * sababini "Tizim" sahifasida va Telegram'da ko'radi.
+     */
+    public boolean sendVerificationCode(String to, String name, String lang, String code) {
         String body = NotificationTexts.greeting(name, lang) + "\n\n"
                 + I18n.pick(lang,
                 "BaxaMed klinikasida ro'yxatdan o'tishni yakunlash uchun tasdiqlash kodi:",
@@ -83,7 +85,7 @@ public class MailService {
                 "Код действует 15 минут. Никому его не сообщайте: сотрудники клиники не спрашивают код.\nЕсли вы не регистрировались, просто проигнорируйте письмо.",
                 "The code is valid for 15 minutes. Do not share it: clinic staff never ask for it.\nIf you did not sign up, ignore this email.")
                 + "\n\n" + NotificationTexts.signature(lang) + "\n";
-        deliver(to, I18n.pick(lang, "BaxaMed: tasdiqlash kodi " + code, "BaxaMed: код подтверждения " + code,
+        return trySend(to, I18n.pick(lang, "BaxaMed: tasdiqlash kodi " + code, "BaxaMed: код подтверждения " + code,
                 "BaxaMed: confirmation code " + code), body, "EMAIL_VERIFY");
     }
 
@@ -100,25 +102,42 @@ public class MailService {
                 body, "SECURITY");
     }
 
+    /** Xat ketmasa ham asosiy ish (qabul, eslatma) to'xtamaydi: sabab admin sahifasida va xatolar jurnalida. */
     private void deliver(String to, String subject, String body, String kind) {
-        if (to.endsWith(LOCAL_EMAIL_SUFFIX)) {
+        if (to == null || to.endsWith(LOCAL_EMAIL_SUFFIX)) {
             return; // registratura emailsiz yaratgan bemor: xat yuboriladigan manzil yo'q
         }
-        if (!props.mail().enabled()) {
+        if (!settings.ready()) {
             log.info("Xat yuborish o'chirilgan: {} -> {}", kind, to);
             return;
         }
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(props.mail().from());
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(body);
         try {
-            mailSender.send(message);
+            settings.send(to, subject, body);
+            settings.recordSuccess();
             log.info("Xat yuborildi: {} -> {}", kind, to);
         } catch (Exception ex) {
-            // Xat yuborilmasa ham qabul bekor bo'lmasligi kerak: faqat log qilamiz
-            log.warn("Xat yuborilmadi ({} -> {}): {}", kind, to, ex.getMessage());
+            settings.recordFailure(kind, ex);
+        }
+    }
+
+    /**
+     * Tasdiqlash kodi uchun (16.10): yuborilsa true. Pochta serveri ishlamasa false qaytadi (xato emas): ro'yxatdan
+     * o'tish to'xtab qolmaydi, sabab esa admin sahifasida va xatolar jurnalida. Manzilni server rad etsa (bunday
+     * email yo'q), bu bemorning xatosi: forma email maydoni ostida aytadi.
+     */
+    private boolean trySend(String to, String subject, String body, String kind) {
+        if (!settings.ready()) return false;
+        try {
+            settings.send(to, subject, body);
+            settings.recordSuccess();
+            log.info("Xat yuborildi: {} -> {}", kind, to);
+            return true;
+        } catch (Exception ex) {
+            MailErrors.Diagnosis d = settings.recordFailure(kind, ex);
+            if ("RECIPIENT".equals(d.category())) {
+                throw new uz.klinika.common.FieldException("email", "Bu email manziliga xat yuborib bo'lmadi. Manzil to'g'ri yozilganini tekshiring");
+            }
+            return false;
         }
     }
 }

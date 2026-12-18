@@ -34,7 +34,7 @@ export default function AdminPayrollPage() {
       <FinanceTabs />
       <div className="page-head">
         <h1>{t("Ish haqi")}</h1>
-        <button type="button" className="btn btn-ghost" onClick={exportCsv}>{t("Excel uchun yuklab olish (CSV)")}</button>
+        <button type="button" className="btn btn-ghost" onClick={exportCsv}>{t("Excel faylini yuklab olish")}</button>
       </div>
       <WorldSwitch />
       <p className="muted measure">

@@ -1,10 +1,10 @@
 package uz.klinika.portal;
 
+import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPTable;
-import com.lowagie.text.pdf.PdfWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import uz.klinika.certificate.CertificateDtos;
@@ -49,17 +49,14 @@ class MedicalSummaryPdf {
         boolean attachments = d.attachments();
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            Document document = new Document(PageSize.A4, 48, 48, 44, 44);
-            PdfWriter.getInstance(document, out);
+            Document document = pdf.document(PageSize.A4);
+            pdf.writer(document, out, lang);
             document.open();
-            pdf.clinicHeader(document, lang);
-
-            Paragraph docTitle = new Paragraph(L(lang, "TIBBIY KO'CHIRMA", "МЕДИЦИНСКАЯ ВЫПИСКА", "MEDICAL SUMMARY"), pdf.heading);
-            docTitle.setSpacingAfter(8);
-            document.add(docTitle);
+            pdf.title(document, L(lang, "Tibbiy ko'chirma", "Медицинская выписка", "Medical summary"),
+                    LocalDateTime.now(clock).format(PdfKit.DATE_TIME));
 
             PdfPTable info = pdf.infoTable();
-            pdf.infoRow(info, L(lang, "Bemor", "Пациент", "Patient"), personName);
+            pdf.infoRow(info, L(lang, "Bemor", "Пациент", "Patient"), personName, pdf.textBold);
             if (health.birthDate() != null) {
                 pdf.infoRow(info, L(lang, "Tug'ilgan sana", "Дата рождения", "Date of birth"), health.birthDate().format(PdfKit.DATE));
             }
@@ -80,7 +77,7 @@ class MedicalSummaryPdf {
                 if (health.weightKg() != null) pdf.infoRow(h, L(lang, "Vazni", "Вес", "Weight"), plain(health.weightKg()) + " kg");
                 // Allergiya birinchi bo'lib ko'zga tashlansin: boshqa shifokor uchun eng muhim ma'lumot
                 if (health.allergies() != null) {
-                    pdf.infoRow(h, L(lang, "Allergiya", "Аллергия", "Allergies"), health.allergies());
+                    pdf.infoRow(h, L(lang, "Allergiya", "Аллергия", "Allergies"), health.allergies(), pdf.danger);
                 }
                 if (health.chronicConditions() != null) {
                     pdf.infoRow(h, L(lang, "Surunkali kasalliklar", "Хронические заболевания", "Chronic conditions"), health.chronicConditions());
@@ -98,10 +95,11 @@ class MedicalSummaryPdf {
                 document.add(new Paragraph(L(lang, "Bu davrda tashriflar yo'q.", "За этот период визитов нет.", "No visits in this period."), pdf.small));
             }
             for (RecordResponse r : records) {
-                Paragraph visit = new Paragraph(r.visitAt().format(PdfKit.DATE) + " — " + r.doctorName() + ", "
-                        + NotificationTexts.specialty(r.specialtyName(), lang), pdf.textBold);
-                visit.setSpacingBefore(8);
-                visit.setSpacingAfter(2);
+                Paragraph visit = new Paragraph();
+                visit.add(new Chunk(r.visitAt().format(PdfKit.DATE) + "   ", pdf.brandBold));
+                visit.add(new Chunk(r.doctorName() + ", " + NotificationTexts.specialty(r.specialtyName(), lang), pdf.textBold));
+                visit.setSpacingBefore(10);
+                visit.setSpacingAfter(4);
                 document.add(visit);
                 PdfPTable t = pdf.infoTable();
                 if (r.serviceName() != null) pdf.infoRow(t, L(lang, "Xizmat", "Услуга", "Service"), r.serviceName());
@@ -191,11 +189,10 @@ class MedicalSummaryPdf {
                         "The files themselves are not included: download them on the site under \"Lab results\"."), pdf.small));
             }
 
-            Paragraph footer = new Paragraph(L(lang,
+            Paragraph footer = pdf.note(L(lang,
                     "Ko'chirma BaxaMed tizimida bemor so'rovi bilan avtomatik tuzildi. Davolash bo'yicha qarorlarni shifokor bilan maslahatlashib qabul qiling.",
                     "Выписка автоматически сформирована в системе BaxaMed по запросу пациента. Решения о лечении принимайте вместе с врачом.",
-                    "This summary was generated automatically by BaxaMed at the patient's request. Make treatment decisions together with a doctor."),
-                    pdf.small);
+                    "This summary was generated automatically by BaxaMed at the patient's request. Make treatment decisions together with a doctor."));
             footer.setSpacingBefore(18);
             document.add(footer);
 

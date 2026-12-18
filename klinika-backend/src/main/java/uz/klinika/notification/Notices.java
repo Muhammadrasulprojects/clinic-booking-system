@@ -28,6 +28,21 @@ public final class Notices {
                 patient.getFullName(), subject, text, "/my/records");
     }
 
+    /** 16.11: laborant tahlil buyurtmasini bekor qildi (masalan, namuna yaroqsiz): bemorga sababi bilan. */
+    public static PatientNoticeEvent labCancelled(User patient, String personName, String orderTitle, String reason) {
+        String l = patient.getLang();
+        String who = personName != null ? patientLabel(l) + personName + ")" : "";
+        String subject = pick(l, "Tahlil buyurtmasi bekor qilindi", "Заказ анализа отменён", "Your lab order was cancelled");
+        String text = pick(l, "Laboratoriya buyurtmani bekor qildi: ", "Лаборатория отменила заказ: ", "The lab cancelled the order: ")
+                + orderTitle + who + "\n"
+                + pick(l, "Sabab: ", "Причина: ", "Reason: ") + reason + "\n"
+                + pick(l, "Savollar bo'lsa, klinikaga murojaat qiling yoki shifokoringizga yozing.",
+                "Если есть вопросы, свяжитесь с клиникой или напишите врачу.",
+                "If you have questions, contact the clinic or message your doctor.");
+        return new PatientNoticeEvent(patient.getEmail(), patient.getTelegramChatId(), l,
+                patient.getFullName(), subject, text, "/my/results");
+    }
+
     public static PatientNoticeEvent followUp(User patient, String personName, String doctorName, LocalDate due,
                                               String note) {
         String l = patient.getLang();
@@ -51,6 +66,12 @@ public final class Notices {
     /** Dori ichish eslatmasi: faqat Telegram orqali (email: to == null). */
     public static PatientNoticeEvent medication(User patient, String personName, String drug, String dosage,
                                                 String time) {
+        return medication(patient, personName, drug, dosage, time, null);
+    }
+
+    /** action: Telegram'dagi "✅ Ichdim" tugmasi uchun (16.12), masalan "mt:12:20261217:0830". */
+    public static PatientNoticeEvent medication(User patient, String personName, String drug, String dosage,
+                                                String time, String action) {
         String l = patient.getLang();
         String subject = pick(l, "Dori ichish vaqti", "Время принять лекарство", "Time to take your medicine");
         StringBuilder text = new StringBuilder(time).append(" — ").append(drug);
@@ -61,7 +82,7 @@ public final class Notices {
             text.append(patientLabel(l)).append(personName).append(")");
         }
         return new PatientNoticeEvent(null, patient.getTelegramChatId(), l,
-                patient.getFullName(), subject, text.toString(), "/my/medications");
+                patient.getFullName(), subject, text.toString(), "/my/medications", action);
     }
 
     public static PatientNoticeEvent chatMessage(User patient, String doctorName) {

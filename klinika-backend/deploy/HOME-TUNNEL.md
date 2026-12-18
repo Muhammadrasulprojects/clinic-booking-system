@@ -151,24 +151,24 @@ Demo akkauntlarning paroli yo'q: ular "Demo sifatida kirish" tugmasi bilan kirad
 
 ## 11. Email: ro'yxatdan o'tish kodi va parolni tiklash (Gmail, bepul)
 
-16.6-versiyadan boshlab saytda ro'yxatdan o'tgan bemor emailiga **6 xonali kod** boradi va kodni kiritmaguncha akkaunt ishlamaydi. Shunday qilib, o'ylab topilgan yoki birovning emaili bilan ro'yxatdan o'tib bo'lmaydi. Email sozlanmaguncha saytda **"Onlayn ro'yxatdan o'tish vaqtincha yopiq"** yozuvi turadi. Bu vaqtda bemorlarni registratura yozadi, demo kirish esa ishlayveradi.
+Saytda ro'yxatdan o'tgan bemor emailiga **6 xonali kod** boradi va kodni kiritmaguncha akkaunt ishlamaydi (o'ylab topilgan yoki birovning emaili bilan ro'yxatdan o'tib bo'lmaydi). Email sozlanmaguncha saytda **"Onlayn ro'yxatdan o'tish vaqtincha yopiq"** yozuvi turadi, admin bosh sahifasida esa "Email sozlanmagan" eslatmasi chiqadi.
+
+**16.9 dan boshlab email saytning o'zida sozlanadi** (`.env` ni tahrirlash va saytni qayta ishga tushirish shart emas):
 
 1. Gmail akkauntingizda (masalan, `baxamed.klinika@gmail.com`) **2 bosqichli tasdiqlashni** yoqing: <https://myaccount.google.com/security>.
-2. <https://myaccount.google.com/apppasswords> sahifasini oching → nom: `baxamed` → **Create**. 16 harfli parol chiqadi (masalan `abcd efgh ijkl mnop`). Uni nusxalang.
-3. `.env` dagi email qatorlarini shunday qiling:
-   ```
-   MAIL_ENABLED=true
-   MAIL_HOST=smtp.gmail.com
-   MAIL_PORT=587
-   MAIL_USERNAME=baxamed.klinika@gmail.com
-   MAIL_PASSWORD=abcdefghijklmnop
-   MAIL_FROM=BaxaMed klinikasi <baxamed.klinika@gmail.com>
-   ```
-   `MAIL_PASSWORD` ga 2-qadamdagi parolni bo'sh joylarsiz yozing. Bu oddiy Gmail parolingiz emas.
-4. `docker compose -f docker-compose.prod.yml --profile tunnel up -d`
-5. Tekshiring: saytda yangi email bilan ro'yxatdan o'ting, kod 1 daqiqa ichida kelishi kerak (kelmasa, "Spam" papkasini ko'ring). Muammo bo'lsa: `docker compose -f docker-compose.prod.yml logs api --tail 50 | findstr Xat`.
+2. <https://myaccount.google.com/apppasswords> sahifasini oching → nom: `BaxaMed` → **Create**. 16 harfli parol chiqadi (masalan `abcd efgh ijkl mnop`). Bu oddiy Gmail parolingiz emas.
+3. Saytga admin bo'lib kiring → **Tizim → Email (pochta)**. "Gmail" tugmasi tanlangan bo'ladi (server `smtp.gmail.com`, port 587, STARTTLS).
+4. **Login**: Gmail manzilingiz, **Ilova paroli**: 2-qadamdagi 16 belgi (probellar bo'lsa ham bo'ladi).
+5. **"Sinov xati yuborish"** ni bosing. Xato bo'lsa, sababi oddiy tilda chiqadi (masalan, "16 belgili ilova paroli kerak" yoki "serverga ulanib bo'lmadi"), "Server javobi" ichida Gmail'ning o'z javobi.
+6. Sinov xati kelsa (kelmasa, "Spam" papkasini ko'ring), **"Saqlash"** ni bosing. Shu zahoti ro'yxatdan o'tish ochiladi.
 
-Gmail kuniga 500 tagacha xat yuboradi. Portfolio uchun bu yetarli.
+Parol bazada shifrlangan holda saqlanadi (kalit `JWT_SECRET` dan olinadi: uni almashtirsangiz, ilova parolini qaytadan kiritasiz). Admin panelidagi sozlama `.env` dagidan ustun turadi; **".env sozlamasiga qaytarish"** tugmasi uni o'chiradi.
+
+Keyinchalik xat yuborilmay qolsa (masalan, Google ilova parolini bekor qilsa): ro'yxatdan o'tayotgan bemor "Tasdiqlash kodini yuborib bo'lmadi" xabarini ko'radi ("kod yubordik" deb kutib qolmaydi), admin esa sababini **Tizim → Email** va **Tizim → Xatolar** da ko'radi (Telegram ulangan bo'lsa, xabar ham keladi).
+
+Eski usul ham ishlaydi: `.env` da `MAIL_ENABLED=true`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME=...`, `MAIL_PASSWORD=...` (465-port uchun `MAIL_SSL=true`), keyin `docker compose -f docker-compose.prod.yml --profile tunnel up -d`.
+
+Gmail kuniga 500 tagacha xat yuboradi. Portfolio uchun bu yetarli. Yandex yoki Mail.ru ham bo'ladi: sahifadagi tugmasini tanlang (465-port, SSL) va o'sha xizmatning "ilova paroli"ni kiriting.
 
 ## 12. Telegram bot (bepul)
 

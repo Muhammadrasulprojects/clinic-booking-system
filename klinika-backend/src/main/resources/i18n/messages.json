@@ -1410,5 +1410,185 @@
  "{}: tugash vaqti boshlanishidan keyin bo'lishi kerak": {
   "en": "{}: the end time must be after the start time",
   "ru": "{}: время окончания должно быть позже начала"
+ },
+ "Pochta serveri topilmadi: {}. Server nomini tekshiring (masalan, smtp.gmail.com)": {
+  "en": "Mail server not found: {}. Check the server name (for example, smtp.gmail.com)",
+  "ru": "Почтовый сервер не найден: {}. Проверьте имя сервера (например, smtp.gmail.com)"
+ },
+ "Gmail login yoki parolni qabul qilmadi. Oddiy parol emas, 16 belgili ilova paroli kerak (Google hisobida 2 bosqichli tekshiruv yoqilgan bo'lishi shart)": {
+  "en": "Gmail did not accept the login or password. You need a 16-character app password, not your normal password (2-Step Verification must be on in the Google account)",
+  "ru": "Gmail не принял логин или пароль. Нужен не обычный пароль, а 16-значный пароль приложения (в аккаунте Google должна быть включена двухэтапная проверка)"
+ },
+ "Pochta serveri login yoki parolni qabul qilmadi. Login (to'liq email) va parolni tekshiring": {
+  "en": "The mail server did not accept the login or password. Check the login (full email) and password",
+  "ru": "Почтовый сервер не принял логин или пароль. Проверьте логин (полный email) и пароль"
+ },
+ "Server shifrlashni talab qilyapti: shifrlash turini STARTTLS qiling": {
+  "en": "The server requires encryption: set the encryption type to STARTTLS",
+  "ru": "Сервер требует шифрование: выберите тип шифрования STARTTLS"
+ },
+ "Shifrlash turi port bilan mos emas: 587 portda STARTTLS, 465 portda SSL tanlang": {
+  "en": "The encryption type doesn't match the port: choose STARTTLS for 587 and SSL for 465",
+  "ru": "Тип шифрования не подходит к порту: для 587 выберите STARTTLS, для 465 — SSL"
+ },
+ "Pochta serveriga ulanib bo'lmadi ({}). Internet, server nomi va portni tekshiring; 587 ishlamasa, 465 (SSL) ni sinab ko'ring": {
+  "en": "Could not connect to the mail server ({}). Check the internet connection, server name and port; if 587 doesn't work, try 465 (SSL)",
+  "ru": "Не удалось подключиться к почтовому серверу ({}). Проверьте интернет, имя сервера и порт; если 587 не работает, попробуйте 465 (SSL)"
+ },
+ "Server jo'natuvchi manzilni rad etdi. \"Kimdan\" manzili login emailingiz bilan bir xil bo'lsin": {
+  "en": "The server rejected the sender address. The \"From\" address must match your login email",
+  "ru": "Сервер отклонил адрес отправителя. Адрес «От кого» должен совпадать с email логина"
+ },
+ "Qabul qiluvchi manzil rad etildi. Email to'g'ri yozilganini tekshiring": {
+  "en": "The recipient address was rejected. Check that the email is spelled correctly",
+  "ru": "Адрес получателя отклонён. Проверьте, правильно ли написан email"
+ },
+ "Xat yuborilmadi: pochta serveri xato qaytardi. Tafsilotni pastda ko'ring": {
+  "en": "The email was not sent: the mail server returned an error. See the details below",
+  "ru": "Письмо не отправлено: почтовый сервер вернул ошибку. Подробности ниже"
+ },
+ "Pochta serveri (host) kiritilmagan": {
+  "en": "The mail server (host) is not set",
+  "ru": "Не указан почтовый сервер (host)"
+ },
+ "Jo'natuvchi manzili (Kimdan) kiritilmagan": {
+  "en": "The sender address (From) is not set",
+  "ru": "Не указан адрес отправителя (От кого)"
+ },
+ "Sinov xati yuborildi. Pochtangizni (va \"Spam\" papkasini) tekshiring": {
+  "en": "The test email was sent. Check your inbox (and the \"Spam\" folder)",
+  "ru": "Тестовое письмо отправлено. Проверьте почту (и папку «Спам»)"
+ },
+ "Email xizmati hozir ishlamayapti. Klinikaga qo'ng'iroq qiling: registratura sizni yozib qo'yadi": {
+  "en": "Email is not working right now. Call the clinic: the front desk will book you in",
+  "ru": "Почта сейчас не работает. Позвоните в клинику: регистратура запишет вас"
+ },
+ "Bu email manziliga xat yuborib bo'lmadi. Manzil to'g'ri yozilganini tekshiring": {
+  "en": "An email could not be sent to this address. Check that it is spelled correctly",
+  "ru": "На этот адрес не удалось отправить письмо. Проверьте, правильно ли он написан"
+ },
+ "Tasdiqlash kodini yuborib bo'lmadi: email xizmatida nosozlik. Birozdan keyin urinib ko'ring yoki klinikaga qo'ng'iroq qiling": {
+  "en": "The confirmation code could not be sent: the email service has a problem. Try again later or call the clinic",
+  "ru": "Не удалось отправить код подтверждения: сбой почтовой службы. Попробуйте позже или позвоните в клинику"
+ },
+ "Bunday taklif kodi topilmadi. Kodni tekshiring yoki maydonni bo'sh qoldiring": {
+  "en": "This invite code was not found. Check the code or leave the field empty",
+  "ru": "Такой код приглашения не найден. Проверьте код или оставьте поле пустым"
+ },
+ "Nomda qo'shtirnoq va < > belgilari bo'lmasin": {
+  "en": "The name must not contain quotes or < > characters",
+  "ru": "В имени не должно быть кавычек и символов < >"
+ },
+ "Rasm fayli bo'sh": {
+  "en": "The image file is empty",
+  "ru": "Файл изображения пуст"
+ },
+ "Rasm hajmi 5 MB dan oshmasin": {
+  "en": "The photo must not exceed 5 MB",
+  "ru": "Размер фото не должен превышать 5 МБ"
+ },
+ "Faqat JPG, PNG yoki WebP rasm yuklang": {
+  "en": "Upload only JPG, PNG or WebP images",
+  "ru": "Загружайте только изображения JPG, PNG или WebP"
+ },
+ "Rasm topilmadi": {
+  "en": "Photo not found",
+  "ru": "Фото не найдено"
+ },
+ "Vaqt noto'g'ri": {
+  "en": "Invalid time",
+  "ru": "Неверное время"
+ },
+ "Bu vaqt jadvalda yo'q": {
+  "en": "This time is not in the schedule",
+  "ru": "Этого времени нет в графике"
+ },
+ "Faqat bugungi yoki kechagi dozani belgilash mumkin": {
+  "en": "Only today's or yesterday's dose can be marked",
+  "ru": "Отметить можно только сегодняшнюю или вчерашнюю дозу"
+ },
+ "Bu kun davolash muddatiga kirmaydi": {
+  "en": "This day is outside the treatment period",
+  "ru": "Этот день не входит в курс лечения"
+ },
+ "Bekor qilish sababini yozing": {
+  "en": "Please enter the reason for cancellation",
+  "ru": "Укажите причину отмены"
+ },
+ "Asosiy ko'rsatkichlar": {
+  "en": "Key figures",
+  "ru": "Основные показатели"
+ },
+ "BaxaMed: audit jurnali": {
+  "en": "BaxaMed: audit log",
+  "ru": "BaxaMed: журнал действий"
+ },
+ "BaxaMed: ish haqi": {
+  "en": "BaxaMed: payroll",
+  "ru": "BaxaMed: зарплата"
+ },
+ "BaxaMed: kunlik tushum": {
+  "en": "BaxaMed: daily revenue",
+  "ru": "BaxaMed: выручка по дням"
+ },
+ "BaxaMed: rahbar hisoboti": {
+  "en": "BaxaMed: management report",
+  "ru": "BaxaMed: отчёт руководителя"
+ },
+ "BaxaMed: shifokorlar": {
+  "en": "BaxaMed: doctors",
+  "ru": "BaxaMed: врачи"
+ },
+ "BaxaMed: to'lovlar": {
+  "en": "BaxaMed: payments",
+  "ru": "BaxaMed: оплаты"
+ },
+ "BaxaMed: xizmatlar": {
+  "en": "BaxaMed: services",
+  "ru": "BaxaMed: услуги"
+ },
+ "Davr": {
+  "en": "Period",
+  "ru": "Период"
+ },
+ "Email": {
+  "en": "Email",
+  "ru": "Email"
+ },
+ "IP": {
+  "en": "IP",
+  "ru": "IP"
+ },
+ "Jami": {
+  "en": "Total",
+  "ru": "Итого"
+ },
+ "Karta": {
+  "en": "Card",
+  "ru": "Карта"
+ },
+ "Naqd": {
+  "en": "Cash",
+  "ru": "Наличные"
+ },
+ "O'tkazma": {
+  "en": "Transfer",
+  "ru": "Перевод"
+ },
+ "Oylar bo'yicha": {
+  "en": "By month",
+  "ru": "По месяцам"
+ },
+ "Shifokorlar": {
+  "en": "Doctors",
+  "ru": "Врачи"
+ },
+ "Yaratildi": {
+  "en": "Created",
+  "ru": "Создано"
+ },
+ "Hali baza nusxasi yo'q: avval \"Hozir nusxa olish\" tugmasini bosing": {
+  "en": "There is no database backup yet: press “Back up now” first",
+  "ru": "Резервной копии базы ещё нет: сначала нажмите «Сделать копию сейчас»"
  }
 }

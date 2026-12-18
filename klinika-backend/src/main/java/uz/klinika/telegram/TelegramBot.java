@@ -139,15 +139,18 @@ public class TelegramBot {
     /** Telegram'dagi "Menyu" ro'yxati: foydalanuvchi buyruqlarni yodlamaydi. Har bir til uchun alohida. */
     private void registerCommands() {
         client.setCommands(commands("Asosiy menyu", "Qabullarim", "Qabulga yozilish", "Bugungi navbat / jadval",
-                "Tahlil natijalari", "Klinika manzili va telefoni", "Tilni almashtirish", "Xabarnomalarni o'chirish"), null);
+                "Tahlil natijalari", "Bugungi dorilar", "To'lovlar va qarz", "Ertangi qabullar (xodim)",
+                "Klinika manzili va telefoni", "Tilni almashtirish", "Xabarnomalarni o'chirish"), null);
         client.setCommands(commands("Главное меню", "Мои приёмы", "Записаться на приём", "Очередь / расписание на сегодня",
-                "Результаты анализов", "Адрес и телефон клиники", "Сменить язык", "Отключить уведомления"), "ru");
+                "Результаты анализов", "Лекарства на сегодня", "Оплаты и долг", "Приёмы на завтра (сотрудники)",
+                "Адрес и телефон клиники", "Сменить язык", "Отключить уведомления"), "ru");
         client.setCommands(commands("Main menu", "My visits", "Book a visit", "Today's queue / schedule",
-                "Test results", "Clinic address and phone", "Change language", "Turn off notifications"), "en");
+                "Test results", "Today's medicines", "Payments and debt", "Tomorrow's visits (staff)",
+                "Clinic address and phone", "Change language", "Turn off notifications"), "en");
     }
 
     private static List<Map<String, String>> commands(String... d) {
-        String[] names = {"menu", "qabullar", "yozilish", "bugun", "natijalar", "klinika", "til", "uzish"};
+        String[] names = {"menu", "qabullar", "yozilish", "bugun", "natijalar", "dorilar", "tolovlar", "ertaga", "klinika", "til", "uzish"};
         return java.util.stream.IntStream.range(0, names.length)
                 .mapToObj(i -> Map.of("command", names[i], "description", d[i])).toList();
     }

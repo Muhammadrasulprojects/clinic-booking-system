@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { doctorPanelApi, stockApi } from '../../api/endpoints.js'
+import { can, useAuth } from '../../auth/AuthContext.jsx'
 import { useLoad } from '../../hooks/useLoad.js'
 import Modal from '../../components/Modal.jsx'
 import Alert from '../../components/Alert.jsx'
@@ -29,7 +30,10 @@ const orNull = (v) => (v && String(v).trim() ? String(v).trim() : null)
 export default function RecordDialog({ appointment, onClose, onSaved }) {
   const { patientId, familyMemberId } = appointment
   const { data, error: loadError, loading } = useLoad(() => doctorPanelApi.record(appointment.id), [appointment.id])
-  const { data: stock } = useLoad(() => stockApi.items(true).catch(() => []), [])
+  // Ombor ruxsati olib qo'yilgan shifokorda ombor bilan bog'liq hech narsa so'ralmaydi va ko'rinmaydi (16.12)
+  const { user } = useAuth()
+  const canStock = can(user, 'STOCK')
+  const { data: stock } = useLoad(() => (canStock ? stockApi.items(true).catch(() => []) : Promise.resolve([])), [canStock])
   const { data: health } = useLoad(() => doctorPanelApi.healthProfile(patientId, familyMemberId).catch(() => null), [patientId, familyMemberId])
   const { data: history } = useLoad(() => doctorPanelApi.patientRecords(patientId, familyMemberId).catch(() => []), [patientId, familyMemberId])
   const drugs = (stock ?? []).filter((i) => i.kind === 'DRUG')

@@ -7,17 +7,20 @@ import Loading from '../../components/Loading.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import Modal from '../../components/Modal.jsx'
 import NewAppointmentDialog from './NewAppointmentDialog.jsx'
+import PatientLink from '../../components/PatientLink.jsx'
 import { formatDate, formatDateTime, toISODate } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
 
 // Tartib: eng muhimidan (shifokor tavsiyasi, kelmay qolgan) eng yengiliga (tabrik)
 const SEGMENTS = {
+  TOMORROW: { title: t("Ertangi qabullar"), hint: t("Ertaga qabuli bor bemorlar: qo'ng'iroq qilib, kelishini tasdiqlang (kelmay qolishlar kamayadi)."), msg: t("Hurmatli {name}, ertaga BaxaMed klinikasida qabulingiz bor. Kela olasizmi? Vaqt mos kelmasa, javob yozing — boshqa vaqtga ko'chiramiz.") },
   FOLLOWUP: { title: t("Qayta ko'rikka kelmaganlar"), hint: t("Shifokor qayta ko'rikni tavsiya qilgan, muddati o'tgan, lekin bemor hali yozilmagan."), msg: t("Hurmatli {name}, shifokor tavsiyasiga ko'ra qayta ko'rikka kelishingiz kerak. Qulay vaqtga yozilish uchun bog'laning.") },
   NOSHOW: { title: t("Kelmay qolganlar"), hint: t("So'nggi 30 kunda qabulga yozilib, kelmagan va qayta yozilmagan bemorlar."), msg: t("Hurmatli {name}, qabulingizga kelmadingiz. Yangi vaqtga yozilishni xohlaysizmi?") },
   DEBT: { title: t("Qarzdorlar"), hint: t("Kecha yoki undan oldin to'lanmay qolgan hisoblari bor bemorlar."), msg: t("Hurmatli {name}, klinikada to'lanmagan hisobingiz bor. Iltimos, qulay vaqtda to'lovni amalga oshiring.") },
+  NEVER: { title: t("Yozilmagan yangi akkauntlar"), hint: t("So'nggi 60 kunda ro'yxatdan o'tgan, lekin hali birorta qabulga yozilmagan bemorlar: yordam taklif qiling."), msg: t("Hurmatli {name}, BaxaMed klinikasida ro'yxatdan o'tganingiz uchun rahmat! Qabulga yozilishda yordam kerakmi? Qulay vaqtni aytsangiz, yozib qo'yamiz.") },
   LAPSED: { title: t("Uzoq kelmaganlar"), hint: t("Oxirgi tashrifdan beri uzoq vaqt o'tgan va oldinda qabuli yo'q bemorlar."), msg: t("Hurmatli {name}, sizni BaxaMed klinikasida ko'rmaganimizga ancha bo'ldi. Profilaktik ko'rikdan o'tishni tavsiya etamiz.") },
-  NEW: { title: t("Yangi bemorlar"), hint: t("So'nggi 30 kunda birinchi marta qabulda bo'lganlar: qabul qanday o'tganini so'rang."), msg: t("Hurmatli {name}, BaxaMed klinikasiga xush kelibsiz! Savollar bo'lsa, yordam beramiz.") },
   BIRTHDAY: { title: t("Tug'ilgan kunlar"), hint: t("Bugundan boshlab 7 kun ichida tug'ilgan kuni bo'lganlar (oila a'zolari ham)."), msg: t("Hurmatli {name}, tug'ilgan kuningiz bilan tabriklaymiz! Sog'lik tilaymiz. BaxaMed klinikasi.") },
+  NEW: { title: t("Yangi bemorlar"), hint: t("So'nggi 30 kunda birinchi marta qabulda bo'lganlar: qabul qanday o'tganini so'rang."), msg: t("Hurmatli {name}, BaxaMed klinikasiga xush kelibsiz! Savollar bo'lsa, yordam beramiz.") },
 }
 const OUTCOME = { REACHED: t("Gaplashildi"), NO_ANSWER: t("Javob bermadi"), BOOKED: t("Qabulga yozildi"), DECLINED: t("Rad etdi"), LATER: t("Keyinroq bog'lanish"), NOTE: t("Xabar yuborildi") }
 const CHANNEL = { CALL: t("Qo'ng'iroq"), TELEGRAM: t("Telegram"), VISIT: t("Yuzma-yuz"), NOTE: t("Faqat izoh") }
@@ -30,7 +33,8 @@ const RESULTS = ['REACHED', 'NO_ANSWER', 'BOOKED', 'DECLINED', 'LATER']
  * "Keyinroq bog'lanish" sanasi kelganda yana chiqadi.
  */
 export default function CrmPage() {
-  const [segment, setSegment] = useState('FOLLOWUP')
+  const [segment, setSegment] = useState('TOMORROW')
+  const [q, setQ] = useState('')
   const [days, setDays] = useState(180)
   const [withDone, setWithDone] = useState(false)
   const { data: summary, reload: reloadSummary } = useLoad(() => crmApi.summary(days), [days], 'crm:summary')
@@ -39,6 +43,10 @@ export default function CrmPage() {
   const [contact, setContact] = useState(null)
   const [done, setDone] = useState(null)
   const seg = SEGMENTS[segment]
+  // Ro'yxat ichida tezkor qidiruv: ism yoki telefon raqami bo'yicha (raqamdagi bo'shliqlar e'tiborga olinmaydi)
+  const needle = q.trim().toLowerCase().replace(/\s+/g, '')
+  const shown = (data ?? []).filter((r) => !needle
+    || r.name?.toLowerCase().replace(/\s+/g, '').includes(needle) || r.phone?.replace(/\s+/g, '').includes(needle))
 
   const finished = (name) => {
     setContact(null)
@@ -52,14 +60,14 @@ export default function CrmPage() {
       <h1>{t("Mijozlar bilan ishlash")}</h1>
       <ol className="muted measure crm-steps">
         <li>{t("Ro'yxatni tanlang (raqam — nechta bemorga bog'lanish kerak).")}</li>
-        <li>{t("Bemorga qo'ng'iroq qiling yoki Telegram orqali yozing.")}</li>
+        <li>{t("Bemorga qo'ng'iroq qiling (raqamni bossangiz telefon o'zi teradi) yoki Telegram orqali yozing.")}</li>
         <li>{t("Natijani belgilang: bemor ro'yxatdan chiqadi. \"Javob bermadi\" bo'lsa, ro'yxatda qoladi.")}</li>
       </ol>
 
       <div className="grid-2 seg-grid">
         {Object.entries(SEGMENTS).map(([key, s]) => (
           <button key={key} type="button" className={`seg-card${segment === key ? ' is-active' : ''}`}
-            aria-pressed={segment === key} onClick={() => { setSegment(key); setDone(null) }}>
+            aria-pressed={segment === key} onClick={() => { setSegment(key); setDone(null); setQ('') }}>
             <strong>{summary?.counts?.[key] ?? '·'}</strong>
             <span>{s.title}</span>
           </button>
@@ -84,15 +92,21 @@ export default function CrmPage() {
           </div>
         </div>
         <Alert>{error?.message}</Alert>
+        {data?.length > 5 && (
+          <Field label={t("Ro'yxatdan qidirish")} name="crm-q" type="search" value={q} placeholder={t("Ism yoki telefon")}
+            onChange={(e) => setQ(e.target.value)} />
+        )}
         {loading && !data ? <Loading /> : data?.length === 0 ? (
           <EmptyState title={t("Hammasi bajarilgan")}>{t("Bu ro'yxatda bog'lanish kerak bo'lgan bemor yo'q.")}</EmptyState>
+        ) : shown.length === 0 ? (
+          <EmptyState title={t("Hech narsa topilmadi")} />
         ) : (
-          <ul className="plain-list">
-            {data?.map((r, i) => (
-              <li key={`${r.patientId}-${i}`} className={`plain-row request-row${r.done ? ' is-done' : ''}`}>
+          <ul className="plain-list crm-list">
+            {shown.map((r, i) => (
+              <li key={`${r.patientId}-${i}`} className={`plain-row request-row crm-row${r.done ? ' is-done' : ''}`}>
                 <span className="grow">
-                  <strong>{r.name}</strong>{' '}
-                  {r.phone && <a href={`tel:${r.phone.replace(/\s/g, '')}`} className="muted">{r.phone}</a>}
+                  <PatientLink patientId={r.patientId}><strong>{r.name}</strong></PatientLink>{' '}
+                  {r.telegram && <span className="badge badge-muted" title={t("Telegram ulangan")}>Telegram</span>}
                   {r.done && <span className="badge badge-confirmed">{t("Bog'lanilgan")}</span>}
                   <br /><span className="small">{r.detail}</span>
                   {r.lastContactAt && (
@@ -102,9 +116,16 @@ export default function CrmPage() {
                     </span>
                   )}
                 </span>
-                <button type="button" className={`btn btn-sm ${r.done ? 'btn-ghost' : 'btn-primary'}`} onClick={() => setContact(r)}>
-                  {t("Bog'lanish")}
-                </button>
+                <span className="row-actions crm-actions">
+                  {r.phone && (
+                    <a className="btn btn-ghost btn-sm" href={`tel:${r.phone.replace(/\s/g, '')}`} title={t("Qo'ng'iroq")}>
+                      {r.phone}
+                    </a>
+                  )}
+                  <button type="button" className={`btn btn-sm ${r.done ? 'btn-ghost' : 'btn-primary'}`} onClick={() => setContact(r)}>
+                    {t("Natijani belgilash")}
+                  </button>
+                </span>
               </li>
             ))}
           </ul>

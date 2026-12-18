@@ -45,6 +45,7 @@ public class DoctorService {
     private final TimeOffService timeOffService;
     private final ReviewService reviewService;
     private final RoomService roomService;
+    private final DoctorPhotoService photoService;
     private final MedicalServiceRepository medicalServiceRepository;
     private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
@@ -128,7 +129,7 @@ public class DoctorService {
         doctor.setSpecialty(specialtyService.get(req.specialtyId()));
         doctor.setBio(req.bio());
         doctor.setExperienceYears(req.experienceYears());
-        doctor.setPhotoUrl(req.photoUrl());
+        photoService.applyUrl(doctor, req.photoUrl()); // yuklangan rasm boshqa manzilga almashsa, eski fayl o'chadi
         doctor.setSlotMinutes(req.slotMinutes());
         doctor.setRoom(req.roomId() == null ? null : roomService.get(req.roomId()));
         doctorListCache.evict();

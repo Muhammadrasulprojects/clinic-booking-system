@@ -30,17 +30,21 @@ export const appointmentApi = {
   review: (id, rating, comment) => api(`/api/appointments/${id}/review`, { method: 'POST', body: { rating, comment } }),
   records: () => api('/api/appointments/records'),
   invoices: () => api('/api/appointments/invoices'),
+  invoice: (id) => api(`/api/appointments/invoices/${id}`),
   orders: () => api('/api/appointments/orders'),
   followUps: () => api('/api/appointments/follow-ups'),
   medications: () => api('/api/appointments/medications'),
   setMedication: (id, enabled) => api(`/api/appointments/medications/${id}`, { method: 'PATCH', params: { enabled } }),
+  /** 16.10: dozani "ichdim" deb belgilash (bugun yoki kecha). */
+  markIntake: (id, date, time, taken) =>
+    api(`/api/appointments/medications/${id}/intakes`, { method: 'PUT', body: { date, time, taken } }),
   labValues: () => api('/api/appointments/lab-values'),
   chat: (id) => api(`/api/appointments/${id}/chat`),
   sendChat: (id, body) => api(`/api/appointments/${id}/chat`, { method: 'POST', body: { body } }),
   chatUnread: () => api('/api/appointments/chat/unread'),
   surveys: () => api('/api/appointments/surveys'),
   submitSurvey: (id, score, comment) => api(`/api/appointments/${id}/survey`, { method: 'POST', body: { score, comment } }),
-  receipt: (id) => downloadFile(`/api/appointments/invoices/${id}/receipt`, `baxamed-chek-${id}.pdf`),
+  receipt: (id) => downloadFile(`/api/appointments/invoices/${id}/receipt`, `baxamed-kvitansiya-${id}.pdf`),
   recordPdf: (id) => downloadFile(`/api/appointments/${id}/record/pdf`, `baxamed-retsept-${id}.pdf`),
   healthProfile: (memberId) => api('/api/appointments/health-profile', { params: { familyMemberId: memberId } }),
   saveHealthProfile: (memberId, data) =>

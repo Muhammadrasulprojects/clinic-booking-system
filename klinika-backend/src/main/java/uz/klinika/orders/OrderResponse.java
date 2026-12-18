@@ -17,7 +17,9 @@ public record OrderResponse(
         LocalDateTime createdAt,
         LocalDateTime doneAt,
         Long patientId,              // akkaunt egasi (bemor kartasiga havola uchun)
-        Long familyMemberId          // null: egasining o'zi
+        Long familyMemberId,         // null: egasining o'zi
+        String cancelReason,         // 16.11: bekor qilish sababi
+        LocalDateTime cancelledAt
 ) {
     public static OrderResponse from(ClinicalOrder o) {
         return new OrderResponse(o.getId(), o.getKind(), o.getAppointment().getId(), o.getAppointment().getStartAt(),
@@ -25,6 +27,7 @@ public record OrderResponse(
                 o.getTargetSpecialty() == null ? null : o.getTargetSpecialty().getId(),
                 o.getTargetSpecialty() == null ? null : o.getTargetSpecialty().getName(),
                 o.getStatus(), o.getCreatedAt(), o.getDoneAt(),
-                o.getAppointment().getPatient().getId(), o.getAppointment().getFamilyMemberId());
+                o.getAppointment().getPatient().getId(), o.getAppointment().getFamilyMemberId(),
+                o.getCancelReason(), o.getCancelledAt());
     }
 }

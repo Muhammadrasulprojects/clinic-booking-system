@@ -104,9 +104,9 @@ export default function ValuesDialog({ order, onClose, onDone }) {
                 <div key={i} className="values-row">
                   <input aria-label={t("Ko'rsatkich nomi")} placeholder={t("Gemoglobin")} value={r.name} maxLength={100} onChange={(e) => set(i, { name: e.target.value })} />
                   <input aria-label={t("Qiymat")} type="number" step="any" value={r.value} placeholder={t("son")} onChange={(e) => set(i, { value: e.target.value })} />
-                  <input aria-label={t("Birlik")} value={r.unit} maxLength={30} onChange={(e) => set(i, { unit: e.target.value })} />
-                  <input aria-label={t("Norma: eng kami")} type="number" step="any" value={r.refMin} onChange={(e) => set(i, { refMin: e.target.value })} />
-                  <input aria-label={t("Norma: eng ko'pi")} type="number" step="any" value={r.refMax} onChange={(e) => set(i, { refMax: e.target.value })} />
+                  <input aria-label={t("Birlik")} placeholder={t("Birlik")} value={r.unit} maxLength={30} onChange={(e) => set(i, { unit: e.target.value })} />
+                  <input aria-label={t("Norma: eng kami")} placeholder={t("Norma dan")} type="number" step="any" value={r.refMin} onChange={(e) => set(i, { refMin: e.target.value })} />
+                  <input aria-label={t("Norma: eng ko'pi")} placeholder={t("gacha")} type="number" step="any" value={r.refMax} onChange={(e) => set(i, { refMax: e.target.value })} />
                   <button type="button" className="icon-btn" aria-label={t("Qatorni olib tashlash")} onClick={() => setRows(current.filter((_, j) => j !== i))}>×</button>
                   {r.value === '' && r.name.trim() && (
                     <input className="values-text" aria-label={t("Matnli natija")} placeholder={t("Son bo'lmasa, matn: masalan, A(II) Rh+")} value={r.textValue}

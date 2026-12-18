@@ -79,6 +79,7 @@ test.describe('admin', () => {
         last: { time: '2026-12-09T02:30:04', ok: true, sizeBytes: 1712345, restoreCheck: 'ok', tables: 46, appointments: 120, durationSeconds: 3 } },
       audit: { live: 150, archived: 0, oldestLive: '2026-01-01T10:00:00', oldestArchived: null, retentionDays: 730 },
     })
+    api.on('POST /api/admin/errors/7/resolve', null, 204)
     await page.goto('/admin/system')
     await expect(page.getByText('TypeError: x is undefined')).toBeVisible()
     await page.getByRole('button', { name: 'Tuzatildi' }).click()

@@ -38,8 +38,17 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "API ishga tushishini kutyapmiz..."
 for ($i = 0; $i -lt 36; $i++) {
     Start-Sleep -Seconds 5
-    # Tunnel rejimida sayt kompyuterning 80-portiga chiqmaydi: API'ni konteyner ichidan so'raymiz
-    $raw = & docker @compose exec -T api wget -qO- http://localhost:8080/api/version 2>$null
+    # Tunnel rejimida sayt kompyuterning 80-portiga chiqmaydi: API'ni konteyner ichidan so'raymiz.
+    # API hali ishga tushmagan bo'lsa wget xato yozadi: PowerShell 5.1 buni (ErrorActionPreference=Stop bilan)
+    # skriptni to'xtatuvchi xato deb biladi, shuning uchun shu qismda xatolarni yutamiz va yana kutamiz.
+    $raw = $null
+    $ErrorActionPreference = 'Continue'
+    try {
+        $raw = & docker @compose exec -T api wget -qO- http://localhost:8080/api/version 2>$null
+    } catch {
+        $raw = $null
+    }
+    $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -eq 0 -and $raw) {
         $v = $raw | ConvertFrom-Json
         Write-Host ("Tayyor: versiya {0}, baza V{1}. https://baxamed.uz ni oching." -f $v.version, $v.schema) -ForegroundColor Green

@@ -204,10 +204,15 @@ const fragment = /* glsl */ `
     vec2 c = gl_PointCoord - 0.5;
     float r = length(c);
     if (r > 0.5) discard;
-    float core = smoothstep(0.5, 0.0, r);
+    // 16.10: tiniq disk (chetlari piksel aniqligida silliqlanadi) + kichik nur. Avval butun nuqta yumshoq
+    // dog' edi va katta/4K ekranda "xira" ko'rinardi.
+    float aa = max(fwidth(r), 0.0015);
+    float disc = 1.0 - smoothstep(0.30 - aa, 0.30 + aa, r);
+    float halo = pow(1.0 - r * 2.0, 3.0) * 0.32;
     vec3 col = mix(uPine, uMint, smoothstep(0.15, 0.85, vRand));
     col = mix(col, uSaffron, step(0.93, vRand) + vGlow * 0.35);
-    gl_FragColor = vec4(col, core * core * (0.65 + vGlow * 0.4));
+    col += disc * 0.18; // markazi biroz yorqinroq
+    gl_FragColor = vec4(col, (disc * 0.85 + halo) * (0.75 + vGlow * 0.35));
   }
 `
 
@@ -222,12 +227,46 @@ const fragment = /* glsl */ `
  */
 export function createParticleScene(canvas, { reduced = false, onShape } = {}) {
   const small = window.innerWidth < 760
-  const N = small ? 6500 : 14000
-  const shapes = [cross(N), heart(N), helix(N), word(N, 'BaxaMed'), cell(N)]
+  // 16.12: kuchsiz qurilma (2-4 yadro yoki kam xotira) — zarralar kamroq, piksel zichligi 2x gacha: qotmaydi
+  const lowPower = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3
+  // 16.10: katta (2K/4K) ekranda zarralar ko'proq — shakl siyrak va "xira" ko'rinmaydi
+  const screenPx = window.screen ? window.screen.width * window.screen.height * (window.devicePixelRatio || 1) ** 2 : 0
+  const N = small ? (lowPower ? 6500 : 9000) : screenPx > 5_000_000 ? (lowPower ? 14000 : 26000) : lowPower ? 12000 : 18000
+  // Har bir shaklning nuqtalari bir xil tasodifiy tartibda: istalgan "boshi" butun shaklni bir tekis qoplaydi
+  // (sekin qurilmada faqat bir qismi chizilsa ham shakl to'liq ko'rinadi)
+  const order = new Uint32Array(N)
+  for (let i = 0; i < N; i++) order[i] = i
+  for (let i = N - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const swap = order[i]
+    order[i] = order[j]
+    order[j] = swap
+  }
+  const permute = (arr) => {
+    const out = new Float32Array(arr.length)
+    for (let i = 0; i < N; i++) {
+      const k = order[i] * 3
+      out[i * 3] = arr[k]
+      out[i * 3 + 1] = arr[k + 1]
+      out[i * 3 + 2] = arr[k + 2]
+    }
+    return out
+  }
+  const shapes = [cross(N), heart(N), helix(N), word(N, 'BaxaMed'), cell(N)].map(permute)
   const names = ['cross', 'heart', 'dna', 'word', 'cell']
 
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' })
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.75)
+  // 16.10: ekranning haqiqiy zichligida chiziladi (telefon 3x, Retina 2x, 4K), faqat juda katta kanvasda
+  // piksellar soni ~4K bilan cheklanadi. Avval 1.75 bilan cheklangani uchun tasvir cho'zilib, xira ko'rinardi.
+  const MAX_PIXELS = 3840 * 2160 * 1.15
+  // 16.12: moslashuvchan sifat — kadrlar sekinlashsa (FPS < 45), avval zarralar, keyin piksel zichligi kamayadi
+  let quality = 1
+  const pixelRatioFor = (w, h) => {
+    const want = Math.min(window.devicePixelRatio || 1, lowPower ? 2 : 3) * quality
+    const area = Math.max(1, w * h)
+    return Math.max(1, Math.min(want, Math.sqrt(MAX_PIXELS / area)))
+  }
+  let dpr = pixelRatioFor(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight)
   renderer.setPixelRatio(dpr)
 
   const scene = new Scene()
@@ -249,7 +288,7 @@ export function createParticleScene(canvas, { reduced = false, onShape } = {}) {
     uTime: { value: 0 },
     uBeat: { value: 0 },
     uBurst: { value: 0 },
-    uSize: { value: small ? 34 : 30 },
+    uSize: { value: small ? 30 : 27 },
     uPixelRatio: { value: dpr },
     uMouse: { value: new Vector3(99, 99, 0) },
     uMouseForce: { value: 0 },
@@ -289,6 +328,9 @@ export function createParticleScene(canvas, { reduced = false, onShape } = {}) {
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     if (!w || !h) return
+    dpr = pixelRatioFor(w, h) // boshqa monitorga o'tkazilsa yoki masshtab o'zgarsa
+    renderer.setPixelRatio(dpr)
+    uniforms.uPixelRatio.value = dpr
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -296,8 +338,9 @@ export function createParticleScene(canvas, { reduced = false, onShape } = {}) {
     // Telefonda shakl tepada turadi, matn pastda: bir-birini to'smaydi
     const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z
     group.position.x = w > 900 ? 1.75 : 0
-    group.position.y = w > 900 ? 0 : vh * 0.26
-    group.scale.setScalar(w > 900 ? 1 : Math.min(0.72, w / 560))
+    group.position.y = w > 900 ? 0 : vh * 0.255
+    // 16.10: telefonda shakl kichikroq: sarlavha (logotip) va matnga tegmaydi
+    group.scale.setScalar(w > 900 ? 1 : Math.min(0.56, w / 700))
     if (reduced) renderer.render(scene, camera)
   }
 
@@ -323,10 +366,38 @@ export function createParticleScene(canvas, { reduced = false, onShape } = {}) {
     goTo((current + 1) % shapes.length, clock.getElapsedTime())
   }
 
+  // FPS kuzatuvchisi: har 2 soniyada o'rtacha tezlik; sekin bo'lsa sifat bir pog'ona pasayadi (ko'pi bilan 4 marta)
+  let frames = 0
+  let windowStart = 0
+  let steps = 0
+  let drawCount = N
+  function govern(now) {
+    frames++
+    if (!windowStart) windowStart = now
+    const span = now - windowStart
+    if (span < 2) return
+    const fps = frames / span
+    frames = 0
+    windowStart = now
+    if (fps >= 45 || steps >= 4 || morphStart > now - 0.5) return
+    steps++
+    if (drawCount > N * 0.55) {
+      drawCount = Math.floor(drawCount * 0.78)
+      geometry.setDrawRange(0, drawCount)
+    } else if (quality > 0.6) {
+      quality = Math.max(0.6, quality * 0.8)
+      resize()
+    }
+  }
+
   function frame() {
+    if (!visible) {
+      raf = 0 // ko'rinmayapti (boshqa tab yoki pastga aylantirilgan): sikl to'xtaydi, batareya tejaladi
+      return
+    }
     raf = requestAnimationFrame(frame)
-    if (!visible) return
     const now = clock.getElapsedTime()
+    govern(now)
     uniforms.uTime.value = now
 
     if (morphing) {
@@ -380,18 +451,30 @@ export function createParticleScene(canvas, { reduced = false, onShape } = {}) {
   const onLeave = () => {
     pointer.active = false
   }
+  const wake = () => {
+    if (visible && !raf && !reduced && !destroyed) {
+      lastT = clock.getElapsedTime()
+      windowStart = 0
+      frames = 0
+      raf = requestAnimationFrame(frame)
+    }
+  }
   const onVisibility = () => {
     visible = !document.hidden && inView
+    wake()
   }
   let inView = true
+  let destroyed = false
   const io = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting
     visible = !document.hidden && inView
+    wake()
   })
   io.observe(canvas)
 
   const ro = new ResizeObserver(resize)
   ro.observe(canvas)
+  window.addEventListener('resize', resize) // brauzer masshtabi (Ctrl +/-) piksel zichligini o'zgartiradi
   resize()
 
   if (reduced) {
@@ -408,9 +491,11 @@ export function createParticleScene(canvas, { reduced = false, onShape } = {}) {
     shapes: names,
     next,
     destroy() {
+      destroyed = true
       cancelAnimationFrame(raf)
       io.disconnect()
       ro.disconnect()
+      window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerleave', onLeave)
       document.removeEventListener('visibilitychange', onVisibility)

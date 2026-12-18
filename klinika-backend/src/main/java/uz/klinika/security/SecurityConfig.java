@@ -69,12 +69,14 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         // Brauzer xatolari jurnali (16.6): kirmagan mehmonda ham sahifa buzilishi mumkin
                         .requestMatchers(HttpMethod.POST, "/api/errors").permitAll()
+                        // Sayt tashriflari (16.12): anonim hisoblagich, mehmon ham sanaladi
+                        .requestMatchers(HttpMethod.POST, "/api/visits").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/specialties/**", "/api/doctors/**", "/api/queue/**",
                                 "/api/verify/**", "/api/version", "/api/calendar/**").permitAll()
 
                         // Hisobotlar: admin yoki "REPORTS" ruxsati berilgan xodim (ish haqi bundan mustasno)
-                        .requestMatchers("/api/admin/reports/**", "/api/admin/stats").hasAnyAuthority(ADMIN, perm(Permission.REPORTS))
+                        .requestMatchers("/api/admin/reports/**", "/api/admin/stats", "/api/admin/visits").hasAnyAuthority(ADMIN, perm(Permission.REPORTS))
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/doctor/**").hasRole("DOCTOR")
 

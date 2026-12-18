@@ -13,6 +13,7 @@ public enum AuditAction {
     LAB_RESULT_UPLOADED(Category.MEDICAL),
     LAB_RESULT_DOWNLOADED(Category.MEDICAL),
     LAB_RESULT_DELETED(Category.MEDICAL),
+    LAB_RESULT_RESTORED(Category.MEDICAL),   // 16.12: admin "o'chirilgan" natijani qaytardi
     APPOINTMENT_BOOKED_BY_STAFF(Category.APPOINTMENTS),
     APPOINTMENT_CANCELLED_BY_STAFF(Category.APPOINTMENTS),
     USER_BLOCKED(Category.STAFF),
@@ -82,6 +83,7 @@ public enum AuditAction {
     PERMISSIONS_CHANGED(Category.SECURITY),
     BACKUP_REQUESTED(Category.SECURITY),     // admin qo'lda zaxira nusxa so'radi
     BACKUP_DOWNLOADED(Category.SECURITY),    // admin zaxira nusxani yoki fayllar arxivini yuklab oldi (butun baza!)
+    MAIL_SETTINGS_CHANGED(Category.SECURITY), // 16.9: admin email (SMTP) sozlamasini o'zgartirdi yoki .env ga qaytardi
 
     // ---- boshqa amallar (16.2): alohida yozuvi yo'q har bir muvaffaqiyatli o'zgartirish so'rovi ----
     // Tafsilot ustunida so'rov yo'li (masalan "POST /api/stock/items"), sahifa uni oddiy nomga aylantiradi.

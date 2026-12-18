@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { refreshSession, setToken, setUnauthorizedHandler } from '../api/client.js'
-import { authApi } from '../api/endpoints.js'
+import { authApi, profileApi } from '../api/endpoints.js'
+import { subscribe } from '../live/live.js'
 import { getLang } from '../i18n/index.js'
 
 const AuthContext = createContext(null)
@@ -27,6 +28,34 @@ export function AuthProvider({ children }) {
       .catch(() => setUser(null))
       .finally(() => setReady(true))
   }, [clear])
+
+  // 16.12: admin ruxsatni olib qo'ysa yoki bersa, xodimning ochiq sahifasi darhol yangilanadi: menyu, tugmalar va
+  // sahifalar (masalan, "Ombor") ko'rinmay qoladi. Jonli xabar kelmasa ham: tab qayta ochilganda (1 daqiqada ko'pi bilan bir marta).
+  const userId = user?.id
+  const staff = Boolean(user) && user.role !== 'PATIENT'
+  useEffect(() => {
+    if (!staff) return undefined
+    let last = Date.now()
+    const refresh = () => {
+      last = Date.now()
+      profileApi.me()
+        .then((me) => setUser((u) => (u && u.id === me.id ? { ...u, ...me } : u)))
+        .catch(() => {})
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - last > 60000) refresh()
+    }
+    const off = subscribe('account', (data) => {
+      if (!data?.userId || data.userId === userId) refresh()
+    })
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      off()
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [staff, userId])
 
   const accept = useCallback((res) => {
     setToken(res.token)

@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.timeout;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -84,6 +85,8 @@ class Stage166IntegrationTest {
     @Test
     void registrationNeedsTheCodeFromTheEmail() {
         String email = unique("bemor");
+        // 16.10: kod yuborilgani (true) bo'lsagina kod so'raladi; yuborilmasa akkaunt darhol ochiladi (Stage169)
+        when(mailService.sendVerificationCode(anyString(), anyString(), anyString(), anyString())).thenReturn(true);
         AuthResponse res = authService.register(new RegisterRequest(email, "Yaxshi-Parol-2026", "Ali Valiyev", null, "uz"),
                 ClientInfo.unknown()).body();
         assertThat(res.token()).isNull();

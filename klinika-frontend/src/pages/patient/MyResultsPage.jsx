@@ -8,7 +8,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import RecordsTabs from '../../components/RecordsTabs.jsx'
 import LabValuesTable from '../../components/LabValuesTable.jsx'
 import LabResultList from '../../components/LabResultList.jsx'
-import { ORDER_STATUS } from '../../utils/format.js'
+import { ORDER_STATUS, parseLocal } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
 
 const SELF = 'self'
@@ -33,7 +33,10 @@ export default function MyResultsPage() {
   const mine = (x) => (person === SELF ? !x.familyMemberId : String(x.familyMemberId) === person)
   const rows = (values ?? []).filter(mine)
   const myFiles = (files ?? []).filter(mine)
-  const pending = (orders ?? []).filter((o) => o.kind === 'LAB' && (o.status === 'ORDERED' || o.status === 'IN_PROGRESS'))
+  // 16.11: laboratoriya bekor qilgan buyurtma 30 kun davomida sababi bilan ko'rinadi
+  const recentCancel = (o) => o.status === 'CANCELLED' && o.cancelReason && o.cancelledAt
+    && Date.now() - parseLocal(o.cancelledAt).getTime() < 30 * 86400000
+  const pending = (orders ?? []).filter((o) => o.kind === 'LAB' && (o.status === 'ORDERED' || o.status === 'IN_PROGRESS' || recentCancel(o)))
 
   return (
     <div className="container page narrow">
@@ -61,9 +64,10 @@ export default function MyResultsPage() {
                 <span className="grow">
                   <strong>{o.title}</strong>
                   <br /><span className="muted small">{o.doctorName}{o.note && ` · ${o.note}`}</span>
+                  {o.cancelReason && <><br /><span className="small order-cancel-reason">{t("Laboratoriya bekor qildi: {0}", { 0: o.cancelReason })}</span></>}
                 </span>
-                <span className={`badge badge-${ORDER_STATUS[o.status].tone}`}>
-                  {o.status === 'ORDERED' ? t('Topshirilmagan') : t('Tayyorlanmoqda')}
+                <span className={`badge badge-${o.status === 'CANCELLED' ? 'danger' : ORDER_STATUS[o.status].tone}`}>
+                  {o.status === 'ORDERED' ? t('Topshirilmagan') : o.status === 'CANCELLED' ? t('Bekor qilingan') : t('Tayyorlanmoqda')}
                 </span>
               </li>
             ))}

@@ -97,6 +97,8 @@ public class OrderService {
             throw new BadRequestException("Bu buyurtmani endi bekor qilib bo'lmaydi");
         }
         o.setStatus(OrderStatus.CANCELLED);
+        o.setCancelledAt(LocalDateTime.now(clock));
+        o.setCancelledBy(doctorUserId);
         auditService.log(AuditAction.ORDER_CANCELLED, "order", o.getId(), null);
         return OrderResponse.from(o);
     }
@@ -106,7 +108,8 @@ public class OrderService {
     @Transactional(readOnly = true)
     public List<OrderResponse> mine(Long patientId) {
         return orderRepository.findForPatient(patientId).stream()
-                .filter(o -> o.getStatus() != OrderStatus.CANCELLED)
+                // Shifokor bekor qilgani ko'rsatilmaydi; laboratoriya sababi bilan bekor qilgani ko'rinadi (16.11)
+                .filter(o -> o.getStatus() != OrderStatus.CANCELLED || o.getCancelReason() != null)
                 .map(OrderResponse::from).toList();
     }
 
@@ -133,12 +136,40 @@ public class OrderService {
     }
 
     /**
+     * 16.11: laborant buyurtmani bekor qiladi (namuna yaroqsiz, bemor kelmadi, takroriy buyurtma va h.k.).
+     * Faqat yopilmagan buyurtma; sabab majburiy. Bemorga sababi bilan xabar ketadi, shifokor ro'yxatida ham ko'rinadi.
+     */
+    @Transactional
+    public OrderResponse labCancel(Long laborantId, Long orderId, String reason) {
+        String why = reason == null ? "" : reason.trim();
+        if (why.length() < 3) {
+            throw new BadRequestException("Bekor qilish sababini yozing");
+        }
+        ClinicalOrder o = openLabOrder(orderId);
+        o.setStatus(OrderStatus.CANCELLED);
+        o.setCancelReason(why.length() > 300 ? why.substring(0, 300) : why);
+        o.setCancelledAt(LocalDateTime.now(clock));
+        o.setCancelledBy(laborantId);
+        o.setHandledBy(laborantId);
+        auditService.log(AuditAction.ORDER_CANCELLED, "order", o.getId(), "laborant: " + o.getCancelReason());
+        events.publishEvent(Notices.labCancelled(o.getPatient(),
+                o.getFamilyMember() == null ? null : o.getFamilyMember().getFullName(), o.getTitle(), o.getCancelReason()));
+        return OrderResponse.from(o);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> labCancelled() {
+        return orderRepository.findLabCancelled(world.demo(), PageRequest.of(0, 50)).stream().map(OrderResponse::from).toList();
+    }
+
+    /**
      * Natija faylini yuklaydi. finish=true bo'lsa buyurtma bajarilgan hisoblanadi va bemorga xabar ketadi;
      * false bo'lsa, shu buyurtmaga yana fayl qo'shish mumkin (masalan, bir nechta tahlil).
      */
     @Transactional
     public OrderResponse uploadResult(Long laborantId, Long orderId, String title, MultipartFile file, boolean finish) {
-        ClinicalOrder o = openLabOrder(orderId);
+        // 16.12: yopilgan buyurtmaga ham (24 soat ichida) fayl qo'shish mumkin — masalan, unutilgan sahifa
+        ClinicalOrder o = labOrderForValues(orderId);
         labResultService.uploadForOrder(laborantId, o, title, file);
         return settle(laborantId, o, finish);
     }

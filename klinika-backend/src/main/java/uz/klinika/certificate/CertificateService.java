@@ -12,6 +12,9 @@ import uz.klinika.audit.AuditService;
 import uz.klinika.common.BadRequestException;
 import uz.klinika.common.ConflictException;
 import uz.klinika.common.I18n;
+import uz.klinika.common.World;
+import uz.klinika.user.UserRepository;
+import org.springframework.data.domain.PageRequest;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.notification.NotificationTexts;
 import uz.klinika.record.MedicalRecordRepository;
@@ -21,6 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static uz.klinika.common.I18n.pick;
@@ -36,6 +40,8 @@ public class CertificateService {
     private final AuditService auditService;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final World world;
+    private final UserRepository userRepository;
 
     @Transactional
     public CertificateDtos.Response issue(Long doctorUserId, Long appointmentId, CertificateDtos.IssueRequest req) {
@@ -170,7 +176,9 @@ public class CertificateService {
 
     @Transactional
     public CertificateDtos.Response revokeByAdmin(Long id, String reason) {
-        return revoke(repository.findById(id).orElseThrow(() -> new NotFoundException("Ma'lumotnoma topilmadi")), reason);
+        Certificate c = repository.findById(id).orElseThrow(() -> new NotFoundException("Ma'lumotnoma topilmadi"));
+        world.check(userRepository.findById(c.getPatientId()).orElse(null));
+        return revoke(c, reason);
     }
 
     private CertificateDtos.Response revoke(Certificate c, String reason) {
@@ -186,10 +194,43 @@ public class CertificateService {
     /** Ommaviy tekshiruv (QR): faqat zarur ma'lumot, ism qisqartirilgan. */
     @Transactional(readOnly = true)
     public CertificateDtos.Verification verify(String token) {
-        return repository.findByToken(token).map(c -> new CertificateDtos.Verification(true, c.getRevokedAt() == null,
-                        c.getNumber(), c.getTitle(), mask(c.getPersonName()), c.getDoctorName(), c.getValidFrom(),
-                        c.getValidTo(), c.getIssuedAt(), c.getRevokedAt() != null))
-                .orElseGet(() -> new CertificateDtos.Verification(false, false, null, null, null, null, null, null, null, false));
+        String clean = token == null ? "" : token.toLowerCase(Locale.ROOT).replaceAll("[^0-9a-f]", "");
+        if (clean.length() < 8) return CertificateDtos.Verification.notFound();
+        java.util.Optional<Certificate> found = repository.findByToken(clean);
+        if (found.isEmpty() && clean.length() < 32) {
+            // Eski PDF'larda havola ikki qatorga bo'linib, ko'ruvchi faqat boshini ochardi: boshlanishi yagona bo'lsa, o'sha
+            List<Certificate> byPrefix = repository.findByTokenPrefix(clean, PageRequest.of(0, 2));
+            if (byPrefix.size() == 1) found = java.util.Optional.of(byPrefix.get(0));
+        }
+        return found.map(this::verification).orElseGet(CertificateDtos.Verification::notFound);
+    }
+
+    private CertificateDtos.Verification verification(Certificate c) {
+        LocalDate today = LocalDate.now(clock);
+        String state = c.getRevokedAt() != null ? "REVOKED"
+                : c.getValidTo() != null && c.getValidTo().isBefore(today) ? "EXPIRED"
+                : c.getValidFrom() != null && c.getValidFrom().isAfter(today) ? "UPCOMING"
+                : "VALID";
+        return new CertificateDtos.Verification(true, c.getRevokedAt() == null, c.getNumber(), c.getTitle(),
+                mask(c.getPersonName()), c.getDoctorName(), c.getValidFrom(), c.getValidTo(), c.getIssuedAt(),
+                c.getRevokedAt() != null, c.getType(), c.getSpecialty(), c.getRevokedAt(), state);
+    }
+
+    // ===================== ADMIN =====================
+
+    @Transactional(readOnly = true)
+    public uz.klinika.common.PageResponse<CertificateDtos.AdminRow> adminSearch(String q, String state, int page) {
+        String needle = q == null || q.isBlank() ? "" : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+        String st = "ACTIVE".equals(state) || "REVOKED".equals(state) ? state : "ALL";
+        return uz.klinika.common.PageResponse.from(repository.search(world.demo(), needle, st, PageRequest.of(Math.max(page, 0), 30))
+                .map(CertificateDtos.AdminRow::from));
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] pdfForAdmin(Long id) {
+        Certificate c = repository.findById(id).orElseThrow(() -> new NotFoundException("Ma'lumotnoma topilmadi"));
+        world.check(userRepository.findById(c.getPatientId()).orElse(null));
+        return pdfService.build(c);
     }
 
     /** "Aliyev Valijon Karimovich" → "A***** V*****" */

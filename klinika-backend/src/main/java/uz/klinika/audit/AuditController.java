@@ -6,7 +6,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import uz.klinika.common.Csv;
 import uz.klinika.common.PageResponse;
 
 import java.time.LocalDate;
@@ -19,7 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AuditController {
 
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
 
     private final AuditService auditService;
 
@@ -70,7 +69,9 @@ public class AuditController {
                     e.entityType() == null ? "" : e.entityType() + (e.entityId() == null ? "" : " #" + e.entityId()),
                     e.details() == null ? "" : e.details(), e.ip() == null ? "" : e.ip()));
         }
-        return Csv.response("audit-jurnal-" + LocalDate.now() + ".csv",
-                List.of("Vaqt", "Kim", "Email", "Rol", "Amal", "Obyekt", "Tafsilot", "IP"), rows);
+        // 16.12: chiroyli Excel (.xlsx); arxivdagi eski yozuvlar ham kiradi
+        return uz.klinika.common.Xlsx.of(uz.klinika.common.I18n.tr("BaxaMed: audit jurnali"), uz.klinika.common.Xlsx.subtitle(from, to))
+                .table(uz.klinika.common.Xlsx.tr(List.of("Vaqt", "Kim", "Email", "Rol", "Amal", "Obyekt", "Tafsilot", "IP")), rows)
+                .response("audit-jurnal-" + LocalDate.now() + ".xlsx");
     }
 }

@@ -162,6 +162,7 @@ function FamilySection() {
 // ===================== Telegram =====================
 
 function TelegramSection() {
+  const { user } = useAuth()
   const { data: status, error, reload } = useLoad(() => profileApi.telegram(), [])
   const [link, setLink] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -195,7 +196,9 @@ function TelegramSection() {
       <div>
         <h2 id="telegram-title" className="h3">{t("Telegram")}</h2>
         <p className="muted small">
-          {t("Qabul tasdig'i, eslatma va bekor qilish xabarlari Telegram'ga ham keladi. Botda /qabullar buyrug'i yaqin qabullaringizni ko'rsatadi.")}
+          {user.role === 'PATIENT'
+            ? t("Qabul tasdig'i va eslatmalar Telegram'ga keladi. Botda: qabulga yozilish, navbat, tahlil natijalari, bugungi dorilar (“✅ Ichdim” tugmasi bilan) va to'lovlar.")
+            : t("Botda ish bo'yicha eng kerakli narsalar: bugungi holat, ertangi qabullar, qo'ng'iroqlar ro'yxati, kassa, ombor va tahlillar — sizga berilgan ruxsatlar bo'yicha.")}
         </p>
       </div>
       <Alert>{error?.message || actionError}</Alert>

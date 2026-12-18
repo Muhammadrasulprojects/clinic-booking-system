@@ -3,6 +3,7 @@ import { labApi } from '../../api/endpoints.js'
 import { useLoad } from '../../hooks/useLoad.js'
 import { useLive } from '../../hooks/useLive.js'
 import Modal from '../../components/Modal.jsx'
+import Field from '../../components/Field.jsx'
 import PatientLink from '../../components/PatientLink.jsx'
 import LabUploadForm from '../../components/LabUploadForm.jsx'
 import ValuesDialog from './ValuesDialog.jsx'
@@ -29,12 +30,15 @@ export default function LabPage() {
   const [q, setQ] = useState('')
   const queue = useLoad(() => labApi.queue(), [], 'lab:queue')
   const done = useLoad(() => labApi.done(), [], 'lab:done')
+  const cancelled = useLoad(() => labApi.cancelled(), [], 'lab:cancelled')
+  const [cancelling, setCancelling] = useState(null) // { order, reason }
   // Shifokor yangi tahlil buyursa, navbat o'zi yangilanadi
   useLive('lab', () => {
     queue.reload()
     done.reload()
+    cancelled.reload()
   })
-  const current = tab === 'queue' ? queue : done
+  const current = tab === 'queue' ? queue : tab === 'done' ? done : cancelled
   const needle = q.trim().toLowerCase()
   const list = (current.data ?? []).filter((o) => !needle
     || [o.patientName, o.title, o.doctorName, `#${o.id}`].some((x) => x?.toLowerCase().includes(needle)))
@@ -66,6 +70,8 @@ export default function LabPage() {
           </button>
           <button type="button" role="tab" aria-selected={tab === 'done'} className={`tab${tab === 'done' ? ' is-active' : ''}`}
             onClick={() => setTab('done')}>{t("Bajarilganlar")}</button>
+          <button type="button" role="tab" aria-selected={tab === 'cancelled'} className={`tab${tab === 'cancelled' ? ' is-active' : ''}`}
+            onClick={() => setTab('cancelled')}>{t("Bekor qilinganlar")}</button>
         </div>
         <input type="search" className="toolbar-search" aria-label={t("Qidirish (bemor, tahlil yoki raqam)")}
           placeholder={t("Bemor, tahlil yoki raqam")} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -76,7 +82,8 @@ export default function LabPage() {
       <Alert>{current.error?.message}</Alert>
 
       {current.loading && !current.data ? <Loading /> : list.length === 0 ? (
-        <EmptyState title={needle ? t("Hech narsa topilmadi") : tab === 'queue' ? t("Navbatda buyurtmalar yo'q") : t("Bajarilgan buyurtmalar yo'q")} />
+        <EmptyState title={needle ? t("Hech narsa topilmadi") : tab === 'queue' ? t("Navbatda buyurtmalar yo'q")
+          : tab === 'done' ? t("Bajarilgan buyurtmalar yo'q") : t("Bekor qilingan buyurtmalar yo'q")} />
       ) : (
         <ul className="appt-list">
           {list.map((o) => {
@@ -85,25 +92,34 @@ export default function LabPage() {
               <li key={o.id} className="appt">
                 <div className="appt-time">
                   <span className="appt-hour">#{o.id}</span>
-                  <span className="appt-date">{formatDateTime(tab === 'done' && o.doneAt ? o.doneAt : o.createdAt)}</span>
+                  <span className="appt-date">{formatDateTime(tab === 'done' && o.doneAt ? o.doneAt : tab === 'cancelled' && o.cancelledAt ? o.cancelledAt : o.createdAt)}</span>
                 </div>
                 <div className="appt-main">
                   <PatientLink patientId={o.patientId} memberId={o.familyMemberId}>{o.patientName}</PatientLink>
                   <span>{o.title}</span>
                   {o.note && <span className="muted small">{t("Izoh: {0}", { 0: o.note })}</span>}
                   <span className="muted small">{t("Shifokor: {0}", { 0: o.doctorName })}</span>
+                  {o.cancelReason && <span className="small order-cancel-reason">{t("Bekor qilish sababi: {0}", { 0: o.cancelReason })}</span>}
                 </div>
                 <span className="appt-badges"><span className={`badge badge-${st.tone}`}>{st.label}</span></span>
                 {tab === 'queue' ? (
                   <div className="appt-actions">
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => begin(o, setValuesFor)}>{t("Natija kiritish")}</button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => begin(o, setTarget)}>{t("Fayl biriktirish")}</button>
+                    <button type="button" className="btn btn-ghost btn-sm btn-ghost-danger" onClick={() => { setActionError(null); setCancelling({ order: o, reason: '' }) }}>
+                      {t("Bekor qilish")}
+                    </button>
                   </div>
-                ) : (
+                ) : tab === 'cancelled' ? null : (
                   <div className="appt-actions">
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setValuesFor({ ...o, readOnly: !canFix(o) })}>
                       {canFix(o) ? t("Ko'rish / tuzatish") : t("Ko'rish")}
                     </button>
+                    {canFix(o) && (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setActionError(null); setTarget(o) }}>
+                        {t("Fayl qo'shish")}
+                      </button>
+                    )}
                   </div>
                 )}
               </li>
@@ -124,20 +140,36 @@ export default function LabPage() {
           }} />
       )}
 
+      {cancelling && (
+        <CancelDialog state={cancelling} onChange={setCancelling} onClose={() => setCancelling(null)}
+          onDone={(o) => {
+            setNotice(t("{0}: buyurtma bekor qilindi, bemorga xabar yuborildi", { 0: o.patientName }))
+            setCancelling(null)
+            queue.reload()
+            cancelled.reload()
+          }} />
+      )}
+
       {target && (
         <Modal title={t("Natija: {0}", { 0: target.patientName })} onClose={close}>
           <div className="stack">
             <p className="muted">
               {t("{0}. Fayl (PDF yoki rasm) bemorning tibbiy kartasiga qo'shiladi, shifokor ham ko'radi.", { 0: target.title })}
             </p>
-            <label className="checkbox">
-              <input type="checkbox" checked={finish} onChange={(e) => setFinish(e.target.checked)} />
-              {t("Bu buyurtmaning oxirgi fayli: yuklagach buyurtma yopiladi va bemorga xabar ketadi")}
-            </label>
+            {target.status === 'DONE' ? (
+              <p className="muted small">{t("Buyurtma yopilgan: fayl qo'shiladi, bemorga qayta xabar yuborilmaydi (24 soat ichida).")}</p>
+            ) : (
+              <label className="checkbox">
+                <input type="checkbox" checked={finish} onChange={(e) => setFinish(e.target.checked)} />
+                {t("Fayllar yuklangach buyurtma yopilsin va bemorga xabar ketsin")}
+              </label>
+            )}
             <LabUploadForm
-              upload={(title, file) => labApi.uploadResult(target.id, title, file, finish)}
+              defaultTitle={target.title}
+              upload={(title, file, last) => labApi.uploadResult(target.id, title, file, finish && last)}
               onDone={() => {
-                setNotice(finish ? t("{0}: natija yuklandi, bemorga xabar yuborildi", { 0: target.patientName }) : t("{0}: fayl yuklandi, buyurtma ochiq", { 0: target.patientName }))
+                setNotice(target.status === 'DONE' ? t("{0}: fayl qo'shildi", { 0: target.patientName })
+                  : finish ? t("{0}: natija yuklandi, bemorga xabar yuborildi", { 0: target.patientName }) : t("{0}: fayl yuklandi, buyurtma ochiq", { 0: target.patientName }))
                 close()
                 queue.reload()
                 done.reload()
@@ -147,5 +179,63 @@ export default function LabPage() {
         </Modal>
       )}
     </div>
+  )
+}
+
+const REASONS = [
+  () => t("Namuna yaroqsiz (gemoliz, laxta)"),
+  () => t("Bemor kelmadi"),
+  () => t("Takroriy buyurtma"),
+  () => t("Shifokor so'rovi bilan"),
+  () => t("Reagent yoki uskuna yo'q"),
+]
+
+/** 16.11: laborant buyurtmani bekor qiladi — sabab majburiy (tayyor variantlar yoki o'z matni), tasdiqlash bilan. */
+function CancelDialog({ state, onChange, onClose, onDone }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const { order, reason } = state
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await labApi.cancel(order.id, reason.trim())
+      onDone(order)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title={t("Buyurtmani bekor qilish")} onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <div className="lab-cancel-summary">
+          <strong>#{order.id} · {order.title}</strong>
+          <span className="muted small">{order.patientName} · {t("Shifokor: {0}", { 0: order.doctorName })}</span>
+        </div>
+        <Alert>{error}</Alert>
+        <div className="chip-row" role="group" aria-label={t("Tayyor sabablar")}>
+          {REASONS.map((r) => {
+            const text = r()
+            return (
+              <button key={text} type="button" className={`chip${reason === text ? ' is-active' : ''}`}
+                aria-pressed={reason === text} onClick={() => onChange({ ...state, reason: text })}>{text}</button>
+            )
+          })}
+        </div>
+        <Field label={t("Sabab")} name="cancelReason" as="textarea" rows={3} maxLength={300} required minLength={3} value={reason}
+          placeholder={t("Bemor va shifokor shu sababni ko'radi")}
+          onChange={(e) => onChange({ ...state, reason: e.target.value })} />
+        <p className="muted small">{t("Bekor qilingach, buyurtma navbatdan chiqadi. Bemorga sababi bilan xabar boradi, shifokor ham ko'radi. Amal jurnalga yoziladi.")}</p>
+        <div className="row-actions">
+          <button type="submit" className="btn btn-danger" disabled={busy || reason.trim().length < 3}>
+            {busy ? t("Saqlanmoqda") : t("Bekor qilish")}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>{t("Yopish")}</button>
+        </div>
+      </form>
+    </Modal>
   )
 }

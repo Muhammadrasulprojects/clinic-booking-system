@@ -1,15 +1,16 @@
 import { Suspense, useEffect, useState } from 'react'
-import { requestApi } from '../api/endpoints.js'
 import BackendStatus from './BackendStatus.jsx'
+import BackBar from './BackBar.jsx'
 import ForcePasswordChange from './ForcePasswordChange.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
-import { useLive } from '../hooks/useLive.js'
 import Loading from './Loading.jsx'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { can, useAuth } from '../auth/AuthContext.jsx'
 import { useLang } from '../i18n/LangContext.jsx'
 import { LANGS, t } from '../i18n/index.js'
-import { ROLE_LABELS } from '../utils/format.js'
+import { ROLE_LABELS, homeFor } from '../utils/format.js'
+import { trackVisit } from '../utils/visits.js'
+import { prefetchFor } from '../prefetch.js'
 
 const NAV = {
   GUEST: [{ to: '/doctors', label: t("Shifokorlar") }],
@@ -28,28 +29,8 @@ const NAV = {
     { to: '/admin/management', label: t("Hisobot"), perm: 'REPORTS', more: true },
     { to: '/profile', label: t("Profil") },
   ],
-  ADMIN: [
-    // Hammasi bosh sahifada (/admin) guruhlab ko'rsatilgan; menyuda faqat eng ko'p ishlatiladiganlari
-    { to: '/admin', label: t("Bosh sahifa"), end: true },
-    { to: '/reception', label: t("Registratura"), end: true },
-    { to: '/patients', label: t("Bemorlar") },
-    { to: '/lab', label: t("Laboratoriya"), more: true },
-    { to: '/admin/management', label: t("Hisobot") },
-    { to: '/admin/requests', label: t("So'rovlar"), badge: 'requests' },
-    { to: '/reception/cash', label: t("Kassa"), more: true },
-    { to: '/reception/crm', label: t("Mijozlar"), more: true },
-    { to: '/admin/appointments', label: t("Barcha qabullar"), more: true },
-    { to: '/admin/finance', label: t("Moliya"), more: true },
-    { to: '/admin/stats', label: t("Statistika"), more: true },
-    { to: '/admin/stock', label: t("Ombor"), more: true },
-    { to: '/admin/doctors', label: t("Shifokorlar"), more: true },
-    { to: '/admin/services', label: t("Xizmatlar"), more: true },
-    { to: '/admin/marketing', label: t("Promo-kodlar"), more: true },
-    { to: '/admin/specialties', label: t("Sozlamalar"), more: true },
-    { to: '/admin/users', label: t("Akkauntlar"), more: true },
-    { to: '/admin/audit', label: t("Jurnal"), more: true },
-    { to: '/admin/system', label: t("Tizim"), more: true },
-  ],
+  // 16.12: admin menyusida havolalar yo'q — hamma bo'lim bosh sahifada (/admin), ichki sahifalarda "← Bosh sahifa" paneli
+  ADMIN: [],
   RECEPTIONIST: [
     { to: '/reception', label: t("Registratura"), end: true },
     { to: '/patients', label: t("Bemorlar") },
@@ -92,7 +73,6 @@ export default function Layout() {
   const all = NAV[user?.role ?? 'GUEST'].filter((l) => !l.perm || can(user, l.perm))
   const links = all.filter((l) => !l.more)
   const more = all.filter((l) => l.more)
-  const [pending, setPending] = useState(0)
 
   // Bosh sahifaning qorong'i 3D qismi ustida sarlavha shaffof va oq matnli; pastga tushilgach odatiy holiga qaytadi
   const isHome = location.pathname === '/'
@@ -108,19 +88,11 @@ export default function Layout() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [isHome])
 
-  // Administratorga kutilayotgan so'rovlar soni nishonchada ko'rinadi (yangi so'rov kelishi bilan)
-  const [requestsVersion, setRequestsVersion] = useState(0)
-  useLive(user?.role === 'ADMIN' ? 'requests' : null, () => setRequestsVersion((v) => v + 1))
-  useEffect(() => {
-    if (user?.role !== 'ADMIN') return undefined
-    let live = true
-    requestApi.count().then((c) => live && setPending(c.pending)).catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [user?.role, location.pathname, requestsVersion])
-
   useEffect(() => setOpen(false), [location.pathname])
+  // Sayt tashriflari statistikasi (anonim, 16.12)
+  useEffect(() => trackVisit(location.pathname), [location.pathname])
+  // Shu rolga kerakli sahifalar kodi fonda oldindan yuklanadi: menyudan o'tish darhol (16.12)
+  useEffect(() => prefetchFor(user?.role), [user?.role])
 
   const handleLogout = async () => {
     await logout()
@@ -151,7 +123,8 @@ export default function Layout() {
       )}
       <header className={`header${overHero && !open ? ' header-dark' : ''}`}>
         <div className="container header-inner">
-          <Link to="/" className="brand">
+          {/* Xodim uchun logotip o'z ish sahifasiga olib boradi (admin — bosh sahifa paneliga), bemor va mehmon — saytga */}
+          <Link to={user && user.role !== 'PATIENT' ? homeFor(user.role) : '/'} className="brand">
             <span className="brand-mark" aria-hidden="true" />
             {t('BaxaMed klinikasi')}
           </Link>
@@ -170,7 +143,6 @@ export default function Layout() {
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className="nav-link">
                 {t(l.label)}
-                {l.badge === 'requests' && pending > 0 && <span className="nav-badge">{pending}</span>}
               </NavLink>
             ))}
             {more.length > 0 && (
@@ -228,6 +200,8 @@ export default function Layout() {
           </nav>
         </div>
       </header>
+
+      {user?.role === 'ADMIN' && !user.mustChangePassword && <BackBar />}
 
       <main id="main" className="main">
         {/* Sahifa yuklanayotganda menyu joyida qoladi, faqat kontent qismida kutish belgisi chiqadi */}

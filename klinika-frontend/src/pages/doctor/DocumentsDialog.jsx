@@ -4,6 +4,7 @@ import { useLoad } from '../../hooks/useLoad.js'
 import Modal from '../../components/Modal.jsx'
 import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
+import CertificateCard, { certState } from '../../components/CertificateCard.jsx'
 import { formatDate, formatDateTime, toISODate } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
 
@@ -71,6 +72,7 @@ function Certificates({ appointment }) {
   }
 
   const [revoking, setRevoking] = useState(null) // { id, reason }
+  const [open, setOpen] = useState(null)
   const revoke = async (e) => {
     e.preventDefault()
     try {
@@ -88,15 +90,25 @@ function Certificates({ appointment }) {
         <ul className="plain-list">
           {data.map((c) => (
             <li key={c.id} className="plain-row">
-              <span className="grow">
-                <strong>{c.title}</strong> <span className="muted small">№ {c.number} · {formatDateTime(c.issuedAt)}</span>
-                {c.revoked && <span className="badge badge-danger">{t("Bekor qilingan")}</span>}
-              </span>
+              <button type="button" className="cert-open grow" onClick={() => setOpen(c)}>
+                <strong><span className={`cert-dot is-${certState(c).toLowerCase()}`} aria-hidden="true" />{c.title}</strong>
+                <span className="muted small">№ {c.number} · {formatDateTime(c.issuedAt)}</span>
+              </button>
+              {c.revoked && <span className="badge badge-danger">{t("Bekor qilingan")}</span>}
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => doctorPanelApi.certificatePdf(c)}>PDF</button>
               {!c.revoked && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRevoking({ id: c.id, reason: '' })}>{t("Bekor qilish")}</button>}
             </li>
           ))}
         </ul>
+      )}
+      {open && (
+        <Modal title={t("Ma'lumotnoma")} onClose={() => setOpen(null)} wide>
+          <CertificateCard cert={open} showQr actions={<>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => doctorPanelApi.certificatePdf(open)}>{t("PDF yuklab olish")}</button>
+            <a className="btn btn-ghost btn-sm" href={`/verify/${open.token}`} target="_blank" rel="noreferrer">{t("Tekshirish sahifasi")}</a>
+            {!open.revoked && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setRevoking({ id: open.id, reason: '' }); setOpen(null) }}>{t("Bekor qilish")}</button>}
+          </>} />
+        </Modal>
       )}
       {revoking && (
         <form className="inline-form" onSubmit={revoke}>

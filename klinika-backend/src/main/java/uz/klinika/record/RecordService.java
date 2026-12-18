@@ -12,6 +12,7 @@ import uz.klinika.appointment.AppointmentStatus;
 import uz.klinika.audit.AuditAction;
 import uz.klinika.audit.AuditService;
 import uz.klinika.common.BadRequestException;
+import uz.klinika.common.I18n;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.common.World;
 import uz.klinika.config.AppProperties;
@@ -44,7 +45,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class RecordService {
 
-    private static final int ICD_SEARCH_LIMIT = 10;
+    private static final int ICD_SEARCH_LIMIT = 15;
     private static final int MIN_REASON_LENGTH = 5;
 
     private final MedicalRecordRepository recordRepository;
@@ -188,9 +189,21 @@ public class RecordService {
     @Transactional(readOnly = true)
     public List<Icd10Response> searchIcd10(String q) {
         if (q == null || q.isBlank()) return List.of();
-        String pattern = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
-        return icd10Repository.search(pattern, PageRequest.of(0, ICD_SEARCH_LIMIT)).stream()
-                .map(c -> new Icd10Response(c.getCode(), c.getName())).toList();
+        String needle = q.trim().toLowerCase(Locale.ROOT).replace("ʻ", "'").replace("‘", "'").replace("’", "'")
+                .replace("`", "'").replace("%", "").replace("_", "");
+        if (needle.isEmpty()) return List.of();
+        String pattern = "%" + needle + "%";
+        String code = needle.replace(".", "").replace(" ", "") + "%";
+        String lang = I18n.lang();
+        return icd10Repository.search(pattern, code, PageRequest.of(0, ICD_SEARCH_LIMIT)).stream()
+                .map(c -> new Icd10Response(c.getCode(),
+                        I18n.pick(lang, c.getName(), fallback(c.getNameRu(), c.getName()), fallback(c.getNameEn(), c.getName())),
+                        c.getName(), c.getNameRu(), c.getNameEn()))
+                .toList();
+    }
+
+    private static String fallback(String value, String other) {
+        return value == null || value.isBlank() ? other : value;
     }
 
     // ===================== BEMOR =====================

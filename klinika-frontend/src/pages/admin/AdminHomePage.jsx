@@ -5,48 +5,13 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 import Icon from '../../components/Icon.jsx'
 import { formatLongDate, toISODate } from '../../utils/format.js'
 import { t } from '../../i18n/index.js'
+import { ADMIN_GROUPS } from './sections.js'
 
 /**
  * Administratorning bosh sahifasi: klinikaning bugungi holati va barcha bo'limlar bitta joyda,
  * uch guruhda (kundalik ish, boshqaruv, sozlamalar). Admin har bir xodimning ishini bajara oladi.
+ * 16.12: yuqori menyuda havolalar yo'q — hamma bo'lim shu yerda, ichki sahifalarda "← Bosh sahifa" paneli bor.
  */
-const GROUPS = [
-  {
-    title: t("Kundalik ish"),
-    items: [
-      { to: '/reception', icon: 'desk', label: t("Registratura"), hint: t("Bugungi qabullar, bemorni yozish") },
-      { to: '/patients', icon: 'users', label: t("Bemorlar"), hint: t("Tibbiy karta, oila a'zolari") },
-      { to: '/reception/cash', icon: 'cash', label: t("Kassa"), hint: t("To'lov, qaytarish, smena") },
-      { to: '/lab', icon: 'flask', label: t("Laboratoriya"), hint: t("Tahlil navbati va natijalar") },
-      { to: '/reception/crm', icon: 'heart', label: t("Mijozlar"), hint: t("Qayta chaqirish, eslatmalar") },
-      { to: '/admin/stock', icon: 'box', label: t("Ombor"), hint: t("Dori va materiallar qoldig'i") },
-      { to: '/admin/appointments', icon: 'calendar', label: t("Barcha qabullar"), hint: t("Qidiruv va filtrlar") },
-      { to: '/queue', icon: 'screen', label: t("Navbat ekrani"), hint: t("Kutish zalidagi televizor uchun") },
-    ],
-  },
-  {
-    title: t("Boshqaruv"),
-    items: [
-      { to: '/admin/management', icon: 'chart', label: t("Rahbar hisoboti"), hint: t("Asosiy ko'rsatkichlar") },
-      { to: '/admin/requests', icon: 'inbox', label: t("So'rovlar"), hint: t("Shifokorlarning o'zgartirish so'rovlari"), badge: 'requests' },
-      { to: '/admin/finance', icon: 'wallet', label: t("Moliya"), hint: t("Tushum, maosh, smenalar, NPS") },
-      { to: '/admin/stats', icon: 'pulse', label: t("Statistika"), hint: t("Qabullar va shifokorlar") },
-      { to: '/admin/audit', icon: 'list', label: t("Jurnal"), hint: t("Kim, qachon, nima qildi") },
-    ],
-  },
-  {
-    title: t("Sozlamalar"),
-    items: [
-      { to: '/admin/doctors', icon: 'doctor', label: t("Shifokorlar"), hint: t("Profil, jadval, ta'til") },
-      { to: '/admin/services', icon: 'tag', label: t("Xizmatlar"), hint: t("Narxlar va paketlar") },
-      { to: '/admin/marketing', icon: 'tag', label: t("Promo-kodlar"), hint: t("Chegirmalar") },
-      { to: '/admin/specialties', icon: 'settings', label: t("Mutaxassisliklar"), hint: t("Yo'nalishlar va klinika sozlamalari") },
-      { to: '/admin/users', icon: 'key', label: t("Akkauntlar"), hint: t("Xodimlar, ruxsatlar, parollar") },
-      { to: '/admin/system', icon: 'server', label: t("Tizim"), hint: t("Zaxira nusxa, xatolar, jurnal arxivi") },
-    ],
-  },
-]
-
 export default function AdminHomePage() {
   const { user } = useAuth()
   const [stats, setStats] = useState({})
@@ -59,6 +24,8 @@ export default function AdminHomePage() {
     labApi.queue().then((list) => set('lab')(list.length)).catch(() => {})
     requestApi.count().then((c) => set('requests')(c.pending)).catch(() => {})
     adminApi.errorCount().then((c) => set('errors')(c.open)).catch(() => {})
+    adminApi.mailSettings().then((m) => set('mail')(m)).catch(() => {})
+    adminApi.visits(7).then((v) => set('visitors')(v.todayVisitors)).catch(() => {})
     return () => {
       live = false
     }
@@ -68,6 +35,7 @@ export default function AdminHomePage() {
     { to: '/reception', value: stats.today, label: t("bugungi qabul") },
     { to: '/lab', value: stats.lab, label: t("tahlil navbatda") },
     { to: '/admin/requests', value: stats.requests, label: t("so'rov kutmoqda"), alert: stats.requests > 0 },
+    { to: '/admin/stats', value: stats.visitors, label: t("bugun saytga kirdi") },
     ...(stats.errors > 0 ? [{ to: '/admin/system', value: stats.errors, label: t("ochiq xato"), alert: true }] : []),
   ]
 
@@ -86,7 +54,16 @@ export default function AdminHomePage() {
         </div>
       </header>
 
-      {GROUPS.map((g) => (
+      {stats.mail && !stats.mail.ready && (
+        <div className="alert alert-info admin-notice" role="status">
+          <span>
+            {t("Email sozlanmagan: bemorlar emailni tasdiqlamasdan ro'yxatdan o'tmoqda, parolni email orqali tiklab bo'lmaydi.")}{' '}
+            <Link to="/admin/system#email">{t('Sozlash')}</Link>
+          </span>
+        </div>
+      )}
+
+      {ADMIN_GROUPS.map((g) => (
         <section key={g.title} className="tile-group">
           <h2 className="group-title">{g.title}</h2>
           <div className="tile-grid">

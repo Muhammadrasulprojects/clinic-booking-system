@@ -50,8 +50,16 @@ public class Doctor {
     @Column(name = "experience_years", nullable = false)
     private int experienceYears;
 
+    /** Saytdagi rasm manzili: tashqi havola yoki yuklangan rasm (/api/doctors/{id}/photo?v=...). */
     @Column(name = "photo_url")
     private String photoUrl;
+
+    /** 16.9: admin yuklagan rasm fayl omboridagi kaliti va turi (tashqi havola bo'lsa, null). */
+    @Column(name = "photo_key")
+    private String photoKey;
+
+    @Column(name = "photo_type")
+    private String photoType;
 
     @Column(name = "slot_minutes", nullable = false)
     private int slotMinutes = 30;

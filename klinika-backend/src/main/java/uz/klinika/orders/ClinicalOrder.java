@@ -82,6 +82,16 @@ public class ClinicalOrder {
     @Column(name = "handled_by")
     private Long handledBy;
 
+    /** 16.11 (V26): kim (laborant yoki shifokor), qachon va nima uchun bekor qildi. */
+    @Column(name = "cancel_reason", length = 300)
+    private String cancelReason;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @Column(name = "cancelled_by")
+    private Long cancelledBy;
+
     public String personName() {
         return familyMember != null ? familyMember.getFullName() : patient.getFullName();
     }

@@ -39,4 +39,9 @@ public interface OrderRepository extends JpaRepository<ClinicalOrder, Long> {
     @Query(DETAILS + " where o.kind = uz.klinika.orders.OrderKind.LAB and o.status = uz.klinika.orders.OrderStatus.DONE "
             + "and o.patient.demo = :demo order by o.doneAt desc")
     List<ClinicalOrder> findLabDone(@Param("demo") boolean demo, Pageable pageable);
+
+    /** 16.11: oxirgi bekor qilingan tahlillar (laborant tarixi). */
+    @Query(DETAILS + " where o.kind = uz.klinika.orders.OrderKind.LAB and o.status = uz.klinika.orders.OrderStatus.CANCELLED "
+            + "and o.patient.demo = :demo order by coalesce(o.cancelledAt, o.createdAt) desc")
+    List<ClinicalOrder> findLabCancelled(@Param("demo") boolean demo, Pageable pageable);
 }

@@ -7,6 +7,10 @@ import { test as base, expect } from '@playwright/test'
  * `api.calls` orqali qaysi so'rov ketganini tekshiradi.
  */
 const samples = JSON.parse(readFileSync(new URL('./fixtures/api-samples.json', import.meta.url), 'utf8'))
+// Soxta backend versiyasi sayt kutgan versiya bilan bir xil (aks holda "eski backend" ogohlantirishi chiqadi)
+const statusSource = readFileSync(new URL('../src/components/BackendStatus.jsx', import.meta.url), 'utf8')
+const APP_VERSION = process.env.APP_VERSION ?? statusSource.match(/EXPECTED_VERSION = '([^']+)'/)[1]
+const APP_SCHEMA = Number(statusSource.match(/EXPECTED_SCHEMA = (\d+)/)[1])
 const routes = Object.entries(samples).map(([key, v]) => {
   const [method, path] = key.split(' ')
   const re = new RegExp('^' + path.replace(/[.]/g, '\\.').replace(/\{[^}]+\}/g, '[^/]+') + '$')
@@ -55,9 +59,10 @@ export const test = base.extend({
       calls.push(key + url.search)
       if (overrides.has(key)) {
         const o = overrides.get(key)
+        if (o.status === 204) return route.fulfill({ status: 204, body: '' })
         return route.fulfill(json(typeof o.body === 'function' ? o.body(req, url) : o.body, o.status))
       }
-      if (url.pathname === '/api/version') return route.fulfill(json({ version: process.env.APP_VERSION ?? '16.6', schema: 23 }))
+      if (url.pathname === '/api/version') return route.fulfill(json({ version: APP_VERSION, schema: APP_SCHEMA }))
       if (url.pathname.endsWith('/stream')) {
         return route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'event: ready\ndata: {}\n\n' })
       }

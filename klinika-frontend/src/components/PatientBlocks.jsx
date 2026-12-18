@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { appointmentApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
-import { INVOICE_STATUS, formatDateTime, formatLongDate, formatSum } from '../utils/format.js'
-import { t, td } from '../i18n/index.js'
+import { formatLongDate } from '../utils/format.js'
+import { t } from '../i18n/index.js'
 
 /** Bemorga: shifokor tavsiya qilgan qayta qabullar (hali yozilmaganlari). */
 export function FollowUpsBlock() {
@@ -23,42 +23,6 @@ export function FollowUpsBlock() {
             <Link to={`/doctors/${f.doctorId}`} className="btn btn-primary btn-sm">{t('Yozilish')}</Link>
           </li>
         ))}
-      </ul>
-    </section>
-  )
-}
-
-/** Bemorga: hisoblar va to'lovlar holati. */
-export function InvoicesBlock() {
-  const { data } = useLoad(() => appointmentApi.invoices(), [])
-  if (!data?.length) return null
-  return (
-    <section className="panel" aria-labelledby="invoices-title">
-      <h2 id="invoices-title" className="h3">{t("Hisoblar va to'lovlar")}</h2>
-      <ul className="order-list">
-        {data.map((i) => {
-          const st = INVOICE_STATUS[i.status]
-          return (
-            <li key={i.id}>
-              <div>
-                <strong>{td(i.description)}</strong>
-                <div className="muted small">{i.patientName} · {i.doctorName} · {formatDateTime(i.appointmentAt)}</div>
-                <div className="small">
-                  {t("To'lanishi kerak")}: {formatSum(i.payable)}
-                  {Number(i.debt) > 0 && <>, {t('qoldiq')}: <strong>{formatSum(i.debt)}</strong></>}
-                </div>
-              </div>
-              <span className="invoice-side">
-                <span className={`badge badge-${st.tone}`}>{t(st.label)}</span>
-                {i.status !== 'CANCELLED' && (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => appointmentApi.receipt(i.id).catch(() => {})}>
-                    {t('Chek (PDF)')}
-                  </button>
-                )}
-              </span>
-            </li>
-          )
-        })}
       </ul>
     </section>
   )

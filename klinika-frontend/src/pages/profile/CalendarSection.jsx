@@ -50,9 +50,10 @@ export default function CalendarSection() {
         <p className="muted small">
           {user.role === 'DOCTOR'
             ? t("Qabullaringiz jadvali telefoningiz kalendarida ko'rinadi va o'zi yangilanib turadi. Bemorlarning faqat familiyasi va ism harfi ko'rsatiladi, tashxis yo'q.")
-            : t("Qabullaringiz Google, Apple yoki Outlook kalendarida o'zi paydo bo'ladi, 2 soat oldin eslatma keladi. Bekor qilingan qabul kalendardan ham o'chadi.")}
+            : t("Qabullaringiz Google, Apple yoki Outlook kalendarida o'zi paydo bo'ladi: shifokor, xona va manzil bilan. Bir kun va 2 soat oldin eslatma keladi, bekor qilingan qabul kalendardan o'chadi.")}
         </p>
       </div>
+      <CalendarPreview doctor={user.role === 'DOCTOR'} />
       <Alert>{error?.message || actionError}</Alert>
       {data && !data.url && (
         <div>
@@ -74,6 +75,15 @@ export default function CalendarSection() {
           <p className="muted small">
             {t("Havolani hech kimga bermang: unda qabullaringiz ko'rinadi. Kalendar ilovasi uni internet orqali ochadi, shuning uchun sayt internetda (domen bilan) ishlashi kerak.")}
           </p>
+          <details className="cal-help">
+            <summary>{t("Qanday ulanadi?")}</summary>
+            <ol>
+              <li>{t("Android / Google: “Google Kalendarga qo'shish” tugmasini bosing va “Qo'shish”ni tasdiqlang. Telefondagi Google Kalendar ilovasida: Sozlamalar → BaxaMed → Sinxronlash yoqilgan bo'lsin.")}</li>
+              <li>{t("iPhone / Mac: “Apple / Outlook” tugmasini bosing va “Obuna bo'lish”ni tanlang.")}</li>
+              <li>{t("Outlook: Kalendar qo'shish → Internetdan, so'ng yuqoridagi havolani qo'ying.")}</li>
+            </ol>
+            <p className="muted small">{t("Google kalendari obunani bir necha soatda bir yangilaydi: yangi qabul darhol emas, biroz keyin ko'rinishi mumkin.")}</p>
+          </details>
           <div className="row-actions">
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm('renew')}>{t('Yangi havola')}</button>
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm('off')}>{t("O'chirish")}</button>
@@ -92,5 +102,25 @@ export default function CalendarSection() {
         </ConfirmDialog>
       )}
     </section>
+  )
+}
+
+/** Kalendarda voqea qanday ko'rinishi: namuna (haqiqiy ma'lumot emas). */
+function CalendarPreview({ doctor }) {
+  return (
+    <div className="cal-preview" aria-label={t("Kalendarda shunday ko'rinadi")}>
+      <p className="cal-preview-title">{t("Kalendarda shunday ko'rinadi")}</p>
+      <div className="cal-preview-row">
+        <div className="cal-preview-day" aria-hidden="true"><span>{t("Dek")}</span><strong>18</strong></div>
+        <div className="cal-preview-event">
+          <strong>{doctor ? t("🩺 Aliyev V. · Konsultatsiya") : t("🩺 Qabul: Kardiologiya · Karimov A.")}</strong>
+          <span>10:00 – 10:30 · {doctor ? 'BaxaMed' : t("BaxaMed klinikasi, Toshkent")}</span>
+          <span>{doctor ? t("🔔 15 daqiqa oldin") : t("🔔 1 kun va 2 soat oldin")}</span>
+        </div>
+      </div>
+      <p className="cal-preview-legend muted small">
+        {t("🩺 tasdiqlangan · ⏳ shifokor tasdiqlashi kutilmoqda · ✅ bo'lib o'tgan. Bekor qilingan qabul kalendardan o'chadi.")}
+      </p>
+    </div>
   )
 }

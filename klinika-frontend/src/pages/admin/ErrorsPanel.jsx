@@ -15,12 +15,16 @@ export default function ErrorsPanel() {
   const { data, error, loading, reload } = useLoad(() => adminApi.errors(false), [], 'admin:errors')
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(null)
+  const [actionError, setActionError] = useState(null)
 
   const run = async (fn) => {
     setBusy(true)
+    setActionError(null)
     try {
       await fn()
       reload()
+    } catch (err) {
+      setActionError(err.message)
     } finally {
       setBusy(false)
     }
@@ -39,7 +43,7 @@ export default function ErrorsPanel() {
       <p className="muted measure">
         {t("Foydalanuvchida sahifa buzilsa yoki serverda kutilmagan xato bo'lsa, shu yerda paydo bo'ladi. Telegram ulangan bo'lsa, yangi server xatosi haqida darhol xabar keladi.")}
       </p>
-      <Alert>{error?.message}</Alert>
+      <Alert>{error?.message || actionError}</Alert>
       {loading && !data ? <Loading /> : data?.length === 0 ? (
         <Alert tone="success">{t("Ochiq xato yo'q.")}</Alert>
       ) : (

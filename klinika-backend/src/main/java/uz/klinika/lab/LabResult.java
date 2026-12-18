@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
 import uz.klinika.appointment.Appointment;
 import uz.klinika.family.FamilyMember;
 import uz.klinika.orders.ClinicalOrder;
@@ -22,8 +23,13 @@ import uz.klinika.live.LiveEntityListener;
 
 import java.time.LocalDateTime;
 
-/** Tahlil natijasi haqida ma'lumot. Faylning o'zi omborda (FileStorage), bu yerda uning kaliti. */
+/**
+ * Tahlil natijasi haqida ma'lumot. Faylning o'zi omborda (FileStorage), bu yerda uning kaliti.
+ * 16.12: "o'chirilgan" natija bazada va omborda qoladi (deleted_at), barcha ro'yxatlardan esa yashiriladi;
+ * admin uni "Tizim → O'chirilgan fayllar"da ko'radi va qaytaradi.
+ */
 @Entity
+@SQLRestriction("deleted_at IS NULL")
 @EntityListeners(LiveEntityListener.class)
 @Table(name = "lab_results")
 @Getter
@@ -77,6 +83,12 @@ public class LabResult {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    @Column(name = "deleted_by")
+    private Long deletedBy;
 
     public String getPersonName() {
         return familyMember != null ? familyMember.getFullName() : patient.getFullName();

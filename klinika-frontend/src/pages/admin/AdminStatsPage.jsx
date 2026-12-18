@@ -5,6 +5,7 @@ import { useReportDemo } from '../../utils/reportWorld.js'
 import WorldSwitch from '../../components/WorldSwitch.jsx'
 import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
+import VisitsPanel from './VisitsPanel.jsx'
 import { STATUS, addDays, formatDayMonth, formatMoney, toISODate } from '../../utils/format.js'
 import { t, td } from '../../i18n/index.js'
 
@@ -34,6 +35,8 @@ export default function AdminStatsPage() {
           ))}
         </div>
       </div>
+
+      <VisitsPanel days={days} />
 
       <WorldSwitch />
       <Alert>{error?.message}</Alert>

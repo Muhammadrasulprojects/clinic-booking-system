@@ -50,6 +50,20 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req);
     }
 
+    /** Bitta maydon xatosi (16.9): xabar ham umumiy, ham o'sha maydon ostida ko'rinadi. */
+    @ExceptionHandler(FieldException.class)
+    public ResponseEntity<ApiError> field(FieldException ex, HttpServletRequest req) {
+        String message = I18n.tr(ex.getMessage(), I18n.fromHeader(req));
+        return ResponseEntity.badRequest().body(new ApiError(Instant.now(), 400, "Bad Request", message,
+                req.getRequestURI(), Map.of(ex.getField(), message)));
+    }
+
+    /** Pochta serveri kabi tashqi xizmat ishlamayapti: foydalanuvchi keyinroq urinib ko'radi. */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ApiError> unavailable(ServiceUnavailableException ex, HttpServletRequest req) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), req);
+    }
+
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<ApiError> tooMany(TooManyRequestsException ex, HttpServletRequest req) {
         return build(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), req);

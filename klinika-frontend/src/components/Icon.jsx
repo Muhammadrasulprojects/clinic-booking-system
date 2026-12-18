@@ -23,6 +23,13 @@ const PATHS = {
   shield: 'M12 3 4 6v6c0 4.4 3.4 7.8 8 9 4.6-1.2 8-4.6 8-9V6l-8-3Z',
   server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  back: 'M19 12H5M11 6l-6 6 6 6',
+  home: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5',
+  doc: 'M7 3h7l5 5v13H7V3ZM14 3v5h5M10 13h6M10 17h6',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  chevron: 'M9 6l6 6-6 6',
 }
 
 export default function Icon({ name, className = 'icon' }) {

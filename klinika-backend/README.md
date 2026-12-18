@@ -660,3 +660,68 @@ Versiya: `{"version":"16.6","schema":23}`.
 - **Test:** `Stage167IntegrationTest`. Unda botda to'liq yozilish va bekor qilish, ulanmagan chat, begona qabulni bekor qilib bo'lmasligi, shifokor jadvali va admin ko'rsatkichlari tekshiriladi.
 
 Versiya: `{"version":"16.7","schema":23}`.
+
+## 16.8-versiya
+Faqat versiya raqami o'zgardi (`{"version":"16.8","schema":23}`). Tuzatishlar frontendda, ular frontend README'sida yozilgan.
+
+## 16.9-versiya: email admin panelidan, shifokor rasmi, ro'yxatdan o'tish tuzatildi (migratsiya V24)
+
+- **Email (SMTP) saytning o'zida sozlanadi:** Admin → Tizim → Email. `GET/PUT/DELETE /api/admin/system/mail`, `POST /api/admin/system/mail/test`.
+  - `MailSettingsService`: sozlama `.env` dan yoki `app_settings` jadvalidan (admin saqlagan bo'lsa, u ustun). Parol `SecretBox` bilan shifrlanadi va javobda hech qachon qaytmaydi.
+  - Gmail, Yandex, Mail.ru uchun jo'natuvchi manzili avtomatik login manziliga tenglanadi (ular boshqa manzildan yuborishni rad etadi yoki almashtiradi). Gmail ilova parolidagi probellar olib tashlanadi. 465-port uchun SSL (`MAIL_SSL=true`).
+  - "Sinov xati": avval serverga ulanadi (`testConnection`), keyin xat yuboradi. Xato oddiy tilda tushuntiriladi (`MailErrors`: login/parol, ulanish, shifrlash, jo'natuvchi, qabul qiluvchi).
+- **Ro'yxatdan o'tish ishonchli bo'ldi:**
+  - Tasdiqlash kodi endi fonda emas, darhol yuboriladi. Xat ketmasa, bemor 503 va aniq xabar oladi, akkaunt yaratilmaydi (tranzaksiya bekor). Avval kod "yuborildi" deyilardi, lekin xat yetib bormasdi.
+  - Har bir yuborilmagan xat sababi admin sahifasida, xatolar jurnalida (`ErrorLogService.mail`, alohida tranzaksiyada) va Telegram'da.
+  - Zaif parol va noto'g'ri taklif kodi maydon xatosi bo'lib qaytadi (`FieldException` → `fieldErrors`). Noto'g'ri taklif kodi avval jimgina e'tiborsiz qolardi.
+- **Shifokor rasmi:** `POST/DELETE /api/admin/doctors/{id}/photo`, ochiq `GET /api/doctors/{id}/photo?v=<xesh>`.
+  - Fayl omborida saqlanadi (zaxira nusxaga kiradi). Turi birinchi baytlaridan tekshiriladi (JPG, PNG, WebP), 5 MB gacha.
+  - Manzildagi xesh tufayli rasm bir yil keshlanadi, almashganda esa darhol yangilanadi. Eski fayl tranzaksiya muvaffaqiyatli tugagandan keyin o'chiriladi.
+- **Yashirin xato tuzatildi:** `world_real`/`world_demo` ko'rinishlari V23 da qo'shilgan `users.email_verified` ustunini ko'rmasdi. Shu sababli hisobot, maosh, statistika va jurnal so'rovlari foydalanuvchini o'qiganda "column email_verified does not exist" xatosi chiqishi mumkin edi.
+  - V24 ko'rinishlarni `refresh_world_views()` funksiyasi bilan qayta yaratadi.
+  - Kelgusida shu jadvallarga ustun qo'shgan migratsiya oxirida `SELECT refresh_world_views();` chaqiriladi.
+  - Test barcha ko'rinishlar jadval ustunlari bilan bir xilligini tekshiradi.
+- **Navbat ekrani:** jonli oqimlarga `Cache-Control: no-cache, no-transform` va `X-Accel-Buffering: no` qo'shildi, shunda Cloudflare oqimni siqib, ushlab qolmaydi.
+- **Test:** `Stage169IntegrationTest`. Pochta serveri ataylab yopiq portga qaratilgan va quyidagilar tekshiriladi:
+  - aniq xato chiqadi va akkaunt yaratilmaydi;
+  - maydon xatolari;
+  - admin sozlamasi `.env` dan ustun turadi, parol shifrlangan;
+  - sinov xati sababni tushuntiradi;
+  - ko'rinishlar jadval ustunlari bilan bir xil;
+  - shifokor rasmini yuklash, almashtirish va o'chirish.
+
+Versiya: `{"version":"16.9","schema":24}`.
+
+## 16.10-versiya: ro'yxatdan o'tish doim ochiq, chiroyli PDF, dori belgilari (migratsiya V25)
+
+- **Ro'yxatdan o'tish hech qachon yopilmaydi.** Email ishlasa kod so'raladi. Email o'chiq bo'lsa yoki xat ketmasa, akkaunt darhol ochiladi va bemor tizimga kiradi; sabab adminga (Tizim → Email, xatolar jurnali) ko'rinadi. Email o'chiq paytida tasdiqlanmay qolgan akkauntlar kirishda o'zi faollashadi. `POST /api/auth/verify-email/resend` endi `{"activated": bool}` qaytaradi.
+- **PDF dizayni (`PdfKit`):** har sahifada brend tasmasi (logotip, telefon, sayt), pastda manzil va "Sahifa 1 / N"; rangli sarlavha, ma'lumot kartochkasi, yashil jadval sarlavhasi, bo'lim chiziqlari, ajratilgan tashxis bloki, "Rp." retsept, imzo/muhr bloki. Chek, retsept/xulosa, ma'lumotnoma va tibbiy ko'chirma yangilandi.
+- **Ma'lumotnoma QR-kodi** endi vektor (har qanday kattalikda tiniq, chop etilganda ham skanerlanadi), 104 pt, "Skanerlang" yozuvi va tekshiruv havolasi bilan.
+- **Dori ichilganini belgilash:** `medication_intakes` jadvali, `PUT /api/appointments/medications/{id}/intakes` (`{date, time, taken}`, faqat bugun/kecha, jadvaldagi vaqt). Javobda `takenToday`, `takenTotal`, `dueTotal`.
+
+Versiya: `{"version":"16.10","schema":25}`.
+
+## 16.11-versiya: ma'lumotnoma tekshiruvi, hisoblar, kalendar, XKT-10, laborant bekor qilishi (migratsiya V26)
+
+- **Ma'lumotnoma havolasi "topilmadi" xatosi tuzatildi.** PDF'dagi havola ustun chetida ikki qatorga bo'linardi va PDF ko'ruvchi faqat birinchi qatorni (kalitning yarmini) ochardi. Endi havola butunligicha bosiladigan annotatsiya (`Chunk.setAnchor`), kalit alohida qatorda. `GET /api/verify/{token}` katta-kichik harf va ortiqcha belgilarga chidamli; eski PDF'lardagi qisqa havola (kamida 8 belgi, yagona moslik) ham topiladi.
+- **Tekshiruv javobi boyidi:** `state` (`VALID` / `UPCOMING` / `EXPIRED` / `REVOKED` / `NOT_FOUND`), `type`, `specialty`, `revokedAt`. Ism baribir qisqartirilgan, matn va tashxis yo'q.
+- **Admin: ma'lumotnomalar** — `GET /api/admin/certificates?q=&state=ACTIVE|REVOKED&page=` (shu dunyo), `GET /api/admin/certificates/{id}/pdf`; admin bekor qilishi ham dunyo bo'yicha tekshiriladi.
+- **Bemor hisobi:** `GET /api/appointments/invoices/{id}` — to'lovlar tarixi bilan (faqat o'z hisobi).
+- **Kalendar obunasi:** kalendar nomi, tavsifi, rangi, `X-WR-TIMEZONE`; voqea sarlavhasida holat belgisi (🩺 / ⏳ / ✅), tavsifda shifokor, yo'nalish, xizmat, xona, bemor, telefon va boshqarish havolasi, to'liq manzil, `URL`, `CATEGORIES`, `TENTATIVE` holati; bemorga 1 kun va 2 soat oldin, shifokorga 15 daqiqa oldin eslatma.
+- **XKT-10:** `icd10_codes.name_ru`, `name_en`; ~270 ta keng tarqalgan kod. Qidiruv kod (nuqtasiz ham: `j069`) va uch tildagi nom bo'yicha, kodi mos kelganlar birinchi; javobda `name` so'rov tilida va `nameUz/nameRu/nameEn`.
+- **Laborant bekor qilishi:** `POST /api/lab/orders/{id}/cancel` (`{"reason"}`, majburiy), `GET /api/lab/orders/cancelled`. `clinical_orders.cancel_reason/cancelled_at/cancelled_by`; bemorga sababi bilan xabar, shifokor va bemor ro'yxatida sabab ko'rinadi, jurnalga yoziladi.
+
+Versiya: `{"version":"16.11","schema":26}`.
+
+## 16.12-versiya: ruxsatlar darhol, hech narsa yo'qolmaydi, sayt tashriflari, Telegram, Excel (migratsiya V27)
+
+- **Ruxsatlar darhol kuchga kiradi:** admin xodimning ruxsatini o'zgartirsa, uning ochiq sahifasiga jonli `account` xabari boradi — menyu, tugmalar va sahifalar (masalan, "Ombor") qayta kirmasdan yo'qoladi. Backend ruxsatni avvalgidek har so'rovda bazadan tekshiradi; Telegram botida ham har bir tugma va buyruq rol + ruxsat bilan.
+- **Laborant fayllari:** bir nechta fayl ketma-ket (buyurtma faqat oxirgisida yopiladi); yopilgan buyurtmaga 24 soat ichida fayl qo'shish mumkin (bemorga qayta xabar ketmaydi).
+- **CRM:** yangi ro'yxatlar — `TOMORROW` (ertangi qabulni tasdiqlash qo'ng'irog'i) va `NEVER` (60 kun ichida ro'yxatdan o'tgan, lekin hech qayerga yozilmagan).
+- **Hech narsa yo'qolmaydi:** shifokor "o'chirgan" tahlil fayli endi faqat yashiriladi (`lab_results.deleted_at/deleted_by`, `@SQLRestriction`), fayl omborda qoladi; admin `GET /api/admin/system/deleted-files`, `.../{id}/file`, `POST .../{id}/restore`. Jurnal ko'rinishi (`world_*.audit_log`) arxivni ham o'z ichiga oladi — "Jurnal" sahifasi va eksport butun tarixni ko'radi. Zaxira: endi 12 ta oylik nusxa ham saqlanadi (`KEEP_MONTHLY`).
+- **To'liq nusxa bitta faylda:** `GET /api/admin/system/backups/full.zip` — eng oxirgi baza nusxasi, barcha yuklangan fayllar va tiklash yo'riqnomasi. `GET /api/admin/system` javobida `data` (bazadagi ma'lumotlar soni, oxirgi yuklab olingan vaqt).
+- **Sayt tashriflari:** `POST /api/visits` (ochiq, anonim: brauzer identifikatorining xeshi, IP saqlanmaydi, botlar va "Do Not Track" sanalmaydi), `GET /api/admin/visits?days=` (admin yoki REPORTS). Jadval `site_visits`, 400 kundan eskisi tozalanadi.
+- **Telegram:** bemorga dori eslatmasida "✅ Ichdim" tugmasi, `/dorilar`, `/tolovlar`; shifokorga "Tayyor tahlillar"; registratorga "Ertangi qabullar" (`/ertaga`), "Qo'ng'iroqlar" (CRM), "Kassa"; adminga "Hafta" va "Tizim".
+- **Excel:** barcha eksportlar (rahbar hisoboti, hisobotlar, ish haqi, jurnal) endi chiroyli `.xlsx` — sarlavha va davr, yashil ustun sarlavhalari, yo'l-yo'l qatorlar, "Jami" qatori, raqam formati, qotirilgan sarlavha va filtr (`common/Xlsx`, tashqi kutubxonasiz).
+
+Versiya: `{"version":"16.12","schema":27}`.

@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = {
   LAB_RESULT_UPLOADED: { label: t("Tahlil yuklandi"), tone: 'confirmed' },
   LAB_RESULT_DOWNLOADED: { label: t("Tahlil yuklab olindi"), tone: 'pending' },
   LAB_RESULT_DELETED: { label: t("Tahlil o'chirildi"), tone: 'danger' },
+  LAB_RESULT_RESTORED: { label: t("Tahlil qaytarildi"), tone: 'confirmed' },
   APPOINTMENT_BOOKED_BY_STAFF: { label: t("Xodim qabulga yozdi"), tone: 'muted' },
   APPOINTMENT_CANCELLED_BY_STAFF: { label: t("Xodim qabulni bekor qildi"), tone: 'muted' },
   USER_BLOCKED: { label: t("Akkaunt bloklandi"), tone: 'danger' },
@@ -89,6 +90,7 @@ export const AUDIT_ACTIONS = {
   PERMISSIONS_CHANGED: { label: t("Ruxsatlar o'zgartirildi"), tone: 'danger' },
   TEMP_PASSWORD_ISSUED: { label: t("Vaqtinchalik parol berildi"), tone: 'danger' },
   BACKUP_DOWNLOADED: { label: t("Zaxira nusxa yuklab olindi"), tone: 'danger' },
+  MAIL_SETTINGS_CHANGED: { label: t("Email sozlamasi o'zgartirildi"), tone: 'danger' },
   // Boshqa amallar: nomi so'rov yo'lidan olinadi (ROUTE_LABELS)
   ACTION_MEDICAL: { label: t("Amal"), tone: 'muted', route: true },
   ACTION_APPOINTMENTS: { label: t("Amal"), tone: 'muted', route: true },

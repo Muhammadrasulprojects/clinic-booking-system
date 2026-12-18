@@ -7,7 +7,17 @@ export const adminApi = {
   createDoctor: (data) => api('/api/admin/doctors', { method: 'POST', body: data }),
   updateDoctor: (id, data) => api(`/api/admin/doctors/${id}`, { method: 'PUT', body: data }),
   deactivateDoctor: (id) => api(`/api/admin/doctors/${id}`, { method: 'DELETE' }),
+  /** 16.9: shifokor rasmi (brauzer kichraytirib, kvadrat JPEG qilib yuboradi). */
+  uploadDoctorPhoto: (id, blob) => {
+    const form = new FormData()
+    form.append('file', blob, 'photo.jpg')
+    return api(`/api/admin/doctors/${id}/photo`, { method: 'POST', form })
+  },
+  removeDoctorPhoto: (id) => api(`/api/admin/doctors/${id}/photo`, { method: 'DELETE' }),
   appointments: (params) => api('/api/admin/appointments', { params }),
+  certificates: (params) => api('/api/admin/certificates', { params }),
+  certificatePdf: (c) => downloadFile(`/api/admin/certificates/${c.id}/pdf`, `malumotnoma-${c.number}.pdf`),
+  revokeCertificate: (id, reason) => api(`/api/admin/certificates/${id}/revoke`, { method: 'POST', body: { reason } }),
   users: (params) => api('/api/admin/users', { params }),
   stats: (from, to) => api('/api/admin/stats', { params: { from, to, ...worldParams() } }),
   blockUser: (id) => api(`/api/admin/users/${id}/block`, { method: 'PATCH' }),
@@ -16,13 +26,27 @@ export const adminApi = {
   audit: (params) => api('/api/admin/audit', { params: { ...params, ...worldParams() } }),
   auditActions: () => api('/api/admin/audit/actions'),
   system: () => api('/api/admin/system'),
+  visits: (days) => api('/api/admin/visits', { params: { days } }),
   runBackup: () => api('/api/admin/system/backups/run', { method: 'POST' }),
   downloadBackup: (name) => downloadFile(`/api/admin/system/backups/download?name=${encodeURIComponent(name)}`, name),
   downloadFilesZip: () => downloadFile('/api/admin/system/files.zip', `baxamed-fayllar-${new Date().toISOString().slice(0, 10)}.zip`),
   archiveAudit: () => api('/api/admin/system/audit/archive', { method: 'POST' }),
+  downloadFullBackup: () => {
+    const d = new Date()
+    const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    return downloadFile('/api/admin/system/backups/full.zip', `baxamed-toliq-nusxa-${stamp}.zip`)
+  },
+  deletedFiles: () => api('/api/admin/system/deleted-files'),
+  restoreFile: (id) => api(`/api/admin/system/deleted-files/${id}/restore`, { method: 'POST' }),
+  deletedFile: (f) => downloadFile(`/api/admin/system/deleted-files/${f.id}/file`, f.fileName),
+  /** 16.9: email (SMTP) sozlamasi: ko'rish, saqlash, sinov xati, .env ga qaytarish. */
+  mailSettings: () => api('/api/admin/system/mail'),
+  saveMailSettings: (data) => api('/api/admin/system/mail', { method: 'PUT', body: data }),
+  testMailSettings: (settings, to) => api('/api/admin/system/mail/test', { method: 'POST', body: { settings, to: to || null } }),
+  resetMailSettings: () => api('/api/admin/system/mail', { method: 'DELETE' }),
   exportAudit: (params) => {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null))
-    return downloadFile(`/api/admin/audit/export?${q}${worldQuery()}`, `audit-jurnal.csv`)
+    return downloadFile(`/api/admin/audit/export?${q}${worldQuery()}`, `audit-jurnal.xlsx`)
   },
   permissions: (userId) => api(`/api/admin/users/${userId}/permissions`),
   setPermissions: (userId, permissions) =>
@@ -44,15 +68,15 @@ export const adminApi = {
   report: (from, to) => api('/api/admin/reports', { params: { from, to, ...worldParams() } }),
   management: (from, to) => api('/api/admin/reports/management', { params: { from, to, ...worldParams() } }),
   exportManagement: (from, to) =>
-    downloadFile(`/api/admin/reports/management/export?from=${from}&to=${to}${worldQuery()}`, `rahbar-hisoboti-${from}_${to}.csv`),
+    downloadFile(`/api/admin/reports/management/export?from=${from}&to=${to}${worldQuery()}`, `rahbar-hisoboti-${from}_${to}.xlsx`),
   exportReport: (type, from, to) =>
     downloadFile(`/api/admin/reports/export?type=${type}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}${worldQuery()}`,
-      `hisobot-${type}.csv`),
+      `hisobot-${type}.xlsx`),
   payroll: (from, to) => api('/api/admin/payroll', { params: { from, to, ...worldParams() } }),
   setCommission: (doctorId, percent) =>
     api(`/api/admin/payroll/doctors/${doctorId}/commission`, { method: 'PUT', body: { percent } }),
   exportPayroll: (from, to) =>
-    downloadFile(`/api/admin/payroll/export?${from ? `from=${from}&` : ''}${to ? `to=${to}` : ''}${worldQuery()}`, 'ish-haqi.csv'),
+    downloadFile(`/api/admin/payroll/export?${from ? `from=${from}&` : ''}${to ? `to=${to}` : ''}${worldQuery()}`, 'ish-haqi.xlsx'),
   nps: (from, to) => api('/api/admin/nps', { params: { from, to, ...worldParams() } }),
   serviceRates: () => api('/api/admin/payroll/services'),
   setServiceCommission: (id, percent) =>

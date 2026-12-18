@@ -3,9 +3,11 @@ package uz.klinika.medication;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.klinika.appointment.Appointment;
+import uz.klinika.common.BadRequestException;
 import uz.klinika.common.NotFoundException;
 import uz.klinika.notification.Notices;
 import uz.klinika.record.MedicalRecord;
@@ -30,6 +32,7 @@ public class MedicationPlanService {
     static final int LATE_MINUTES = 60;
 
     private final MedicationPlanRepository repository;
+    private final JdbcTemplate jdbc;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -73,17 +76,72 @@ public class MedicationPlanService {
     @Transactional(readOnly = true)
     public List<MedicationResponse> forPatient(Long patientId) {
         LocalDate today = LocalDate.now(clock);
-        return repository.findForPatient(patientId, today.minusDays(3)).stream()
-                .map(p -> MedicationResponse.from(p, today)).toList();
+        return repository.findForPatient(patientId, today.minusDays(3)).stream().map(this::withIntakes).toList();
     }
 
     @Transactional
     public MedicationResponse setEnabled(Long patientId, Long planId, boolean enabled) {
-        MedicationPlan p = repository.findById(planId)
+        MedicationPlan p = own(patientId, planId);
+        p.setEnabled(enabled);
+        return withIntakes(p);
+    }
+
+    /**
+     * 16.10: "Ichdim" belgisi. Faqat jadvaldagi vaqt, davolash muddati ichida, bugun yoki kecha uchun
+     * (o'tib ketgan kunlarni orqaga to'ldirib bo'lmaydi, kelajakni esa oldindan belgilab bo'lmaydi).
+     */
+    @Transactional
+    public MedicationResponse markIntake(Long patientId, Long planId, LocalDate date, String time, boolean taken) {
+        MedicationPlan p = own(patientId, planId);
+        LocalDate today = LocalDate.now(clock);
+        LocalTime slot;
+        try {
+            slot = LocalTime.parse(time);
+        } catch (RuntimeException e) {
+            throw new BadRequestException("Vaqt noto'g'ri");
+        }
+        if (!p.timeList().contains(slot)) throw new BadRequestException("Bu vaqt jadvalda yo'q");
+        if (date.isAfter(today) || date.isBefore(today.minusDays(1))) {
+            throw new BadRequestException("Faqat bugungi yoki kechagi dozani belgilash mumkin");
+        }
+        if (date.isBefore(p.getStartDate()) || date.isAfter(p.getEndDate())) {
+            throw new BadRequestException("Bu kun davolash muddatiga kirmaydi");
+        }
+        if (taken) {
+            jdbc.update("""
+                    INSERT INTO medication_intakes (plan_id, intake_date, slot, taken_at) VALUES (?, ?, ?, ?)
+                    ON CONFLICT (plan_id, intake_date, slot) DO NOTHING""",
+                    planId, date, slot.toString(), LocalDateTime.now(clock));
+        } else {
+            jdbc.update("DELETE FROM medication_intakes WHERE plan_id = ? AND intake_date = ? AND slot = ?",
+                    planId, date, slot.toString());
+        }
+        return withIntakes(p);
+    }
+
+    private MedicationPlan own(Long patientId, Long planId) {
+        return repository.findById(planId)
                 .filter(x -> x.getPatient().getId().equals(patientId))
                 .orElseThrow(() -> new NotFoundException("Eslatma topilmadi"));
-        p.setEnabled(enabled);
-        return MedicationResponse.from(p, LocalDate.now(clock));
+    }
+
+    /** Bugun belgilangan vaqtlar va boshidan hozirgacha: nechta belgilangan / nechtasining vaqti kelgan. */
+    private MedicationResponse withIntakes(MedicationPlan p) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDate today = now.toLocalDate();
+        List<String> takenToday = jdbc.queryForList(
+                "SELECT slot FROM medication_intakes WHERE plan_id = ? AND intake_date = ? ORDER BY slot",
+                String.class, p.getId(), today);
+        Integer total = jdbc.queryForObject("SELECT count(*) FROM medication_intakes WHERE plan_id = ?",
+                Integer.class, p.getId());
+        int due = 0;
+        LocalDate last = p.getEndDate().isBefore(today) ? p.getEndDate() : today;
+        for (LocalDate d = p.getStartDate(); !d.isAfter(last); d = d.plusDays(1)) {
+            for (LocalTime t : p.timeList()) {
+                if (d.isBefore(today) || !t.isAfter(now.toLocalTime())) due++;
+            }
+        }
+        return MedicationResponse.from(p, today, takenToday, total == null ? 0 : total, due);
     }
 
     /** Vaqti kelgan dozalar uchun eslatma yuboradi. Nechta yuborilganini qaytaradi. */
@@ -103,7 +161,9 @@ public class MedicationPlanService {
                     p.setLastSentAt(slot);
                     events.publishEvent(Notices.medication(p.getPatient(),
                             p.getFamilyMember() == null ? null : p.getFamilyMember().getFullName(),
-                            p.getDrugName(), p.getDosage(), t.toString()));
+                            p.getDrugName(), p.getDosage(), t.toString(),
+                            "mt:" + p.getId() + ":" + now.toLocalDate().format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
+                                    + ":" + t.toString().replace(":", "")));
                     sent++;
                 }
             }

@@ -1,6 +1,5 @@
 package uz.klinika.payroll;
 
-import uz.klinika.common.Csv;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -60,8 +59,14 @@ public class PayrollController {
             rows.add(List.of(row.doctorName(), row.specialty(), row.completedVisits(), row.revenue(),
                     row.commissionPercent(), row.salary()));
         }
-        return Csv.response("ish-haqi-" + r.from() + "_" + r.to() + ".csv",
-                List.of("Shifokor", "Mutaxassislik", "Tugagan qabullar", "Tushum (so'm)", "Asosiy foiz (%)", "Ish haqi (so'm)"), rows);
+        long visits = r.rows().stream().mapToLong(PayrollReport.Row::completedVisits).sum();
+        java.math.BigDecimal revenue = r.rows().stream().map(PayrollReport.Row::revenue).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        java.math.BigDecimal salary = r.rows().stream().map(PayrollReport.Row::salary).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        return uz.klinika.common.Xlsx.of(uz.klinika.common.I18n.tr("BaxaMed: ish haqi"), uz.klinika.common.Xlsx.subtitle(r.from(), r.to()))
+                .table(null, uz.klinika.common.Xlsx.tr(List.of("Shifokor", "Mutaxassislik", "Tugagan qabullar", "Tushum (so'm)",
+                                "Asosiy foiz (%)", "Ish haqi (so'm)")), rows,
+                        java.util.Arrays.asList(uz.klinika.common.I18n.tr("Jami"), "", visits, revenue, "", salary))
+                .response("ish-haqi-" + r.from() + "_" + r.to() + ".xlsx");
     }
 
     @GetMapping("/doctor/earnings")

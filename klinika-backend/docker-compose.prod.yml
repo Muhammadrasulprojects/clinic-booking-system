@@ -80,6 +80,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      MAIL_SSL: ${MAIL_SSL:-false}
       MAIL_FROM: ${MAIL_FROM:-BaxaMed klinikasi <no-reply@baxamed.uz>}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       # Saytda ro'yxatdan o'tishda emailga kod (16.6). MAIL_ENABLED=false bo'lsa, onlayn ro'yxatdan o'tish yopiq turadi
@@ -107,6 +108,7 @@ services:
       BACKUP_CRON: "30 2 * * *"
       KEEP_DAILY: 7
       KEEP_WEEKLY: 4
+      KEEP_MONTHLY: 12
     volumes:
       - ./backup:/backup:ro
       - ./backups:/backups

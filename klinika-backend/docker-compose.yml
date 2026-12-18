@@ -89,6 +89,7 @@ services:
       BACKUP_CRON: "30 2 * * *"    # har kuni 02:30
       KEEP_DAILY: 7
       KEEP_WEEKLY: 4
+      KEEP_MONTHLY: 12
     volumes:
       - ./backup:/backup:ro
       - ./backups:/backups

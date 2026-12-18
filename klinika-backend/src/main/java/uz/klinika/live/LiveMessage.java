@@ -18,6 +18,13 @@ public record LiveMessage(String topic, Set<Role> roles, Set<Long> userIds, Map<
     public static final String STOCK = "stock";
     public static final String REQUESTS = "requests";
     public static final String CHAT = "chat";
+    /** 16.12: akkaunt ruxsatlari yoki holati o'zgardi — brauzer /api/me ni qayta oladi va menyuni yangilaydi. */
+    public static final String ACCOUNT = "account";
+
+    /** Faqat bitta foydalanuvchiga: uning akkaunti o'zgardi. */
+    public static LiveMessage account(Long userId) {
+        return new LiveMessage(ACCOUNT, java.util.Set.of(), java.util.Set.of(userId), java.util.Map.of("userId", userId));
+    }
 
     public boolean isFor(Long userId, Role role) {
         return roles.contains(role) || userIds.contains(userId);

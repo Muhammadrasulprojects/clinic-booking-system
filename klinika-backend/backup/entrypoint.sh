@@ -3,13 +3,13 @@
 # tugmasini bosganmi, tekshiradi. Windows'da fayl CRLF bilan saqlangan bo'lsa ham ishlashi uchun skriptlar
 # avval /opt/backup'ga LF ko'rinishida ko'chiriladi.
 set -eu
-mkdir -p /opt/backup /backups/daily /backups/weekly
+mkdir -p /opt/backup /backups/daily /backups/weekly /backups/monthly
 for f in /backup/*.sh; do tr -d '\r' < "$f" > "/opt/backup/$(basename "$f")"; done
 chmod +x /opt/backup/*.sh
 
 # crond vazifalarni muhit o'zgaruvchilarisiz ishga tushiradi: baza manzili va parolni faylga saqlab, har safar o'qiymiz
 : > /opt/backup/env.sh
-for name in PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE TZ KEEP_DAILY KEEP_WEEKLY; do
+for name in PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE TZ KEEP_DAILY KEEP_WEEKLY KEEP_MONTHLY; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     # Qiymat ichidagi ' belgisi ham to'g'ri saqlansin

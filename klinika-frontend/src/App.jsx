@@ -29,6 +29,7 @@ const AdminStatsPage = lazy(() => import('./pages/admin/AdminStatsPage.jsx'))
 const AdminAuditPage = lazy(() => import('./pages/admin/AdminAuditPage.jsx'))
 const AdminSystemPage = lazy(() => import('./pages/admin/AdminSystemPage.jsx'))
 const AdminServicesPage = lazy(() => import('./pages/admin/AdminServicesPage.jsx'))
+const AdminCertificatesPage = lazy(() => import('./pages/admin/AdminCertificatesPage.jsx'))
 const MyRecordsPage = lazy(() => import('./pages/patient/MyRecordsPage.jsx'))
 const ReceptionPage = lazy(() => import('./pages/reception/ReceptionPage.jsx'))
 const QueueBoardPage = lazy(() => import('./pages/QueueBoardPage.jsx'))
@@ -45,6 +46,8 @@ const AdminNpsPage = lazy(() => import('./pages/admin/AdminNpsPage.jsx'))
 const StockPage = lazy(() => import('./pages/stock/StockPage.jsx'))
 const TemplatesPage = lazy(() => import('./pages/doctor/TemplatesPage.jsx'))
 const MyMedicationsPage = lazy(() => import('./pages/patient/MyMedicationsPage.jsx'))
+const MyCertificatesPage = lazy(() => import('./pages/patient/MyCertificatesPage.jsx'))
+const MyPaymentsPage = lazy(() => import('./pages/patient/MyPaymentsPage.jsx'))
 const MyResultsPage = lazy(() => import('./pages/patient/MyResultsPage.jsx'))
 const MyHealthPage = lazy(() => import('./pages/patient/MyHealthPage.jsx'))
 const VerifyPage = lazy(() => import('./pages/VerifyPage.jsx'))
@@ -84,6 +87,8 @@ export default function App() {
         <Route path="my/records" element={<RequireRole roles={['PATIENT']}><MyRecordsPage /></RequireRole>} />
         <Route path="my/results" element={<RequireRole roles={['PATIENT']}><MyResultsPage /></RequireRole>} />
         <Route path="my/medications" element={<RequireRole roles={['PATIENT']}><MyMedicationsPage /></RequireRole>} />
+        <Route path="my/certificates" element={<RequireRole roles={['PATIENT']}><MyCertificatesPage /></RequireRole>} />
+        <Route path="my/payments" element={<RequireRole roles={['PATIENT']}><MyPaymentsPage /></RequireRole>} />
 
         {/* Shifokor */}
         <Route path="doctor" element={<RequireRole roles={['DOCTOR']}><DoctorAppointmentsPage /></RequireRole>} />
@@ -121,6 +126,7 @@ export default function App() {
         <Route path="admin/stock" element={<RequireRole roles={['ADMIN']}><StockPage /></RequireRole>} />
         <Route path="admin/requests" element={<RequireRole roles={['ADMIN']}><AdminRequestsPage /></RequireRole>} />
         <Route path="admin/marketing" element={<RequireRole roles={['ADMIN']}><AdminMarketingPage /></RequireRole>} />
+        <Route path="admin/certificates" element={<RequireRole roles={['ADMIN']}><AdminCertificatesPage /></RequireRole>} />
         <Route path="admin/audit" element={<RequireRole roles={['ADMIN']}><AdminAuditPage /></RequireRole>} />
         <Route path="admin/system" element={<RequireRole roles={['ADMIN']}><AdminSystemPage /></RequireRole>} />
         <Route path="admin/services" element={<RequireRole roles={['ADMIN']}><AdminServicesPage /></RequireRole>} />

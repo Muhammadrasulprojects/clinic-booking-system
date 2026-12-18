@@ -19,7 +19,9 @@ public class LiveController {
      * EventSource emas, fetch() orqali o'qiydi (frontend: src/live/live.js).
      */
     @GetMapping(value = "/api/live/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream(@AuthenticationPrincipal CurrentUser current) {
+    public SseEmitter stream(@AuthenticationPrincipal CurrentUser current, jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-cache, no-transform"); // 16.9: proksilar oqimni siqmasin/bufferlamasin
+        response.setHeader("X-Accel-Buffering", "no");
         return hub.subscribe(current.id(), current.role());
     }
 }

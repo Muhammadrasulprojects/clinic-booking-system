@@ -360,3 +360,62 @@ Har bir rol (mehmon, bemor, shifokor, registrator, laborant, admin) uchun 51 sah
   - Sahna ko'rinmay qolganda to'xtaydi.
   - WebGL bo'lmasa, CSS fon qoladi.
   - `prefers-reduced-motion` yoqilgan bo'lsa, bitta tinch kadr chiziladi.
+
+## 16.8: tuzatishlar va telefon ekrani
+- **Muhim xato tuzatildi:** oynalarda (shifokorning qabul oynasi va boshqalarda) faqat bitta harf yozilardi.
+  - Sababi: `Modal` har bir renderda fokusni o'ziga tortib olardi (effekt `onClose` ga bog'liq edi).
+  - Endi `onClose` ref'da saqlanadi va fokus faqat oyna ochilganda bir marta beriladi.
+  - Shu xatoni ushlaydigan test qo'shildi: `e2e/dialogs.spec.js`.
+- **Ruxsatsiz bosh sahifa:** agar xodimning o'z bosh sahifasiga ruxsati olib qo'yilsa (masalan, kassirdan "Kassa"), sahifa o'ziga cheksiz yo'naltirilib bo'sh qolardi. Endi "Bu bo'limga ruxsat yo'q" tushuntirishi chiqadi.
+- **Telefon ekrani:** barcha 45 ta sahifa va ulardagi barcha oynalar 390 px kenglikda avtomatik tekshirildi. Tuzatilganlar:
+  - statistika bloklari bosh sahifa bilan bir xil klass nomi tufayli buzilgan edi (`.stats-grid` → `.home-stats`);
+  - ta'til formasidagi sana maydonlari ekrandan chiqib ketardi;
+  - laboratoriya natijalari jadvali telefonda kartochkalarga aylandi;
+  - maydonlar uchun umumiy himoya (`min-width: 0`) qo'shildi.
+- **Kalendar** (telefon kalendariga obuna va .ics fayl) tekshirildi: fayl RFC 5545 bo'yicha to'g'ri (`icalendar` kutubxonasi bilan o'qib ko'rildi). Bu xususiyat qoldirildi.
+- **Frontend va backend mosligi:** frontenddagi barcha 248 ta API chaqiruvi backenddagi manzillar bilan solishtirildi, hammasi mos keldi.
+
+## 16.9: ro'yxatdan o'tish, email sozlamasi, shifokor rasmi
+- **Admin → Tizim → Email:** Gmail, Yandex va Mail.ru tugmalari bor, Gmail ilova parolini olish yo'riqnomasi ham.
+  - "Sinov xati yuborish" xatoni oddiy tilda tushuntiradi, "Server javobi" ichida pochta serverining o'z javobi turadi.
+  - "Saqlash" bosilgach sozlama darhol ishlaydi. Holat belgisi: Ishlayapti, Xato yoki O'chiq.
+  - Email sozlanmagan bo'lsa, admin bosh sahifasida eslatma chiqadi.
+- **Ro'yxatdan o'tish:**
+  - Band email bo'lsa, xabar maydon ostida chiqadi va yonida "Shu email bilan kirish" va "Parolni unutdingizmi?" havolalari bo'ladi.
+  - Zaif parol va noto'g'ri taklif kodi o'z maydoni ostida ko'rsatiladi.
+  - Pochta serveri ishlamasa, aniq xabar chiqadi va "kod yubordik" deyilmaydi.
+- **Tasdiqlanmagan email bilan kirish:** kod sahifasi yangi kodni o'zi so'raydi va natijasini aytadi. Kod yaqinda yuborilgan bo'lsa, buni ham aytadi.
+- **Shifokor rasmi:** admin formasida "Rasm yuklash" tugmasi bor.
+  - Brauzer rasmni kvadrat 600x600 JPEG qilib kichraytiradi. Tik rasmda yuqori qismi olinadi, EXIF ma'lumotlari serverga bormaydi.
+  - Rasm ochilmasa, uning o'rnida ism bosh harflari ko'rinadi.
+- **Do'stni taklif qilish:** profilda taklif havolasini nusxalash va ulashish mumkin (`/register?ref=KOD`).
+- **Navbat ekrani:** jonli oqimdan tashqari har 30 soniyada holat qayta so'raladi, shuning uchun proksi oqimni ushlab qolsa ham ekran eskirmaydi.
+- **Testlar:** `e2e/v169.spec.js` (11 ta), hammasi bo'lib 54 ta brauzer testi. Soxta backend versiyasi endi sayt kutgan versiyadan olinadi.
+
+## 16.10: doim ochiq ro'yxatdan o'tish, ma'lumotnomalar, qurilmalar, tiniq 3D
+- **Ro'yxatdan o'tish** "vaqtincha yopiq" bo'lmaydi; kod yuborilmasa, "Akkaunt faollashtirildi" sahifasi chiqadi.
+- **Bemor → Tibbiy karta → Ma'lumotnomalar:** har bir ma'lumotnoma QR-kodi bilan (`qrcode`, kerak bo'lganda yuklanadi), PDF va tekshiruv sahifasi.
+- **Dorilar:** vaqtni bosib "ichdim" deb belgilanadi (darhol ko'rinadi, serverda saqlanadi), "Ichilgan: X / Y doza".
+- **Faol seanslar:** har bir qurilmani belgilab chiqarish, "Boshqa barcha qurilmalardan chiqish", shu qurilmadan chiqish va hammasidan chiqish.
+- **3D bosh sahifa:** ekranning haqiqiy piksel zichligida (Retina, telefon 3x, 4K gacha) chiziladi, zarralar tiniq disk + nur, katta ekranda zarralar ko'proq, telefonda shakl sarlavhaga tegmaydi.
+- **Testlar:** `e2e/v1610.spec.js`, jami 59 ta.
+
+## 16.11: ma'lumotnoma kartasi, hisob-fakturalar, kalendar, XKT-10, laborant bekor qilishi
+- **Ma'lumotnoma kartasi (`CertificateCard`):** tekshiruv sahifasida, bemor, shifokor va admin ro'yxatida bosilganda bir xil ko'rinish — holat rangi va belgisi (haqiqiy / hali boshlanmagan / muddati tugagan / bekor qilingan), amal qilish muddati chizig'i va qolgan kunlar, matn, QR, PDF va amallar. Tekshiruv sahifasi topilmasa nima qilishni aytadi.
+- **Admin → Ma'lumotnomalar** (`/admin/certificates`): qidiruv, holat filtri, karta, PDF, sababi bilan bekor qilish.
+- **Bemor → Tibbiy karta → To'lovlar** (`/my/payments`): jami to'langan, qarz, filtr, har bir hisobda to'lovlar tarixi (usul, kassir, qaytarishlar) va kvitansiya PDF. Profilda bo'lim doim ko'rinadi.
+- **Kalendar:** profilda voqea namunasi va ulash bo'yicha qo'llanma (Android/Google, iPhone, Outlook).
+- **XKT-10 maydoni:** o'zbek, rus, ingliz tilida qidiradi, ↑/↓/Enter bilan tanlanadi, "qidirilmoqda", "topilmadi" va xato holatlari ko'rinadi.
+- **Laborant:** navbatda "Bekor qilish" (tayyor sabablar yoki o'z matni), "Bekor qilinganlar" yorlig'i; shifokor va bemor sababni ko'radi.
+- **Testlar:** `e2e/v1611.spec.js`, jami 70 ta.
+
+## 16.12: admin bosh sahifasi, ruxsatlar, ma'lumotlar xavfsizligi, tashriflar, silliq animatsiyalar
+- **Admin:** yuqori menyuda havolalar yo'q — hammasi bosh sahifada; har bir ichki sahifa tepasida yopishqoq "← Bosh sahifa" paneli va bo'lim yo'li. Logotip xodimni o'z ish sahifasiga olib boradi.
+- **Ruxsatlar:** admin ruxsatni olsa, menyu va sahifalar darhol yangilanadi (jonli xabar yoki tab qayta ochilganda).
+- **Fayl yuklash:** sudrab tashlash, bir nechta fayl, telefonda kamera, katta rasmlar avtomatik kichraytiriladi, har bir fayl holati.
+- **CRM:** "Ertangi qabullar" va "Yozilmagan yangi akkauntlar", ro'yxatda qidiruv, bemor kartasiga havola, raqamni bosib qo'ng'iroq.
+- **Tizim → Ma'lumotlar xavfsizligi:** uch qadam (avtomatik nusxa, bitta ZIP'ni yuklab olish, bazada nima saqlanayotgani), o'chirilgan fayllarni qaytarish. "Arxivlash" tugmasi yo'q.
+- **Statistika → Sayt tashriflari:** bugun, hozir saytda, kunlik grafik, sahifalar, qurilmalar, qayerdan kelishgan.
+- **Tezlik va silliqlik:** rolga kerakli sahifalar fonda oldindan yuklanadi; "›" bloklar silliq ochilib-yopiladi; oynalar yumshoq yopiladi; 3D sahna kuchsiz qurilmada o'zi yengillashadi va ko'rinmaganda to'xtaydi.
+- **Xavfsizlik (nginx):** HSTS (faqat HTTPS'da), Cross-Origin-Opener-Policy, kengaytirilgan Permissions-Policy.
+- **Testlar:** `e2e/v1612.spec.js`, jami 78 ta.

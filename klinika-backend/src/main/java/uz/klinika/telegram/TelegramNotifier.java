@@ -50,6 +50,20 @@ public class TelegramNotifier {
 
     public void send(PatientNoticeEvent e) {
         if (e.chatId() == null) return;
-        client.sendMessage(e.chatId(), e.subject() + "\n\n" + e.text() + "\n\n" + props.mail().siteUrl() + e.path());
+        if (e.action() == null) {
+            client.sendMessage(e.chatId(), e.subject() + "\n\n" + e.text() + "\n\n" + props.mail().siteUrl() + e.path());
+            return;
+        }
+        // 16.12: bir bosishli amal (masalan, dori eslatmasida "✅ Ichdim") — saytga kirish shart emas
+        String l = e.lang();
+        BotReply.Builder b = BotReply.builder()
+                .line("<b>" + BotReply.h(e.subject()) + "</b>")
+                .line("")
+                .line(BotReply.h(e.text()));
+        if (e.action().startsWith("mt:")) {
+            b.row(BotReply.Button.act(I18n.pick(l, "✅ Ichdim", "✅ Принял(а)", "✅ Taken"), e.action()),
+                    BotReply.Button.act(I18n.pick(l, "💊 Bugungi dorilar", "💊 Лекарства на сегодня", "💊 Today's medicines"), "md"));
+        }
+        client.send(e.chatId(), b.build());
     }
 }

@@ -372,6 +372,15 @@ class AppointmentBookingIntegrationTest {
         Long stranger = patient();
         assertThatThrownBy(() -> labResultService.downloadMine(stranger, uploaded.id()))
                 .isInstanceOf(NotFoundException.class);
+
+        // 16.12: shifokor "o'chirsa" — ro'yxatlardan yashiriladi, lekin fayl saqlanadi; admin ko'radi va qaytaradi
+        labResultService.deleteByDoctor(doctorUserId, uploaded.id());
+        assertThat(labResultService.mine(p1)).isEmpty();
+        assertThat(labResultService.deleted()).anyMatch(d -> d.id().equals(uploaded.id()));
+        assertThat(labResultService.deletedFile(uploaded.id()).data()).isEqualTo(png);
+        labResultService.restore(uploaded.id());
+        assertThat(labResultService.mine(p1)).hasSize(1);
+        assertThat(labResultService.deleted()).noneMatch(d -> d.id().equals(uploaded.id()));
     }
 
     private Long patient() {

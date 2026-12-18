@@ -43,7 +43,7 @@ public class EmailVerificationService {
 
     /** Yangi kod yaratadi va yuboradi (eskilari yaroqsiz bo'ladi). Chastota cheklovini chaqiruvchi tekshiradi. */
     @Transactional
-    public void start(User user) {
+    public boolean start(User user) {
         LocalDateTime now = LocalDateTime.now(clock);
         repository.invalidateAll(user.getId(), now);
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -53,12 +53,12 @@ public class EmailVerificationService {
         v.setCreatedAt(now);
         v.setExpiresAt(now.plus(TTL));
         repository.save(v);
-        mailService.sendVerificationCode(user.getEmail(), user.getFullName(), user.getLang(), code);
+        return mailService.sendVerificationCode(user.getEmail(), user.getFullName(), user.getLang(), code);
     }
 
     /** "Kodni qayta yuborish": juda tez-tez bosilsa, rad etiladi. */
     @Transactional
-    public void resend(User user) {
+    public boolean resend(User user) {
         LocalDateTime now = LocalDateTime.now(clock);
         var last = repository.findFirstByUserIdOrderByCreatedAtDesc(user.getId()).orElse(null);
         if (last != null && last.getCreatedAt().plus(RESEND_GAP).isAfter(now)) {
@@ -67,7 +67,7 @@ public class EmailVerificationService {
         if (repository.countByUserIdAndCreatedAtAfter(user.getId(), now.minusHours(1)) >= MAX_PER_HOUR) {
             throw new TooManyRequestsException("Kod juda ko'p so'raldi. Bir soatdan keyin urinib ko'ring");
         }
-        start(user);
+        return start(user);
     }
 
     /**

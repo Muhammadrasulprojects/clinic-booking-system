@@ -48,8 +48,10 @@ spring:
     properties:
       mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
       mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
-      mail.smtp.connectiontimeout: 5000
-      mail.smtp.timeout: 5000
+      # 465-port uchun: MAIL_SSL=true (16.9). Admin panelidagi "Tizim → Email" formasi bu qiymatlardan ustun turadi
+      mail.smtp.ssl.enable: ${MAIL_SSL:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
   data:
     redis:
       host: ${REDIS_HOST:localhost}

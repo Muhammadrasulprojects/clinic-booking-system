@@ -75,6 +75,7 @@ function OrdersSection({ appointment }) {
                   <strong>{o.kind === 'LAB' ? t("Tahlil") : t("Yo'llanma")}:</strong> {o.title}
                   {o.targetSpecialtyName && <span className="muted"> → {o.targetSpecialtyName}</span>}
                   {o.note && <div className="muted small">{o.note}</div>}
+                  {o.cancelReason && <div className="small order-cancel-reason">{t("Laboratoriya bekor qildi: {0}", { 0: o.cancelReason })}</div>}
                 </div>
                 <span className={`badge badge-${st.tone}`}>{st.label}</span>
                 {o.status === 'ORDERED' && (

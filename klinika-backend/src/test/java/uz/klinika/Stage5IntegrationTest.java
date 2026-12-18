@@ -131,6 +131,17 @@ class Stage5IntegrationTest {
     }
 
     @Test
+    void icd10SearchFindsCodesInThreeLanguagesAndByCode() {
+        assertThat(recordService.searchIcd10("гипертенз")).extracting(uz.klinika.record.Icd10Response::code).contains("I10");
+        assertThat(recordService.searchIcd10("back pain")).extracting(uz.klinika.record.Icd10Response::code).contains("M54.5");
+        assertThat(recordService.searchIcd10("gipert")).extracting(uz.klinika.record.Icd10Response::code).contains("I10");
+        assertThat(recordService.searchIcd10("j069")).extracting(uz.klinika.record.Icd10Response::code).containsExactly("J06.9");
+        assertThat(recordService.searchIcd10("J06").get(0).code()).isEqualTo("J06");
+        assertThat(recordService.searchIcd10("bosh og‘rig")).isNotEmpty();
+        assertThat(recordService.searchIcd10("%")).isEmpty();
+    }
+
+    @Test
     void paymentNeedsOpenShiftAndClosingComparesCash() {
         Long appointmentId = bookTomorrow(10);
         InvoiceResponse invoice = billingService.create(staff.getId(),

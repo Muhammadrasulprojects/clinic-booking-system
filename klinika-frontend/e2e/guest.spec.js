@@ -38,11 +38,14 @@ test('ro\'yxatdan o\'tish yopiq bo\'lsa, telefon ko\'rsatiladi', async ({ page, 
 
 test('kirish: email tasdiqlanmagan bo\'lsa, kod sahifasi ochiladi', async ({ page, api }) => {
   api.on('POST /api/auth/login', { status: 403, error: 'EMAIL_NOT_VERIFIED', message: 'Emailingiz hali tasdiqlanmagan' }, 403)
+  api.on('POST /api/auth/verify-email/resend', null, 204)
   await page.goto('/login')
   await page.getByLabel('Email').fill('ali@mail.uz')
   await page.getByLabel('Parol', { exact: true }).fill('Yaxshi-Parol-2026')
   await page.getByRole('button', { name: 'Kirish', exact: true }).click()
   await expect(page).toHaveURL(/\/verify-email/)
+  // 16.9: yangi kodni kod sahifasining o'zi so'raydi va natijani aytadi
+  await expect(page.getByText('ali@mail.uz manziliga yangi kod yubordik')).toBeVisible()
   expect(api.called('POST /api/auth/verify-email/resend')).toBe(true)
 })
 
@@ -64,5 +67,5 @@ test('bosh sahifa: 3D sahna yuklanadi va "Keyingi shakl" shaklni almashtiradi', 
     await page.getByRole('button', { name: /Keyingi shakl/ }).click()
     await expect(fact).toContainText('Yurak')
   }
-  await expect(page.locator('.stat').first()).toContainText('+')
+  await expect(page.locator('.home-stat').first()).toContainText('+')
 })
