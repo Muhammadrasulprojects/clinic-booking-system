@@ -1590,5 +1590,17 @@
  "Hali baza nusxasi yo'q: avval \"Hozir nusxa olish\" tugmasini bosing": {
   "en": "There is no database backup yet: press “Back up now” first",
   "ru": "Резервной копии базы ещё нет: сначала нажмите «Сделать копию сейчас»"
+ },
+ "Telefon raqam noto'g'ri. Namuna: +998 90 123 45 67": {
+  "en": "Invalid phone number. Example: +998 90 123 45 67",
+  "ru": "Неверный номер телефона. Пример: +998 90 123 45 67"
+ },
+ "Ism va familiyani to'liq yozing (faqat harflar)": {
+  "en": "Enter your first and last name in full (letters only)",
+  "ru": "Введите имя и фамилию полностью (только буквы)"
+ },
+ "Bu telefon raqami bilan bemor allaqachon ro'yxatdan o'tgan": {
+  "en": "A patient with this phone number is already registered",
+  "ru": "Пациент с этим номером телефона уже зарегистрирован"
  }
 }

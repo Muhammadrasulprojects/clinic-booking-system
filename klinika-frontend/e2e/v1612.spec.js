@@ -1,9 +1,17 @@
 import { test, expect, userFor } from './support.js'
 
+// Nusxa vaqtlari testning o'z vaqtiga nisbatan: "oxirgi nusxa" doim yangi bo'lsin (sana o'tsa test buzilmasin)
+const localIso = (msAgo) => {
+  const d = new Date(Date.now() - msAgo)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19)
+}
+const RECENT = localIso(2 * 3600 * 1000)
+const HEARTBEAT = localIso(60 * 1000)
+
 const system = {
-  backups: { available: true, requested: false, alive: true, heartbeatAt: '2026-12-17T22:00:00', requestedAt: null, totalBytes: 10485760,
-    last: { time: '2026-12-17T02:30:00', ok: true, restoreCheck: 'ok', sizeBytes: 5242880, durationSeconds: 12, tables: 48, appointments: 1234 },
-    files: [{ name: 'klinika_2026-12-17_023000.dump', kind: 'daily', sizeBytes: 5242880, createdAt: '2026-12-17T02:30:00' },
+  backups: { available: true, requested: false, alive: true, heartbeatAt: HEARTBEAT, requestedAt: null, totalBytes: 10485760,
+    last: { time: RECENT, ok: true, restoreCheck: 'ok', sizeBytes: 5242880, durationSeconds: 12, tables: 48, appointments: 1234 },
+    files: [{ name: 'klinika_2026-12-17_023000.dump', kind: 'daily', sizeBytes: 5242880, createdAt: RECENT },
       { name: 'klinika_2026-12-01_023000.dump', kind: 'monthly', sizeBytes: 5000000, createdAt: '2026-12-01T02:30:00' }] },
   audit: { live: 1200, archived: 300, oldestLive: '2025-01-01T00:00:00', oldestArchived: '2023-01-01T00:00:00', retentionDays: 730 },
   compose: 'docker compose -f docker-compose.prod.yml',

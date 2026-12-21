@@ -1,5 +1,6 @@
 package uz.klinika.user;
 
+import uz.klinika.common.Phones;
 import uz.klinika.common.World;
 import uz.klinika.common.DemoGuard;
 import lombok.RequiredArgsConstructor;
@@ -81,7 +82,7 @@ public class AdminUserService {
         }
         PasswordPolicy.check(req.password(), email, req.fullName());
         User user = userRepository.save(new User(email, passwordEncoder.encode(req.password()),
-                req.fullName().trim(), req.phone(), role));
+                req.fullName().trim(), Phones.normalize(req.phone(), "phone", false), role));
         auditService.log(action, "user", user.getId(), email);
         return AdminUserResponse.from(user);
     }

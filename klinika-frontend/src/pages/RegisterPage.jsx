@@ -5,6 +5,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Field from '../components/Field.jsx'
 import PasswordHint from '../components/PasswordHint.jsx'
+import PhoneField from '../components/PhoneField.jsx'
+import { cleanName, nameError, phoneError } from '../utils/phone.js'
 import Alert from '../components/Alert.jsx'
 import { safeInternalPath } from './LoginPage.jsx'
 
@@ -35,12 +37,19 @@ export default function RegisterPage() {
 
   const onSubmit = async (e) => {
     e.preventDefault()
-    setBusy(true)
     setError(null)
-    setFieldErrors({})
     setTaken(false)
+    // 16.13: qat'iy tekshiruv brauzerning o'zida ham — xato maydon ostida darhol ko'rinadi
+    const local = { fullName: nameError(form.fullName), phone: phoneError(form.phone) }
+    if (!form.email.trim()) local.email = t('Email kiritilmagan')
+    if (Object.values(local).some(Boolean)) {
+      setFieldErrors(local)
+      return
+    }
+    setBusy(true)
+    setFieldErrors({})
     try {
-      const res = await register({ ...form, phone: form.phone || null, referralCode: form.referralCode.trim() || null })
+      const res = await register({ ...form, fullName: cleanName(form.fullName), phone: form.phone.trim(), referralCode: form.referralCode.trim() || null })
       if (res.verifyEmail) {
         navigate(`/verify-email?email=${encodeURIComponent(res.verifyEmail)}`, { state: location.state, replace: true })
         return
@@ -75,7 +84,8 @@ export default function RegisterPage() {
         )}
         <p className="muted">{t("Qabulga yozilish uchun akkaunt kerak. Emailingizga tasdiqlash kodi keladi: haqiqiy manzilni yozing.")}</p>
         <Alert>{error}</Alert>
-        <Field label={t('Ism va familiya')} name="fullName" autoComplete="name" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
+        <Field label={t('Ism va familiya')} name="fullName" autoComplete="name" value={form.fullName} onChange={onChange} error={fieldErrors.fullName}
+          required hint={t('Pasportdagidek: ism va familiya')} />
         <Field label={t("Email")} name="email" type="email" autoComplete="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
         {taken && (
           <p className="small register-taken">
@@ -84,16 +94,8 @@ export default function RegisterPage() {
             <Link to="/forgot-password">{t('Parolni unutdingizmi?')}</Link>
           </p>
         )}
-        <Field
-          label={t('Telefon')}
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          placeholder="+998 90 123 45 67"
-          value={form.phone}
-          onChange={onChange}
-          error={fieldErrors.phone}
-        />
+        <PhoneField value={form.phone} onChange={onChange} error={fieldErrors.phone} required
+          hint={t("Majburiy: shu raqamga klinika qo'ng'iroq qiladi. Bitta raqam — bitta bemor akkaunti")} />
         <Field
           label={t('Parol')}
           name="password"

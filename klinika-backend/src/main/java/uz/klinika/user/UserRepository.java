@@ -15,6 +15,19 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    /**
+     * Shu telefon raqami boshqa bemor akkauntida bormi (16.13). Eski yozuvlar turli ko'rinishda bo'lishi mumkin,
+     * shuning uchun faqat raqamlar solishtiriladi: "998901234567" yoki +998 siz "901234567". Demo va haqiqiy
+     * dunyo alohida: demo registrator haqiqiy bemorning raqamini "band qila" olmaydi.
+     */
+    @Query(value = """
+            SELECT EXISTS (SELECT 1 FROM users
+                           WHERE role = 'PATIENT' AND demo = :demo AND id <> :exceptId
+                             AND regexp_replace(COALESCE(phone, ''), '[^0-9]', '', 'g') IN (:digits, :shortDigits))
+            """, nativeQuery = true)
+    boolean patientPhoneTaken(@Param("digits") String digits, @Param("shortDigits") String shortDigits,
+                              @Param("demo") boolean demo, @Param("exceptId") long exceptId);
+
     Optional<User> findByTelegramLinkCode(String code);
 
     Optional<User> findByTelegramChatId(Long chatId);

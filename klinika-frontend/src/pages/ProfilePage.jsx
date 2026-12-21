@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { familyApi, profileApi } from '../api/endpoints.js'
 import { useLoad } from '../hooks/useLoad.js'
 import Field from '../components/Field.jsx'
+import PhoneField from '../components/PhoneField.jsx'
+import { cleanName, nameError, phoneError } from '../utils/phone.js'
 import Alert from '../components/Alert.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { formatAge, relationLabel } from '../utils/format.js'
@@ -33,10 +35,19 @@ export default function ProfilePage() {
 
   const onSubmit = async (e) => {
     e.preventDefault()
+    // 16.13: bemor ism-familiyasiz va to'g'ri telefonsiz qola olmaydi; xodimda telefon ixtiyoriy, lekin to'g'ri bo'lsin
+    const patient = user.role === 'PATIENT'
+    const local = { fullName: patient ? nameError(form.fullName) : null, phone: phoneError(form.phone, patient) }
+    if (local.fullName || local.phone) {
+      setFieldErrors(local)
+      setMessage(null)
+      return
+    }
     setBusy(true)
     setFieldErrors({})
     try {
-      const updated = await profileApi.update({ fullName: form.fullName, phone: form.phone || null })
+      const phone = form.phone.trim() === '+998' ? '' : form.phone.trim()
+      const updated = await profileApi.update({ fullName: cleanName(form.fullName), phone: phone || null })
       setUser(updated)
       setMessage({ tone: 'success', text: t("O'zgarishlar saqlandi") })
     } catch (err) {
@@ -57,8 +68,8 @@ export default function ProfilePage() {
         </div>
         <Field label={t('Ism va familiya')} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName}
           disabled={user.demo} />
-        <Field label={t('Telefon')} name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone}
-          disabled={user.demo} />
+        <PhoneField value={form.phone} onChange={onChange} error={fieldErrors.phone} disabled={user.demo}
+          required={user.role === 'PATIENT'} />
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
         {user.demo ? (
           <p className="muted small">{t("Demo akkauntda ism, parol, ikki bosqichli kirish va Telegram o'zgartirilmaydi: unga boshqa mehmonlar ham kiradi.")}</p>

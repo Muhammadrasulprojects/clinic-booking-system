@@ -1,5 +1,6 @@
 package uz.klinika.doctor;
 
+import uz.klinika.common.Phones;
 import uz.klinika.common.World;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -103,7 +104,7 @@ public class DoctorService {
         }
         PasswordPolicy.check(req.password(), email, req.fullName());
         User user = userRepository.save(new User(
-                email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.DOCTOR));
+                email, passwordEncoder.encode(req.password()), req.fullName().trim(), Phones.normalize(req.phone(), "phone", false), Role.DOCTOR));
 
         Doctor doctor = new Doctor();
         doctor.setUser(user);
@@ -125,7 +126,7 @@ public class DoctorService {
     public DoctorResponse update(Long id, UpdateDoctorRequest req) {
         Doctor doctor = getAny(id);
         doctor.getUser().setFullName(req.fullName().trim());
-        doctor.getUser().setPhone(req.phone());
+        doctor.getUser().setPhone(Phones.normalize(req.phone(), "phone", false));
         doctor.setSpecialty(specialtyService.get(req.specialtyId()));
         doctor.setBio(req.bio());
         doctor.setExperienceYears(req.experienceYears());

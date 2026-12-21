@@ -14,6 +14,7 @@ const MAIL_OFF = {
 async function fillRegister(page) {
   await page.getByLabel('Ism va familiya').fill('Ali Valiyev')
   await page.getByLabel('Email').fill('ali@mail.uz')
+  await page.getByLabel('Telefon').fill('90 123 45 67')
   await page.getByLabel('Parol', { exact: true }).fill('Yaxshi-Parol-2026')
   await page.getByRole('button', { name: 'Akkaunt yaratish' }).click()
 }

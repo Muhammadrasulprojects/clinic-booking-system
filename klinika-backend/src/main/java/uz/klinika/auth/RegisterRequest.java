@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import uz.klinika.common.PersonName;
+import uz.klinika.common.UzPhone;
 
 public record RegisterRequest(
         @NotBlank(message = "Email kiritilmagan")
@@ -16,9 +18,12 @@ public record RegisterRequest(
 
         @NotBlank(message = "Ism kiritilmagan")
         @Size(max = 150)
+        @PersonName
         String fullName,
 
-        @Pattern(regexp = "^\\+?[0-9 ()-]{7,20}$", message = "Telefon raqam noto'g'ri")
+        // 16.13: telefon majburiy va faqat to'g'ri O'zbekiston raqami
+        @NotBlank(message = "Telefon kiritilmagan")
+        @UzPhone
         String phone,
 
         // Ixtiyoriy: ro'yxatdan o'tgan paytdagi sayt tili

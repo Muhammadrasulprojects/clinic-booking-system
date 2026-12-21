@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import uz.klinika.cache.DoctorListCache;
 import uz.klinika.common.NotFoundException;
+import uz.klinika.common.PersonNames;
+import uz.klinika.common.Phones;
 import uz.klinika.security.CurrentUser;
 
 /** Har qanday kirgan foydalanuvchi o'z profilini ko'radi va tahrirlaydi. */
@@ -22,6 +24,7 @@ public class ProfileController {
 
     private final UserRepository userRepository;
     private final DoctorListCache doctorListCache;
+    private final PatientContacts patientContacts;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -35,8 +38,14 @@ public class ProfileController {
                                @Valid @RequestBody UpdateProfileRequest req) {
         User user = load(current.id());
         DemoGuard.deny(user); // demo shifokor ismini boshqa mehmonlar ham ko'radi
-        user.setFullName(req.fullName().trim());
-        user.setPhone(req.phone());
+        if (user.getRole() == Role.PATIENT) {
+            // 16.13: bemor ism-familiyasiz va to'g'ri telefonsiz qola olmaydi
+            user.setFullName(PersonNames.normalize(req.fullName(), "fullName"));
+            user.setPhone(patientContacts.phone(req.phone(), user.isDemo(), user.getId()));
+        } else {
+            user.setFullName(req.fullName().trim());
+            user.setPhone(Phones.normalize(req.phone(), "phone", false));
+        }
         doctorListCache.evict(); // shifokor o'z ismini o'zgartirsa, ochiq ro'yxat ham yangilansin
         return UserResponse.from(user);
     }

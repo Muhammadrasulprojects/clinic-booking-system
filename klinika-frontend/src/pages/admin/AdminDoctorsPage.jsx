@@ -7,6 +7,7 @@ import Loading from '../../components/Loading.jsx'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import Field from '../../components/Field.jsx'
+import PhoneField from '../../components/PhoneField.jsx'
 import Modal from '../../components/Modal.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import ServicesDialog from './ServicesDialog.jsx'
@@ -200,7 +201,7 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
     setFieldErrors({})
     const payload = {
       fullName: form.fullName,
-      phone: form.phone || null,
+      phone: form.phone.trim() === '+998' ? null : form.phone.trim() || null,
       specialtyId: Number(form.specialtyId),
       experienceYears: Number(form.experienceYears),
       slotMinutes: Number(form.slotMinutes),
@@ -279,7 +280,7 @@ function DoctorForm({ doctor, specialties, rooms, onClose, onSaved }) {
           </>
         )}
         <Field label={t("Ism va familiya")} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
-        <Field label={t("Telefon")} name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />
+        <PhoneField value={form.phone} onChange={onChange} error={fieldErrors.phone} hint={t("Ixtiyoriy")} />
         <Field label={t("Mutaxassislik")} name="specialtyId" as="select" value={form.specialtyId} onChange={onChange} error={fieldErrors.specialtyId}>
           {specialties.map((s) => (
             <option key={s.id} value={s.id}>

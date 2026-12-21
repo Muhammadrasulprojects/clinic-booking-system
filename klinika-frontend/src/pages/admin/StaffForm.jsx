@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { adminApi } from '../../api/endpoints.js'
 import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
+import PhoneField from '../../components/PhoneField.jsx'
 import Modal from '../../components/Modal.jsx'
 import { t } from '../../i18n/index.js'
 
@@ -25,7 +26,7 @@ export function StaffForm({ role, one, onClose, onSaved }) {
         CASHIER: adminApi.createCashier,
         WAREHOUSE: adminApi.createWarehouse,
       }[role] ?? adminApi.createReceptionist
-      onSaved(await create({ ...form, phone: form.phone || null }))
+      onSaved(await create({ ...form, phone: form.phone.trim() === '+998' ? null : form.phone.trim() || null }))
     } catch (err) {
       setError(err.message)
       setFieldErrors(err.fieldErrors ?? {})
@@ -51,7 +52,7 @@ export function StaffForm({ role, one, onClose, onSaved }) {
       <form id="staff-form" className="form-grid" onSubmit={submit} noValidate>
         <Alert>{error}</Alert>
         <Field label={t("Ism va familiya")} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} />
-        <Field label={t("Telefon")} name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />
+        <PhoneField value={form.phone} onChange={onChange} error={fieldErrors.phone} hint={t("Ixtiyoriy")} />
         <Field label={t("Email (login)")} name="email" type="email" value={form.email} onChange={onChange} error={fieldErrors.email} />
         <Field label={t("Boshlang'ich parol")} name="password" type="text" value={form.password} onChange={onChange}
           error={fieldErrors.password} hint={t("Kamida 8 ta belgi: harf va raqam. Xodim kirgach, uni profilida almashtiradi.")} />

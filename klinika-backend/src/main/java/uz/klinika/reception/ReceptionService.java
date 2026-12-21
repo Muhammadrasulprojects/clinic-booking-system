@@ -11,6 +11,8 @@ import uz.klinika.common.ConflictException;
 import uz.klinika.common.PageRequests;
 import uz.klinika.notification.MailService;
 import uz.klinika.user.AdminUserResponse;
+import uz.klinika.common.PersonNames;
+import uz.klinika.user.PatientContacts;
 import uz.klinika.user.Role;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
@@ -26,6 +28,7 @@ public class ReceptionService {
     private static final int SEARCH_LIMIT = 10;
 
     private final UserRepository userRepository;
+    private final PatientContacts patientContacts;
     private final World world;
     private final PasswordEncoder passwordEncoder;
 
@@ -55,8 +58,10 @@ public class ReceptionService {
                 throw new ConflictException("Bu email bilan bemor allaqachon mavjud. Qidiruvdan toping");
             }
         }
+        // 16.13: telefon qat'iy tekshiriladi; shu raqamli bemor bo'lsa, yangisi ochilmaydi (qidiruvdan topiladi)
+        String phone = patientContacts.phone(req.phone(), world.demo(), null);
         User user = new User(email, passwordEncoder.encode(UUID.randomUUID().toString()),
-                req.fullName().trim(), req.phone().trim(), Role.PATIENT);
+                PersonNames.clean(req.fullName()), phone, Role.PATIENT);
         user.setDemo(world.demo()); // demo registrator yozgan bemor demo dunyoda qoladi
         return AdminUserResponse.from(userRepository.save(user));
     }

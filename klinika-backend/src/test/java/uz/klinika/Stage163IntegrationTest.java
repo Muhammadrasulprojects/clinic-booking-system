@@ -87,7 +87,7 @@ class Stage163IntegrationTest {
 
         signIn(user(Role.RECEPTIONIST, true));
         assertThat(receptionService.searchPatients(tag)).extracting("id").containsExactly(demoPatient.getId());
-        var created = receptionService.createPatient(new uz.klinika.reception.ReceptionPatientRequest(tag + " Yangi", "+998 90 111 22 33", null));
+        var created = receptionService.createPatient(new uz.klinika.reception.ReceptionPatientRequest(tag + " Yangi", TestPhones.next(), null));
         assertThat(userRepository.findById(created.id()).orElseThrow().isDemo()).isTrue();
 
         signIn(user(Role.RECEPTIONIST, false));

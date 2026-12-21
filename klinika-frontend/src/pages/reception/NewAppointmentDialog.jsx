@@ -4,6 +4,8 @@ import { useLoad } from '../../hooks/useLoad.js'
 import Modal from '../../components/Modal.jsx'
 import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
+import PhoneField from '../../components/PhoneField.jsx'
+import { cleanName, nameError, phoneError } from '../../utils/phone.js'
 import Loading from '../../components/Loading.jsx'
 import SlotPicker from '../../components/SlotPicker.jsx'
 import FamilyMemberDialog from '../../components/FamilyMemberDialog.jsx'
@@ -186,11 +188,17 @@ export function PatientPicker({ onPick }) {
 
   const create = async (e) => {
     e.preventDefault()
-    setBusy(true)
     setError(null)
+    // 16.13: ism-familiya va to'g'ri telefonsiz bemor kartasi ochilmaydi
+    const local = { fullName: nameError(form.fullName), phone: phoneError(form.phone) }
+    if (local.fullName || local.phone) {
+      setFieldErrors(local)
+      return
+    }
+    setBusy(true)
     setFieldErrors({})
     try {
-      onPick(await receptionApi.createPatient({ ...form, email: form.email || null }))
+      onPick(await receptionApi.createPatient({ ...form, fullName: cleanName(form.fullName), phone: form.phone.trim(), email: form.email.trim() || null }))
     } catch (err) {
       setError(err.message)
       setFieldErrors(err.fieldErrors ?? {})
@@ -205,8 +213,8 @@ export function PatientPicker({ onPick }) {
       <form className="form-grid" onSubmit={create} noValidate>
         <Alert>{error}</Alert>
         <Field label={t("Ism va familiya")} name="fullName" value={form.fullName} onChange={onChange} error={fieldErrors.fullName} autoFocus />
-        <Field label={t("Telefon")} name="phone" type="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={onChange}
-          error={fieldErrors.phone} />
+        <PhoneField value={form.phone} onChange={onChange} error={fieldErrors.phone} required
+          hint={t("Shu raqamli bemor bo'lsa, yangisi ochilmaydi: avval qidiruvdan toping")} />
         <Field label={t("Email (ixtiyoriy)")} name="email" type="email" value={form.email} onChange={onChange}
           error={fieldErrors.email} hint={t("Bo'lsa, tasdiq va eslatma xati yuboriladi")} className="span-2" />
         <div className="span-2 row-actions">

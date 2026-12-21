@@ -713,6 +713,14 @@ Versiya: `{"version":"16.10","schema":25}`.
 
 Versiya: `{"version":"16.11","schema":26}`.
 
+## 16.13-versiya: qat'iy ro'yxatdan o'tish (migratsiya V28)
+
+- **Telefon majburiy va faqat to'g'ri O'zbekiston raqami:** `common/Phones` — `+998` dan keyin operator yoki hudud kodi (20, 33, 50, 55, 77, 88, 9x, 6x, 7x), jami 12 raqam, "000 00 00" kabi soxta raqamlar rad etiladi. Bazada yagona ko'rinish: `+998 90 123 45 67`. DTO'larda `@UzPhone` (Bean Validation), servisda yana tekshiriladi.
+- **Bitta raqam — bitta bemor:** `user/PatientContacts` + `UserRepository.patientPhoneTaken` (faqat raqamlar solishtiriladi, demo va haqiqiy dunyo alohida). Ro'yxatdan o'tish, registratura va bemor profili shu qoidadan o'tadi; band raqam telefon maydoni ostida aytiladi.
+- **Ism va familiya:** `@PersonName` / `common/PersonNames` — kamida ikki so'z, faqat harflar (lotin, kirill, tutuq belgisi, chiziqcha).
+- **V28:** mavjud raqamlar yagona ko'rinishga keltirildi (aniq aylantirsa bo'ladiganlari); qolganlari bemor profilini saqlaganda to'g'rilanadi.
+- Testlar: `common/PhonesTest`, `Stage169IntegrationTest.patientPhoneMustBeValidAndBelongToOnePatient`.
+
 ## 16.12-versiya: ruxsatlar darhol, hech narsa yo'qolmaydi, sayt tashriflari, Telegram, Excel (migratsiya V27)
 
 - **Ruxsatlar darhol kuchga kiradi:** admin xodimning ruxsatini o'zgartirsa, uning ochiq sahifasiga jonli `account` xabari boradi — menyu, tugmalar va sahifalar (masalan, "Ombor") qayta kirmasdan yo'qoladi. Backend ruxsatni avvalgidek har so'rovda bazadan tekshiradi; Telegram botida ham har bir tugma va buyruq rol + ruxsat bilan.

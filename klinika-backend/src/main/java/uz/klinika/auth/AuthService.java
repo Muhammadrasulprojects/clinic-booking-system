@@ -27,6 +27,8 @@ import uz.klinika.security.PasswordPolicy;
 import uz.klinika.session.ClientInfo;
 import uz.klinika.session.SessionService;
 import uz.klinika.session.Tokens;
+import uz.klinika.common.PersonNames;
+import uz.klinika.user.PatientContacts;
 import uz.klinika.user.Role;
 import uz.klinika.user.User;
 import uz.klinika.user.UserRepository;
@@ -53,6 +55,7 @@ public class AuthService {
     static final int RESETS_PER_HOUR = 3;
 
     private final UserRepository userRepository;
+    private final PatientContacts patientContacts;
     private final TelegramClient telegramClient;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -106,12 +109,15 @@ public class AuthService {
         if (!referral.isEmpty() && !promoService.referralCodeExists(referral)) {
             throw new FieldException("referralCode", "Bunday taklif kodi topilmadi. Kodni tekshiring yoki maydonni bo'sh qoldiring");
         }
+        // 16.13: telefon majburiy, to'g'ri formatda va boshqa bemorda yo'q (tasdiqlanmagan eski urinish o'zi hisobga olinmaydi)
+        String phone = patientContacts.phone(req.phone(), false, existing == null ? null : existing.getId());
+        String fullName = PersonNames.clean(req.fullName());
         User user = existing != null ? existing : new User(
-                email, passwordEncoder.encode(req.password()), req.fullName().trim(), req.phone(), Role.PATIENT);
+                email, passwordEncoder.encode(req.password()), fullName, phone, Role.PATIENT);
         if (existing != null) { // tasdiqlanmagan eski urinish: ma'lumotlar yangilanadi
             user.setPasswordHash(passwordEncoder.encode(req.password()));
-            user.setFullName(req.fullName().trim());
-            user.setPhone(req.phone());
+            user.setFullName(fullName);
+            user.setPhone(phone);
         }
         if (req.lang() != null) {
             user.setLang(req.lang());

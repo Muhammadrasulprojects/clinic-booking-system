@@ -409,6 +409,12 @@ Har bir rol (mehmon, bemor, shifokor, registrator, laborant, admin) uchun 51 sah
 - **Laborant:** navbatda "Bekor qilish" (tayyor sabablar yoki o'z matni), "Bekor qilinganlar" yorlig'i; shifokor va bemor sababni ko'radi.
 - **Testlar:** `e2e/v1611.spec.js`, jami 70 ta.
 
+## 16.13-versiya: qat'iy ro'yxatdan o'tish
+
+- `components/PhoneField.jsx`: `+998` o'zi qo'yiladi, raqam yozish davomida `+998 90 123 45 67` bo'lib guruhlanadi, harf kirmaydi.
+- `utils/phone.js`: backend bilan bir xil qoidalar (`phoneError`, `nameError`); ro'yxatdan o'tish, registraturadagi yangi bemor va bemor profilida xato so'rov yuborilmasdan maydon ostida ko'rinadi.
+- `e2e/v1613.spec.js`: 5 ta test.
+
 ## 16.12: admin bosh sahifasi, ruxsatlar, ma'lumotlar xavfsizligi, tashriflar, silliq animatsiyalar
 - **Admin:** yuqori menyuda havolalar yo'q — hammasi bosh sahifada; har bir ichki sahifa tepasida yopishqoq "← Bosh sahifa" paneli va bo'lim yo'li. Logotip xodimni o'z ish sahifasiga olib boradi.
 - **Ruxsatlar:** admin ruxsatni olsa, menyu va sahifalar darhol yangilanadi (jonli xabar yoki tab qayta ochilganda).

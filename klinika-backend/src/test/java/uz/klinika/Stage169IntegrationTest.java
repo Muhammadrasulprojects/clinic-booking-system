@@ -89,7 +89,7 @@ class Stage169IntegrationTest {
         String email = unique("bemor");
         assertThat(mailSettings.ready()).isTrue();
         // 16.10: kod yuborilmadi, lekin bemor kutib qolmaydi: akkaunt darhol ochiladi va tizimga kiradi
-        AuthResponse res = authService.register(new RegisterRequest(email, "Yaxshi-Parol-2026", "Ali Valiyev", null, "uz"),
+        AuthResponse res = authService.register(new RegisterRequest(email, "Yaxshi-Parol-2026", "Ali Valiyev", TestPhones.next(), "uz"),
                 ClientInfo.unknown()).body();
         assertThat(res.token()).isNotBlank();
         assertThat(res.verifyEmail()).isNull();
@@ -108,6 +108,26 @@ class Stage169IntegrationTest {
         assertThatThrownBy(() -> authService.register(new RegisterRequest(unique("b"), "Yaxshi-Parol-2026", "Ali Valiyev", null,
                 "uz", "YOQKOD99"), ClientInfo.unknown()))
                 .isInstanceOfSatisfying(FieldException.class, e -> assertThat(e.getField()).isEqualTo("referralCode"));
+    }
+
+    @Test
+    void patientPhoneMustBeValidAndBelongToOnePatient() {
+        // 16.13: telefon majburiy, faqat to'g'ri O'zbekiston raqami; bitta raqam — bitta bemor
+        for (String bad : new String[]{null, " ", "12345", "+998 12 345 67 89", "+998 90 000 00 00", "+7 916 123 45 67",
+                "+998 90 12a 45 67"}) {
+            assertThatThrownBy(() -> authService.register(
+                    new RegisterRequest(unique("p"), "Yaxshi-Parol-2026", "Ali Valiyev", bad, "uz"), ClientInfo.unknown()))
+                    .isInstanceOfSatisfying(FieldException.class, e -> assertThat(e.getField()).isEqualTo("phone"));
+        }
+        String phone = TestPhones.next();
+        String compact = phone.replace(" ", "").substring(4); // +998 siz yozilgan shu raqam: "901234567"
+        String email = unique("p");
+        authService.register(new RegisterRequest(email, "Yaxshi-Parol-2026", "Ali Valiyev", compact, "uz"), ClientInfo.unknown());
+        assertThat(userRepository.findByEmail(email).orElseThrow().getPhone()).isEqualTo(phone); // bazada yagona ko'rinish
+        assertThatThrownBy(() -> authService.register(
+                new RegisterRequest(unique("p"), "Yaxshi-Parol-2026", "Vali Aliyev", phone, "uz"), ClientInfo.unknown()))
+                .isInstanceOfSatisfying(FieldException.class,
+                        e -> assertThat(e.getMessage()).isEqualTo(uz.klinika.user.PatientContacts.TAKEN));
     }
 
     @Test
@@ -133,7 +153,7 @@ class Stage169IntegrationTest {
                 "klinika@gmail.com", "", "BaxaMed", null), null);
         assertThat(authService.recoveryOptions().email()).isFalse();
         assertThat(authService.recoveryOptions().registration()).isTrue();
-        AuthResponse open = authService.register(new RegisterRequest(unique("b"), "Yaxshi-Parol-2026", "Ali", null, "uz"),
+        AuthResponse open = authService.register(new RegisterRequest(unique("b"), "Yaxshi-Parol-2026", "Ali", TestPhones.next(), "uz"),
                 ClientInfo.unknown()).body();
         assertThat(open.token()).isNotBlank();
 

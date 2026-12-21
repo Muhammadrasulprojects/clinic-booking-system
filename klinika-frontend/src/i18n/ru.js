@@ -2079,4 +2079,13 @@ export default {
   "Ism yoki telefon": "Имя или телефон",
   "Telegram ulangan": "Telegram подключён",
   "Natijani belgilash": "Отметить результат",
+  "O'zbekiston raqami: operator kodi va 7 raqam": "Номер Узбекистана: код оператора и 7 цифр",
+  "Email kiritilmagan": "Не введён email",
+  "Pasportdagidek: ism va familiya": "Как в паспорте: имя и фамилия",
+  "Majburiy: shu raqamga klinika qo'ng'iroq qiladi. Bitta raqam — bitta bemor akkaunti": "Обязательно: клиника звонит на этот номер. Один номер — один аккаунт пациента",
+  "Shu raqamli bemor bo'lsa, yangisi ochilmaydi: avval qidiruvdan toping": "Если пациент с этим номером уже есть, новый не создаётся: сначала найдите его в поиске",
+  "Telefon kiritilmagan": "Не введён телефон",
+  "Telefon raqam noto'g'ri. Namuna: +998 90 123 45 67": "Неверный номер телефона. Пример: +998 90 123 45 67",
+  "Ism kiritilmagan": "Не введено имя",
+  "Ism va familiyani to'liq yozing (faqat harflar)": "Введите имя и фамилию полностью (только буквы)",
 }
